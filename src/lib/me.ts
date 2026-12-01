@@ -4,7 +4,8 @@ import type { PlanKey } from "./plans";
 import type { DeviceSummary } from "./devices";
 
 /** `everPaid`: the account has had a subscription at some point (the sign-in page sends it to the account). */
-export interface Me { signedIn: boolean; plan?: { key: PlanKey; limit: number; used: number }; devices?: DeviceSummary; everPaid?: boolean }
+/** `plan.cancelAtPeriodEnd` / `plan.endsAt`: already cancelled, and the end (or renewal) of the paid period. */
+export interface Me { signedIn: boolean; plan?: { key: PlanKey; limit: number; used: number; cancelAtPeriodEnd?: boolean; endsAt?: string | null }; devices?: DeviceSummary; everPaid?: boolean }
 
 let pending: Promise<Me | null> | null = null;
 

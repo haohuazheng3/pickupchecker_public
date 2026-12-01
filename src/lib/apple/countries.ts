@@ -5,7 +5,7 @@
  * pages need. Probed 2026-11-02 from the Linode host (docs/i18n.md): every endpoint answers `store=R###`
  * and `location=` the same way as the US one; `cppart=UNLOCKED/<ISO>` is accepted everywhere.
  */
-export type CountryCode = "us" | "ca" | "au" | "uk" | "de" | "fr" | "it" | "es" | "jp" | "sg" | "hk" | "ae" | "ch" | "nl" | "se" | "at" | "be" | "kr" | "tw";
+export type CountryCode = "us" | "ca" | "au" | "uk" | "de" | "fr" | "it" | "es" | "jp" | "sg" | "hk" | "ae" | "ch" | "nl" | "se" | "at" | "be" | "kr" | "tw" | "mx" | "tr";
 
 export interface Country {
   /** URL prefix and data directory (data/apple/<cc>); "us" has no prefix. */
@@ -45,19 +45,23 @@ export interface Country {
   taxNote: string;
   /** Default IANA zone for country-level copy; each store carries its own. */
   timeZone: string;
+  /** The first day this country's stores were checked (YYYY-MM-DD, UTC): what its pages call "since tracking began". */
+  trackingSince: string;
   /** How often the public sweep asks each store: the US by its 42 anchors, other countries by theirs (INTL_COVERAGE, since 2026-11-08); both every 15 s. */
   cadenceSec: number;
 }
 
-const C = (c: Omit<Country, "cadenceSec" | "regionNounPlural" | "short"> & { cadenceSec?: number; regionNounPlural?: string | null; short?: string }): Country => ({
+const C = (c: Omit<Country, "cadenceSec" | "regionNounPlural" | "short" | "trackingSince"> & { cadenceSec?: number; regionNounPlural?: string | null; short?: string; trackingSince?: string }): Country => ({
   cadenceSec: 15,
+  // The 18 countries of 2026-11-02; the US began on 2026-10-29, Mexico and Turkey on 2026-11-21.
+  trackingSince: "2026-11-02",
   regionNounPlural: c.regionNoun ? `${c.regionNoun}s` : null,
   short: c.name,
   ...c,
 });
 
 export const COUNTRIES: Record<CountryCode, Country> = {
-  us: C({ cc: "us", iso: "US", name: "United States", short: "US", inName: "in the US", adjective: "American", currency: "USD", locale: "en-US", hreflang: "en-US", unit: "mi", regionNoun: "state", retailPath: "", shopPath: "", cppart: "UNLOCKED/US", pricesIncludeTax: false, taxNote: "before sales tax, which varies by state", timeZone: "America/New_York", cadenceSec: 15 }),
+  us: C({ cc: "us", trackingSince: "2026-10-29", iso: "US", name: "United States", short: "US", inName: "in the US", adjective: "American", currency: "USD", locale: "en-US", hreflang: "en-US", unit: "mi", regionNoun: "state", retailPath: "", shopPath: "", cppart: "UNLOCKED/US", pricesIncludeTax: false, taxNote: "before sales tax, which varies by state", timeZone: "America/New_York", cadenceSec: 15 }),
   ca: C({ cc: "ca", iso: "CA", name: "Canada", inName: "in Canada", adjective: "Canadian", currency: "CAD", locale: "en-CA", hreflang: "en-CA", unit: "km", regionNoun: "province", retailPath: "ca", shopPath: "ca", cppart: "UNLOCKED/CA", pricesIncludeTax: false, taxNote: "before GST/HST and provincial sales tax", timeZone: "America/Toronto" }),
   au: C({ cc: "au", iso: "AU", name: "Australia", inName: "in Australia", adjective: "Australian", currency: "AUD", locale: "en-AU", hreflang: "en-AU", unit: "km", regionNoun: "state", retailPath: "au", shopPath: "au", cppart: "UNLOCKED/AU", pricesIncludeTax: true, taxNote: "GST (10%) included", timeZone: "Australia/Sydney" }),
   uk: C({ cc: "uk", iso: "GB", name: "United Kingdom", short: "UK", inName: "in the UK", adjective: "British", currency: "GBP", locale: "en-GB", hreflang: "en-GB", unit: "mi", regionNoun: "area", retailPath: "uk", shopPath: "uk", cppart: "UNLOCKED/GB", pricesIncludeTax: true, taxNote: "VAT (20%) included", timeZone: "Europe/London" }),
@@ -76,11 +80,13 @@ export const COUNTRIES: Record<CountryCode, Country> = {
   be: C({ cc: "be", iso: "BE", name: "Belgium", inName: "in Belgium", adjective: "Belgian", currency: "EUR", locale: "en-BE", hreflang: "en-BE", unit: "km", regionNoun: "region", retailPath: "befr", shopPath: "be-fr", cppart: "UNLOCKED/BE", pricesIncludeTax: true, taxNote: "VAT (21%) included", timeZone: "Europe/Brussels" }),
   kr: C({ cc: "kr", iso: "KR", name: "South Korea", inName: "in South Korea", adjective: "Korean", currency: "KRW", locale: "en-KR", hreflang: "en-KR", unit: "km", regionNoun: "province", retailPath: "kr", shopPath: "kr", cppart: "UNLOCKED/KR", pricesIncludeTax: true, taxNote: "VAT (10%) included", timeZone: "Asia/Seoul" }),
   tw: C({ cc: "tw", iso: "TW", name: "Taiwan", inName: "in Taiwan", adjective: "Taiwanese", currency: "TWD", locale: "en-TW", hreflang: "en-TW", unit: "km", regionNoun: "city", regionNounPlural: "cities", retailPath: "tw", shopPath: "tw", cppart: "UNLOCKED/TW", pricesIncludeTax: true, taxNote: "VAT (5%) included", timeZone: "Asia/Taipei" }),
+  mx: C({ cc: "mx", trackingSince: "2026-11-21", iso: "MX", name: "Mexico", inName: "in Mexico", adjective: "Mexican", currency: "MXN", locale: "en-MX", priceLocale: "en-US", hreflang: "en-MX", unit: "km", regionNoun: "state", retailPath: "mx", shopPath: "mx", cppart: "UNLOCKED/MX", pricesIncludeTax: true, taxNote: "VAT (16%) included", timeZone: "America/Mexico_City" }),
+  tr: C({ cc: "tr", trackingSince: "2026-11-21", iso: "TR", name: "Turkey", inName: "in Turkey", adjective: "Turkish", currency: "TRY", locale: "en-TR", priceLocale: "en-US", hreflang: "en-TR", unit: "km", regionNoun: "province", retailPath: "tr", shopPath: "tr", cppart: "UNLOCKED/TR", pricesIncludeTax: true, taxNote: "VAT (20%) included", timeZone: "Europe/Istanbul" }),
 };
 
 export const US = COUNTRIES.us;
 /** Every country but the US, in the order the site lists them (biggest markets first). */
-export const INTL_CODES: Exclude<CountryCode, "us">[] = ["ca", "uk", "au", "de", "fr", "it", "es", "jp", "kr", "hk", "sg", "ae", "ch", "nl", "se", "tw", "at", "be"];
+export const INTL_CODES: Exclude<CountryCode, "us">[] = ["ca", "uk", "au", "de", "fr", "it", "es", "jp", "kr", "hk", "sg", "ae", "ch", "nl", "se", "tw", "at", "be", "mx", "tr"];
 export const ALL_CODES: CountryCode[] = ["us", ...INTL_CODES];
 /**
  * Countries whose page tree ({prefix}/stores/…) is live. Links the site generates for a store (push
@@ -126,11 +132,13 @@ const DOLLAR: Record<string, string> = { CAD: "C$", AUD: "A$", SGD: "S$", TWD: "
  */
 const priceLocaleOf = (c: Country): string => (c.currency === "EUR" ? "en-US" : c.priceLocale ?? c.locale);
 
-/** A price in the country's currency, English digits, no decimals when whole (JPY/KRW never have them); C$, A$, S$, NT$ for other dollars. */
+/** A price in the country's currency, English digits, no decimals when whole (JPY/KRW never have them); C$, A$, S$, NT$ for other dollars, MX$ for pesos (what en-US writes), ₺ for lira. */
 export function formatPrice(c: Country, amount: number): string {
   const whole = Number.isInteger(amount);
   const s = new Intl.NumberFormat(priceLocaleOf(c), { style: "currency", currency: c.currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(amount);
   const d = DOLLAR[c.currency];
+  // en-US writes lira as "TRY 137,999" (a no-break space after the code); the sign reads better and is what Turkey uses.
+  if (c.currency === "TRY") return s.replace(/^(-?)TRY\s?/, "$1₺");
   return d ? s.replace(/^(-?)\$/, `$1${d}`) : s;
 }
 /** Road distance text in the country's unit from a figure in miles. */

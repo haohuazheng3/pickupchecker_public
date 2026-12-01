@@ -7,6 +7,7 @@ import type { NotifyText } from "./en";
 export const notifySv: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` – ${quote}` : ""}. Tryck för att reservera på apple.com.`,
+  stillInStock: "Fortfarande i lager",
   testTitle: "Notiser från PickupChecker är på",
   testBody: (time: string, device: string) => `Test skickat ${time} till din ${device}. Notiser om påfyllningar kommer på samma sätt, inom några sekunder.`,
   device: {
@@ -53,5 +54,12 @@ export const notifySv: NotifyText = {
     stepsOther: "På Android eller dator: öppna pickupchecker.com/account och tryck på ”Slå på notiser”.",
     after: "Tills en enhet är påslagen fortsätter larmen att komma med e-post; därefter kommer de som notiser och e-posten upphör.",
     cta: (url: string) => `Guide med bilder: ${url}`,
+  },
+  cancelled: {
+    subject: (plan: string) => `Din PickupChecker-plan ${plan} är avslutad`,
+    intro: (plan: string) => `Ditt abonnemang på PickupChecker ${plan} är avslutat: det förnyas inte och du debiteras inte igen.`,
+    until: (date: string) => `Dina bevakningar fortsätter fram till ${date}, slutet på perioden du redan har betalat för. Sedan slutar de av sig själva; du behöver inte göra något mer.`,
+    resume: (url: string) => `Ångrat dig? Öppna ditt konto före dess och tryck på ”Återuppta abonnemanget”: ${url}`,
+    confirm: "Spara det här mejlet som bekräftelse på uppsägningen.",
   },
 };

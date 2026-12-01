@@ -17,6 +17,7 @@ function typo<T>(d: T): T {
 const raw: NotifyText = {
   pushTitle: (cfg) => cfg,
   pushBody: (where, quote) => `${where}${quote ? ` — ${quote}` : ""}. Touchez pour réserver sur apple.com.`,
+  stillInStock: "Toujours en stock",
   testTitle: "Les notifications PickupChecker sont activées",
   testBody: (time, device) => `Test envoyé à ${time} sur votre ${device}. Les alertes de retour en stock arrivent de la même façon, en quelques secondes.`,
   device: {
@@ -63,6 +64,13 @@ const raw: NotifyText = {
     stepsOther: "Sur Android ou un ordinateur : ouvrez pickupchecker.com/account et touchez « Activer les notifications ».",
     after: "Tant qu’aucun appareil n’est activé, vos alertes continuent par e-mail ; ensuite elles arrivent en notification et l’e-mail s’arrête.",
     cta: (url: string) => `Guide illustré : ${url}`,
+  },
+  cancelled: {
+    subject: (plan: string) => `Votre formule PickupChecker ${plan} est résiliée`,
+    intro: (plan: string) => `Votre abonnement PickupChecker ${plan} est résilié : il ne sera pas renouvelé et vous ne serez plus prélevé.`,
+    until: (date: string) => `Vos alertes continuent jusqu’au ${date}, fin de la période déjà payée. Ensuite elles s’arrêtent d’elles-mêmes ; vous n’avez rien d’autre à faire.`,
+    resume: (url: string) => `Vous avez changé d’avis ? D’ici là, ouvrez votre compte et touchez « Réactiver l’abonnement » : ${url}`,
+    confirm: "Conservez cet e-mail comme confirmation de la résiliation.",
   },
 };
 

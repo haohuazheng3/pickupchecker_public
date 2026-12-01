@@ -21,7 +21,7 @@ import { getFacts } from "@/lib/content/facts";
 import type { Faq, Source } from "@/lib/content/types";
 import { PART_INDEX, STORES, appleName, catalogFor, cityLine, statePath, statesWithStores, storeByNumber, storePath, storeTimeZone, storesOf, type CatalogItem, type Store } from "@/lib/apple/catalog";
 import { COUNTRIES, INTL_CODES, prefixOf } from "@/lib/apple/countries";
-import { CHECK_NOTE, PLANS, SPEED } from "@/lib/plans";
+import { CHECK_NOTE, PLANS, REMIND_NOTE, SPEED } from "@/lib/plans";
 import { TRACKING_SINCE_INTL, TRACKING_SINCE_US, WEEKDAYS, hourLabel, localHourDay, localStamp, siteFacts } from "@/lib/content/siteFacts";
 import { busiestWindow, duoRestockTimes, rangeLabel } from "@/lib/content/restockTimes";
 import { medianBand } from "@/lib/stock/sellouts";
@@ -559,7 +559,7 @@ export default async function DuoBackInStock() {
           ]} />
           <Keys items={[
             { text: <><b className="text-ink">{PLANS.plus.name}</b> ${PLANS.plus.priceUsd}/month for {PLANS.plus.limit} alerts · {PLANS.pro.name} ${PLANS.pro.priceUsd} for {PLANS.pro.limit} · {PLANS.max.name} ${PLANS.max.priceUsd} for {PLANS.max.limit}; browsing is free</> },
-            { text: <>One push per restock, naming the store and configuration; nothing for sell-outs</> },
+            { text: <>A push at each restock naming the store and configuration, then {REMIND_NOTE}; nothing for sell-outs</> },
             { text: <>Checking by hand is free and nearly always late</>, no: true },
           ]} />
           <ChipLinks items={[{ href: "/iphone-duo-stock-alerts", label: "How the alerts work" }, { href: "/how-to-grab-an-iphone-duo-restock", label: "The 20-second checkout, tap by tap" }, { href: "/install", label: "Install the Home Screen app" }]} />

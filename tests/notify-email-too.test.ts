@@ -37,7 +37,9 @@ describe("email with push", () => {
   it("the alert path reads the member's setting and never inserts an empty batch", () => {
     const src = readFileSync("src/lib/stock/notify.ts", "utf8");
     expect(src).toMatch(/emailWithPush: schema\.users\.emailWithPush/);
-    expect(src).toMatch(/emailPlan\(g\.hits, byEmail, devices\.length > 0, g\.c\.emailWithPush \|\| !hasMobileDevice\(devices\)\)/);
+    expect(src).toMatch(/const emailToo = g\.c\.emailWithPush \|\| !hasMobileDevice\(devices\);/);
+    // A member whose phones stopped confirming pushes gets a merged email of their own (tests/quiet-phone-email.test.ts).
+    expect(src).toMatch(/emailPlan\(g\.hits, byEmail, devices\.length > 0, emailToo\)/);
     expect(src).toMatch(/if \(mail\.record\.length\) await record\(mail\.record, "email", "failed"/);
   });
 });

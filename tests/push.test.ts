@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import { platformFromUA, browserFromUA, isInAppBrowser } from "@/lib/push/platform";
 import { deviceLabel, restockPayload, restockTag, sanitizePartNumber, testPayload, urlBase64ToBytes } from "@/lib/push/payload";
 import {
@@ -62,15 +63,17 @@ describe("push payload", () => {
     const at = new Date("2026-11-09T06:00:00Z");
     const p = restockPayload([{ item, store, quote: null }, { item, store, quote: null }, { item, store, quote: null }], "w2", at);
     expect(p.title).not.toContain("more");
-    expect(p.collapse).toBe("restock-w2-R032-MJQ34LL-A");
     expect(p.tag).toBe(`restock-w2-R032-MJQ34LL-A-${at.getTime().toString(36)}`);
     expect(restockPayload({ item, store, quote: null }, "w2", at).tag).toBe(p.tag);
   });
-  it("makes a second batch of the same store × configuration a new banner, queued under the same key (2026-11-09)", () => {
+  it("makes a second batch of the same store × configuration a new banner with its own Topic (2026-11-09, 11-20)", () => {
     const first = restockPayload({ item, store, quote: null }, "w2", new Date("2026-11-09T06:00:00Z"));
     const again = restockPayload({ item, store, quote: null }, "w2", new Date("2026-11-09T06:04:10Z"));
     expect(again.tag).not.toBe(first.tag); // Safari ignores renotify: a same-tag swap could stay silent
-    expect(again.collapse).toBe(first.collapse); // an offline phone still gets only the newest
+    // 11-20 Apple Eton: a shared Topic left iPhone's notification list with one of two delivered restocks.
+    expect(pushTopic(again.tag)).not.toBe(pushTopic(first.tag));
+    expect("collapse" in again).toBe(false);
+    expect(readFileSync("src/lib/push/server.ts", "utf8")).toMatch(/const topic = pushTopic\(payload\.tag\);/);
     expect(again.tag).toMatch(/^[A-Za-z0-9_-]+$/);
   });
   it("names every configuration that came back at the store in one banner (11-05 Somerset: two colours, two banners, one read)", () => {
@@ -80,8 +83,8 @@ describe("push payload", () => {
     expect(p.title).toBe("iPhone Duo 512GB Night Sky & Star White");
     expect(p.body).toContain("Available Today");
     // A different set of configurations is a different banner, never a replacement of the first.
-    expect(p.collapse).toBe("restock-w3-R032-MK1G4LL-A-MK1H4LL-A");
-    expect(p.collapse).not.toBe(restockPayload([{ item: night, store, quote: null }], "w3").collapse);
+    expect(p.tag.startsWith("restock-w3-R032-MK1G4LL-A-MK1H4LL-A-")).toBe(true);
+    expect(restockPayload([{ item: night, store, quote: null }], "w3").tag.startsWith("restock-w3-R032-MK1H4LL-A-")).toBe(true);
     // Mixed storage sizes: every configuration spelled out.
     const mixed = restockPayload([{ item: night, store, quote: null }, { item, store, quote: null }], "w3");
     expect(mixed.title).toBe(`iPhone Duo 512GB Night Sky + ${item.model} ${item.storage} ${item.color}`);

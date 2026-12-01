@@ -7,6 +7,7 @@ import type { NotifyText } from "./en";
 export const notifyEs: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. Toca para reservarlo en apple.com.`,
+  stillInStock: "Sigue disponible",
   testTitle: "Las notificaciones de PickupChecker están activadas",
   testBody: (time: string, device: string) => `Prueba enviada a las ${time} a tu ${device}. Las alertas de reposición llegan igual, en segundos.`,
   device: {
@@ -54,5 +55,12 @@ export const notifyEs: NotifyText = {
     stepsOther: "En Android o en un ordenador: abra pickupchecker.com/account y toque «Activar notificaciones».",
     after: "Mientras ningún dispositivo esté activado, sus alertas seguirán llegando por correo; después llegarán como notificaciones y el correo se detendrá.",
     cta: (url: string) => `Guía con imágenes: ${url}`,
+  },
+  cancelled: {
+    subject: (plan: string) => `Tu plan ${plan} de PickupChecker está cancelado`,
+    intro: (plan: string) => `Tu suscripción ${plan} de PickupChecker está cancelada: no se renovará y no se te volverá a cobrar.`,
+    until: (date: string) => `Tus alertas siguen funcionando hasta el ${date}, el final del periodo que ya has pagado. Después se detienen solas; no tienes que hacer nada más.`,
+    resume: (url: string) => `¿Has cambiado de opinión? Antes de esa fecha, abre tu cuenta y toca «Reanudar la suscripción»: ${url}`,
+    confirm: "Guarda este correo como confirmación de la cancelación.",
   },
 };

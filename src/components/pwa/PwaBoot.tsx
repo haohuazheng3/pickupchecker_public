@@ -5,13 +5,14 @@
  *    newer sw.js on each load and each return to the foreground;
  *  - when notifications are already allowed, keeps the subscription alive without any tap: re-subscribes
  *    if the browser lost it or the VAPID key rotated, and re-POSTs it once a day so the server's
- *    last_seen_at stays fresh (the account page does the stricter server probe);
+ *    last_seen_at stays fresh (the account page does the stricter server probe). Never on a device where
+ *    "Turn off" was tapped: there it only finishes the turn-off (a server removal that did not get through);
  *  - parks Chrome's install prompt on window for the install guide's "Install" button;
  *  - follows `navigate` messages from the service worker (a notification tap on a client that
  *    cannot be navigated from the worker).
  */
 import { useEffect } from "react";
-import { fetchVapidKey, permissionState, reconcileSubscription, registerSw, repairSubscription, type InstallPromptEvent } from "@/lib/push/client";
+import { fetchVapidKey, finishTurnOff, forgetBlockedDevice, permissionState, reconcileSubscription, registerSw, repairSubscription, turnedOffHere, type InstallPromptEvent } from "@/lib/push/client";
 
 const MAINTAIN_EVERY_MS = 30_000;
 
@@ -25,6 +26,11 @@ export function PwaBoot() {
       const reg = await registerSw();
       if (!reg || disposed) return;
       reg.update().catch(() => undefined);
+      // Turned off on this device: nothing here may subscribe it again (2026-11-25: this ran on every page and every
+      // return to the app, and turned the phone back on within seconds of "Turn off").
+      if (turnedOffHere()) { await finishTurnOff(); return; }
+      // Blocked in the settings: the server stops counting this device, so alerts go by email (client.ts).
+      if (permissionState() === "denied") { await forgetBlockedDevice(); return; }
       if (permissionState() !== "granted") return;
       const key = await fetchVapidKey();
       if (!key || disposed) return;

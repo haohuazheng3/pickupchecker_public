@@ -101,7 +101,7 @@ describe("sitemap: every indexable country page, once, and nothing else", () => 
     // 2026-11-08: + the restock-times pages of each region and two-plus-store city with a /stores page of its own
     // (ca 8, uk 9, au 4, de 7, fr 5, it 5, es 3, jp 2, kr 1, ae 3, ch 1, nl 1; none where the country is one place).
     // 2026-11-18: + every storage, colour and configuration page of the country (65 products − 3 models = 62 each).
-    expect(counts).toEqual({ ca: 116, uk: 129, au: 101, de: 102, fr: 102, it: 99, es: 90, jp: 87, kr: 81, hk: 78, sg: 75, ae: 83, ch: 78, nl: 77, se: 75, tw: 74, at: 72, be: 72 });
+    expect(counts).toEqual({ ca: 116, uk: 129, au: 101, de: 102, fr: 102, it: 99, es: 90, jp: 87, kr: 81, hk: 78, sg: 75, ae: 83, ch: 78, nl: 77, se: 75, tw: 74, at: 72, be: 72, mx: 74, tr: 75 });
     for (const cc of INTL_CODES) for (const slug of ["iphone-duo-restock-times", "which-iphone-duo-restocks-most", "iphone-duo-stock-api"]) expect(per[cc]).toContain(`${base}/${cc}/${slug}`);
   });
   it("lists no URL the proxy would redirect or reject, and every store", () => {
@@ -153,9 +153,9 @@ describe("hreflang between equivalent pages", () => {
     expect(home["en-US"]).toBe("/");
     expect(home["en-GB"]).toBe("/uk");
     expect(home["x-default"]).toBe("/");
-    // English pages keep exactly the cluster they had (pages with traffic are not touched): 19 trees + x-default.
+    // English pages keep exactly the cluster they had (pages with traffic are not touched): 21 trees + x-default (Mexico and Turkey joined 2026-11-21).
     expect(home["ja-JP"]).toBeUndefined();
-    expect(Object.keys(home)).toHaveLength(20);
+    expect(Object.keys(home)).toHaveLength(22);
     const stores = hreflangFor("stores");
     // Austria's and Belgium's /stores is their only store: no equivalent index.
     expect(stores["en-AT"]).toBeUndefined();
@@ -166,7 +166,7 @@ describe("hreflang between equivalent pages", () => {
     const times = hreflangFor("restock-times");
     expect(times["x-default"]).toBe("/iphone-duo-restock-times");
     expect(times["en-AU"]).toBe("/au/iphone-duo-restock-times");
-    expect(Object.keys(times)).toHaveLength(20);
+    expect(Object.keys(times)).toHaveLength(22);
   });
 });
 

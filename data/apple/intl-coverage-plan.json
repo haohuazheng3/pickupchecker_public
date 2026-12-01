@@ -594,5 +594,28 @@
     "R486"
    ]
   }
+ ],
+ "mx": [
+  {
+   "anchorStore": "R740",
+   "anchorName": "Antara",
+   "location": "11520",
+   "covers": [
+    "R708",
+    "R740"
+   ]
+  }
+ ],
+ "tr": [
+  {
+   "anchorStore": "R583",
+   "anchorName": "Zorlu Center",
+   "location": "34340",
+   "covers": [
+    "R583",
+    "R588",
+    "R724"
+   ]
+  }
  ]
 }

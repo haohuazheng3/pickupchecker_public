@@ -13,6 +13,8 @@ import { es } from "./es";
 import { nl } from "./nl";
 import { sv } from "./sv";
 import { ar } from "./ar";
+import { esMX } from "./es-mx";
+import { tr } from "./tr";
 
 export const DICTS: Record<Lang, Dict> = {
   en: en,
@@ -29,4 +31,6 @@ export const DICTS: Record<Lang, Dict> = {
   ar: ar,
   "de-CH": swiss(de),
   "fr-CA": fr,
+  "es-MX": esMX,
+  tr: tr,
 };

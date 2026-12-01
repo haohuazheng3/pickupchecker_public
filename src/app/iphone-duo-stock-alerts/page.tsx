@@ -16,7 +16,7 @@ import { getFacts, type Facts } from "@/lib/content/facts";
 import type { Block, Faq, Source } from "@/lib/content/types";
 import { ALL_STORES, STORES, appleName, storePath } from "@/lib/apple/catalog";
 import { INTL_CODES } from "@/lib/apple/countries";
-import { OTHER_TRACKERS, PLANS, SPEED } from "@/lib/plans";
+import { OTHER_TRACKERS, PLANS, REMIND_NOTE, SPEED } from "@/lib/plans";
 import { TRACKING_SINCE_INTL, TRACKING_SINCE_US, hourLabel, siteFacts } from "@/lib/content/siteFacts";
 import { busiestWindow, duoRestockTimes } from "@/lib/content/restockTimes";
 import { medianBand } from "@/lib/stock/sellouts";
@@ -208,7 +208,7 @@ export default async function DuoStockAlerts() {
                 { title: "Check", hint: <>your stores asked for your exact configuration every {SPEED.fastSec} seconds; every other US Apple Store every {SPEED.checkSec}</> },
                 { title: "Confirm", hint: "the first \"available\" is asked again about a second later; a restock counts only when both agree" },
                 { title: "Push", hint: <Inline text={`handed to the push service right after confirmation${push7 ? ` (accepted a median ${secs(push7.p50Sec)} after the first sighting)` : ""}, for the PickupChecker app on your Home Screen ([install](/install)), naming store and configuration; no device → an email from alerts@pickupchecker.com`} facts={facts} /> },
-                { title: "Once", hint: "one push per restock: nothing while it stays listed, nothing for sell-outs or a store's first sighting" },
+                { title: "Remind", hint: `${REMIND_NOTE}; nothing for sell-outs or a store's first sighting` },
               ]} />
               <BlockView b={alertTable} facts={facts} />
               <Points items={[

@@ -18,7 +18,7 @@ export default function Refunds() {
         <li>Your saved alerts stay on your account, so they switch back on if you subscribe again.</li>
       </ul>
       <h2>Cancelling instead</h2>
-      <p>Cancelling (Dashboard → Cancel subscription) stops the next renewal. Alerts keep working until the end of the period you paid for; cancelling on its own doesn&apos;t refund a payment, ask as above if it qualifies.</p>
+      <p>You can cancel yourself in one tap: <a href="/account/cancel">cancel your subscription</a> (Dashboard → Plan → Cancel subscription; you sign in first if needed). It stops the next renewal, and an email confirms it. Alerts keep working until the end of the period you paid for. Turning notifications off doesn&apos;t cancel. Cancelling on its own doesn&apos;t refund a payment; ask as above if it qualifies.</p>
       <p>Nothing here limits any right you have under the consumer law where you live.</p>
     </Page>
   );

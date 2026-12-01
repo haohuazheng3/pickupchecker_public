@@ -15,6 +15,7 @@ const alerts = (n: number) => ar(n, "تنبيه", "تنبيهان", "تنبيه�
 export const notifyAr: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. اضغط للحجز على apple.com.`,
+  stillInStock: "لا يزال متوفرًا",
   testTitle: "إشعارات PickupChecker مفعّلة",
   testBody: (time: string, device: string) => `أُرسل الاختبار ${time} إلى ${device}. تنبيهات التوفر تصلك بالطريقة نفسها، خلال ثوانٍ.`,
   device: {
@@ -61,5 +62,12 @@ export const notifyAr: NotifyText = {
     stepsOther: "على Android أو الحاسوب: افتح pickupchecker.com/account واضغط «تفعيل الإشعارات».",
     after: "إلى أن يُفعَّل جهاز، تستمر تنبيهاتك بالبريد؛ وبعدها تصل كإشعارات ويتوقف البريد.",
     cta: (url: string) => `دليل الإعداد بالصور: ${url}`,
+  },
+  cancelled: {
+    subject: (plan: string) => `تم إلغاء خطة PickupChecker ${plan}`,
+    intro: (plan: string) => `تم إلغاء اشتراكك في PickupChecker ${plan}: لن يتجدد ولن تُحاسَب مرة أخرى.`,
+    until: (date: string) => `تستمر تنبيهاتك حتى ${date}، أي نهاية الفترة التي دفعت ثمنها. بعد ذلك تتوقف تلقائيًا، ولا حاجة لأي إجراء آخر.`,
+    resume: (url: string) => `غيّرت رأيك؟ قبل ذلك التاريخ افتح حسابك واضغط «استئناف الاشتراك»: ${url}`,
+    confirm: "احتفظ بهذه الرسالة تأكيدًا لإلغاء الاشتراك.",
   },
 };

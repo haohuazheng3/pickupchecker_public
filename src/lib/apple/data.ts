@@ -1,5 +1,5 @@
 /**
- * The other 18 countries' static Apple data, imported statically (Next and the poller's esbuild graph only see
+ * The other 20 countries' static Apple data, imported statically (Next and the poller's esbuild graph only see
  * files that are imported by name; a directory read at run time would bundle nothing and fingerprint nothing).
  * They live in data/apple/<cc>/ (generated from apple.com, docs/i18n.md §0); the US files keep their original
  * place (data/apple/*.json) and are read by catalog-us.ts. catalog.ts turns these rows into typed stores and
@@ -41,6 +41,10 @@ import atCatalog from "../../../data/apple/at/catalog.json";
 import atStores from "../../../data/apple/at/stores.json";
 import beCatalog from "../../../data/apple/be/catalog.json";
 import beStores from "../../../data/apple/be/stores.json";
+import mxCatalog from "../../../data/apple/mx/catalog.json";
+import mxStores from "../../../data/apple/mx/stores.json";
+import trCatalog from "../../../data/apple/tr/catalog.json";
+import trStores from "../../../data/apple/tr/stores.json";
 import type { CountryCode } from "./countries";
 import type { RawCatalogItem, RawIntlStore } from "./catalog-core";
 
@@ -48,10 +52,10 @@ export type { RawCatalogItem, RawIntlStore, RawUsStore } from "./catalog-core";
 
 export const RAW_INTL_STORES: Record<Exclude<CountryCode, "us">, RawIntlStore[]> = {
   ca: caStores, uk: ukStores, au: auStores, de: deStores, fr: frStores, it: itStores, es: esStores, jp: jpStores, kr: krStores,
-  hk: hkStores, sg: sgStores, ae: aeStores, ch: chStores, nl: nlStores, se: seStores, tw: twStores, at: atStores, be: beStores,
+  hk: hkStores, sg: sgStores, ae: aeStores, ch: chStores, nl: nlStores, se: seStores, tw: twStores, at: atStores, be: beStores, mx: mxStores, tr: trStores,
 };
 
 export const RAW_INTL_CATALOG: Record<Exclude<CountryCode, "us">, RawCatalogItem[]> = {
   ca: caCatalog, uk: ukCatalog, au: auCatalog, de: deCatalog, fr: frCatalog, it: itCatalog, es: esCatalog, jp: jpCatalog, kr: krCatalog,
-  hk: hkCatalog, sg: sgCatalog, ae: aeCatalog, ch: chCatalog, nl: nlCatalog, se: seCatalog, tw: twCatalog, at: atCatalog, be: beCatalog,
+  hk: hkCatalog, sg: sgCatalog, ae: aeCatalog, ch: chCatalog, nl: nlCatalog, se: seCatalog, tw: twCatalog, at: atCatalog, be: beCatalog, mx: mxCatalog, tr: trCatalog,
 };

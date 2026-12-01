@@ -29,14 +29,14 @@ export function paese(cc: CountryCode): string {
 const IN: Record<CountryCode, string> = {
   us: "negli Stati Uniti", ca: "in Canada", au: "in Australia", uk: "nel Regno Unito", de: "in Germania", fr: "in Francia",
   it: "in Italia", es: "in Spagna", jp: "in Giappone", sg: "a Singapore", hk: "a Hong Kong", ae: "negli Emirati Arabi Uniti",
-  ch: "in Svizzera", nl: "nei Paesi Bassi", se: "in Svezia", at: "in Austria", be: "in Belgio", kr: "in Corea del Sud", tw: "a Taiwan",
+  ch: "in Svizzera", nl: "nei Paesi Bassi", se: "in Svezia", at: "in Austria", be: "in Belgio", kr: "in Corea del Sud", tw: "a Taiwan", mx: "in Messico", tr: "in Turchia",
 };
 export const inPaese = (cc: CountryCode): string => IN[cc];
 /** "dell'Italia", "degli Stati Uniti". */
 const DI: Record<CountryCode, string> = {
   us: "degli Stati Uniti", ca: "del Canada", au: "dell'Australia", uk: "del Regno Unito", de: "della Germania", fr: "della Francia",
   it: "dell'Italia", es: "della Spagna", jp: "del Giappone", sg: "di Singapore", hk: "di Hong Kong", ae: "degli Emirati Arabi Uniti",
-  ch: "della Svizzera", nl: "dei Paesi Bassi", se: "della Svezia", at: "dell'Austria", be: "del Belgio", kr: "della Corea del Sud", tw: "di Taiwan",
+  ch: "della Svizzera", nl: "dei Paesi Bassi", se: "della Svezia", at: "dell'Austria", be: "del Belgio", kr: "della Corea del Sud", tw: "di Taiwan", mx: "del Messico", tr: "della Turchia",
 };
 export const diPaese = (cc: CountryCode): string => DI[cc];
 /** A country name already in Italian ("Italia", "Stati Uniti") → "in Italia", "negli Stati Uniti". */
@@ -62,7 +62,7 @@ export const ad = (name: string): string => (/^[aA]/.test(name) ? `ad ${name}` :
 const ADJ: Record<CountryCode, string> = {
   us: "statunitense", ca: "canadese", au: "australiano", uk: "britannico", de: "tedesco", fr: "francese", it: "italiano", es: "spagnolo",
   jp: "giapponese", sg: "di Singapore", hk: "di Hong Kong", ae: "emiratino", ch: "svizzero", nl: "olandese", se: "svedese", at: "austriaco",
-  be: "belga", kr: "coreano", tw: "taiwanese",
+  be: "belga", kr: "coreano", tw: "taiwanese", mx: "messicano", tr: "turco",
 };
 export const aggettivo = (cc: CountryCode): string => ADJ[cc];
 
@@ -149,7 +149,7 @@ export function taxNoteIt(c: Country): string {
 const TUTTO: Partial<Record<CountryCode, string>> = {
   us: "in tutti gli Stati Uniti", ca: "in tutto il Canada", au: "in tutta l'Australia", uk: "in tutto il Regno Unito", de: "in tutta la Germania",
   fr: "in tutta la Francia", it: "in tutta Italia", es: "in tutta la Spagna", jp: "in tutto il Giappone", ch: "in tutta la Svizzera",
-  nl: "in tutti i Paesi Bassi", se: "in tutta la Svezia", at: "in tutta l'Austria", be: "in tutto il Belgio", kr: "in tutta la Corea del Sud",
+  nl: "in tutti i Paesi Bassi", se: "in tutta la Svezia", at: "in tutta l'Austria", be: "in tutto il Belgio", kr: "in tutta la Corea del Sud", mx: "in tutto il Messico", tr: "in tutta la Turchia",
 };
 export const inTutto = (cc: CountryCode): string => TUTTO[cc] ?? inPaese(cc);
 /** "dalle 9:00", "da mezzanotte", "dall'1:00". */

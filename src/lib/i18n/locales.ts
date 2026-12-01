@@ -9,9 +9,9 @@
  */
 import { COUNTRIES, type CountryCode } from "@/lib/apple/countries";
 
-/** Dictionary languages. de-CH and fr-CA are regional forms of de and fr. */
-export type Lang = "en" | "ja" | "ko" | "zh-TW" | "zh-HK" | "de" | "de-CH" | "fr" | "fr-CA" | "it" | "es" | "nl" | "sv" | "ar";
-export const LANGS: readonly Lang[] = ["en", "ja", "ko", "zh-TW", "zh-HK", "de", "de-CH", "fr", "fr-CA", "it", "es", "nl", "sv", "ar"];
+/** Dictionary languages. de-CH and fr-CA are regional forms of de and fr; es-MX is Mexico's Spanish, with its own dictionary. */
+export type Lang = "en" | "ja" | "ko" | "zh-TW" | "zh-HK" | "de" | "de-CH" | "fr" | "fr-CA" | "it" | "es" | "es-MX" | "nl" | "sv" | "ar" | "tr";
+export const LANGS: readonly Lang[] = ["en", "ja", "ko", "zh-TW", "zh-HK", "de", "de-CH", "fr", "fr-CA", "it", "es", "es-MX", "nl", "sv", "ar", "tr"];
 
 export interface Locale {
   /** URL segment: "ja-jp" for a native version, the country code ("jp") for its English one, "" for the US. */
@@ -41,9 +41,11 @@ export const NATIVE_LOCALES: readonly Locale[] = [
   N("fr-ca", "fr-CA", "ca", "fr-CA"),
   N("it-it", "it", "it", "it-IT"),
   N("es-es", "es", "es", "es-ES"),
+  N("es-mx", "es-MX", "mx", "es-MX"),
   N("nl-nl", "nl", "nl", "nl-NL"),
   N("sv-se", "sv", "se", "sv-SE"),
   N("ar-ae", "ar", "ae", "ar-AE"),
+  N("tr-tr", "tr", "tr", "tr-TR"),
 ];
 const BY_ID = new Map(NATIVE_LOCALES.map((l) => [l.id, l]));
 
@@ -73,9 +75,9 @@ export function localePrefix(loc: Locale): string {
   return loc.id ? `/${loc.id}` : "";
 }
 
-/** de-CH reads de, fr-CA reads fr, zh-HK and zh-TW read each other: the language family. */
+/** de-CH reads de, fr-CA reads fr, es-MX reads es, zh-HK and zh-TW read each other: the language family. */
 export function baseLang(lang: Lang): string {
-  return lang === "de-CH" ? "de" : lang === "fr-CA" ? "fr" : lang.startsWith("zh") ? "zh" : lang;
+  return lang === "de-CH" ? "de" : lang === "fr-CA" ? "fr" : lang === "es-MX" ? "es" : lang.startsWith("zh") ? "zh" : lang;
 }
 /** The native version of country `cc` a reader of `lang` should get, if any (exact language first, then its family). */
 export function nativeLocaleFor(cc: CountryCode, lang: Lang): Locale | undefined {
@@ -91,11 +93,11 @@ export function localeFor(cc: CountryCode, lang: Lang): Locale {
 /** Names of the languages in themselves, for the switch. */
 export const LANG_NAMES: Record<Lang, string> = {
   en: "English", ja: "日本語", ko: "한국어", "zh-TW": "繁體中文（台灣）", "zh-HK": "繁體中文（香港）", de: "Deutsch", "de-CH": "Deutsch (Schweiz)",
-  fr: "Français", "fr-CA": "Français (Canada)", it: "Italiano", es: "Español", nl: "Nederlands", sv: "Svenska", ar: "العربية",
+  fr: "Français", "fr-CA": "Français (Canada)", it: "Italiano", es: "Español", "es-MX": "Español (México)", nl: "Nederlands", sv: "Svenska", ar: "العربية", tr: "Türkçe",
 };
 /** Short label for a version in a list of one country's versions ("English", "日本語", "Deutsch", "Français"). */
 export function versionLabel(loc: Locale): string {
-  return LANG_NAMES[loc.lang].replace(/ \((Schweiz|Canada)\)$/, "");
+  return LANG_NAMES[loc.lang].replace(/ \((Schweiz|Canada|México)\)$/, "");
 }
 
 /* ---------------------------------------------------------------- paths */

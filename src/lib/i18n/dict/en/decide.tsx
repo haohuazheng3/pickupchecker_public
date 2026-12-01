@@ -6,6 +6,7 @@
  * built by the page component, with labels (configuration, colour, store) already in the page's language.
  * Facts that never change wording: check intervals are 15 s and 5 s; no model names, storage sizes or brands are translated.
  */
+import { OTHER_COUNTRIES as OC, OTHER_COUNTRIES_BESIDES_US as OC1 } from "@/lib/i18n/counts";
 import type { Faq } from "@/lib/content/types";
 import type { Country } from "@/lib/apple/countries";
 import type { DuoConfigs, DuoSupply } from "@/lib/content/duoDecide";
@@ -186,7 +187,7 @@ const configs = {
       { q: `Is ${co.length > 1 ? x.colour(co[1].key) : "one colour"} harder to find than ${co.length > 1 ? x.colour(co[0].key) : "the other"}?`, a: co.length > 1 && d.n ? `Slightly: ${x.colour(co[0].key)} made up ${pct(co[0].share)} of restocks and ${x.colour(co[1].key)} ${pct(co[1].share)}. The difference between storage sizes is far larger, so choose the size first and set alerts on both colours of it.` : "Colours are compared once restocks come in." },
       { q: `Is the 1TB or 2TB iPhone Duo ever in stock${where(x.c)}?`, a: (() => { const big = d.byPart.filter((r) => /^(1|2)TB$/.test(r.storage)); const bn = big.reduce((a, r) => a + r.restocks, 0); return bn ? `Yes, but rarely: ${plural(bn, "restock")} of the 1TB and 2TB models out of ${n(d.n)} (${pct(bn / d.n)}), at ${new Set(big.flatMap((r) => (r.stores ? [r.partNumber] : []))).size ? plural(Math.max(...big.map((r) => r.stores)), "store") : "no store"} at most. When one appears it stays listed longer (fewer buyers), so an alert on it is worth a slot even though it fires seldom.` : `Not yet in our data${where(x.c)}: no confirmed restock of a 1TB or 2TB model since ${longDate(d.since)}.`; })() },
       { q: "Should I set alerts on one configuration or several?", a: `Several, at few stores: the top three configurations carried ${d.n ? pct(d.byPart.slice(0, 3).reduce((a, r) => a + r.restocks, 0) / d.n) : "most"} of restocks${where(x.c)}. Three configurations at three nearby stores is nine alerts, which fits a Plus plan; add the exact one you want as a fourth.` },
-      { q: `Is the mix the same in other countries?`, a: `Not always: each country gets its own allocation, and the ranking on its page can differ. The links under "Other countries" open the same page for the other ${x.us ? 18 : 18} countries PickupChecker tracks; the US page has the longest record (since ${longDate("2026-10-29")}).` },
+      { q: `Is the mix the same in other countries?`, a: `Not always: each country gets its own allocation, and the ranking on its page can differ. The links under "Other countries" open the same page for the other ${OC} countries PickupChecker tracks; the US page has the longest record (since ${longDate("2026-10-29")}).` },
     ];
   },
   sources: { apple: "Apple – iPhone Duo configurations and prices", pickup: "Apple – In-store pickup", log: "PickupChecker – the restock log this page is computed from" },
@@ -413,7 +414,7 @@ const channels = {
     "Apple's warranty follows the device, not the receipt — but proof of purchase may be asked for; a private sale cannot give you Apple's.",
     "A premium that exceeds a week of waiting is a premium for impatience; decide knowing that.",
   ],
-  abroadLead: (x: ChannelsView) => `Often yes, with checks: an iPhone bought from Apple is sold unlocked in most countries, Apple's warranty service is available internationally with exceptions, and the model must support your home carrier's bands — and its eSIM, because Apple's buy pages list the iPhone Duo as eSIM-only in every country. Taxes are the real cost: ${x.c.pricesIncludeTax ? "the price you pay abroad includes local tax you may not reclaim" : "sales tax is added at the register"}, and your home customs may add duty on the way back. PickupChecker tracks ${x.us ? "18 other countries" : "the US and 17 other countries"}, so the stock question itself is answerable from the country pages.`,
+  abroadLead: (x: ChannelsView) => `Often yes, with checks: an iPhone bought from Apple is sold unlocked in most countries, Apple's warranty service is available internationally with exceptions, and the model must support your home carrier's bands — and its eSIM, because Apple's buy pages list the iPhone Duo as eSIM-only in every country. Taxes are the real cost: ${x.c.pricesIncludeTax ? "the price you pay abroad includes local tax you may not reclaim" : "sales tax is added at the register"}, and your home customs may add duty on the way back. PickupChecker tracks ${x.us ? `${OC} other countries` : `the US and ${OC1} other countries`}, so the stock question itself is answerable from the country pages.`,
   abroadKeys: () => [
     "Before buying: Apple's warranty page for where service is offered, the model's band and SIM list, and your home carrier's eSIM support.",
     "Keep the receipt: service and any return go through the country of purchase's rules.",
@@ -468,7 +469,7 @@ const api = {
   perMinute: "requests a minute per address",
   keysNeeded: "API keys needed",
   endpointsLead: (x: ApiView) => `Three GET endpoints, all JSON, all under https://pickupchecker.com/api/v1: \`stock\` gives every Apple Store${where(x.c)} with the configurations it lists for pickup right now and when it was last checked; \`restocks\` gives confirmed restocks of the last 1–168 hours, newest first, with whether each is still listed; \`iphone-duo\` is a shortcut to \`stock?model=duo\`. The country code goes in the path (${x.c.cc}${x.c.cc === "uk" ? ", gb also accepted" : ""}); models are duo, 18-pro and 18-pro-max.`,
-  endpointsCaption: "Endpoints (replace {country} with us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at or be)",
+  endpointsCaption: "Endpoints (replace {country} with us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at, be, mx or tr)",
   endpointsHead: ["Endpoint", "Returns", "Parameters"],
   endpointsRows: (x: ApiView) => [
     { path: `/api/v1/${x.c.cc}/stock`, returns: "Every store: in_stock, the available configurations, last_checked_at, last_in_stock_at; a summary with stores_in_stock.", params: "model (duo | 18-pro | 18-pro-max), storage (e.g. 512GB), color (e.g. night-sky)" },

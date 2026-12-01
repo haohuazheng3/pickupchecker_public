@@ -5,6 +5,7 @@
 import { SPEED } from "@/lib/plans";
 import { num } from "@/lib/i18n/format";
 import type { Dict } from "../en";
+import type { ReferralStrings } from "@/lib/referralLink";
 
 const N = (n: number) => num("ja", n);
 
@@ -24,6 +25,47 @@ export const account: Dict["account"] = {
     send: "送信",
     close: "閉じる",
   },
+
+  referral: {
+    chip: "友達を紹介 · 50%キャッシュバック",
+    chipReady: "{amount} 出金可能",
+    title: "友達を紹介すると、50%キャッシュバック",
+    lead: "友達が最初の30日間に支払った金額の半分が、現金であなたのものになります。Plusなら{plus}、Proなら{pro}、Maxなら{max}です。",
+    linkLabel: "あなたのリンク",
+    copy: "リンクをコピー",
+    copied: "コピーしました",
+    share: "共有",
+    shareText: "Apple StoreのiPhone入荷通知にPickupCheckerを使っています。私のリンクはこちらです：",
+    stats: { signups: "登録", paying: "購入", pending: "確定待ち", available: "出金可能", paidOut: "支払い済み" },
+    pendingNote: "報酬は、元になった支払いの{days}日後に確定します。",
+    payout: {
+      title: "報酬を受け取る",
+      below: "出金は{min}から申請できます。",
+      method: "どこに送金しますか？",
+      paypalHint: "PayPalのメールアドレス",
+      venmoHint: "@username",
+      cashappHint: "$cashtag",
+      usOnly: "VenmoとCash Appは米国のアカウントのみです。",
+      request: "{amount}を申請する",
+      sending: "送信中…",
+      requested: "{date}に{amount}の出金を申請済みです。送金先：{method} {handle}。出金は手作業で行っており、3〜5営業日かかります。",
+      errHandle: "{method}のアカウントではないようです。確認して、もう一度お試しください。",
+      errMinimum: "出金は{min}から申請できます。",
+      errOpen: "すでに手続き中の出金があります。",
+      errGeneric: "うまくいきませんでした。少し待ってから、もう一度お試しください。",
+    },
+    rulesTitle: "ルール",
+    rules: [
+      "新規のお客様のみが対象です。アカウントはあなたのリンクから作成されている必要があります。",
+      "ご自身のアカウントに報酬はありません。",
+      "返金された支払いや、異議申し立てのあった支払いに報酬はありません。",
+      "対象は最初の30日間のみです。最初の1か月分と、その間に行ったアップグレードが含まれます。",
+    ],
+    terms: "規約の全文",
+    history: "あなたの報酬",
+    state: { pending: "{date}まで確定待ち", available: "出金可能", requested: "出金申請済み", paid: "支払い済み", void: "取り消し" },
+    close: "閉じる",
+  } as ReferralStrings,
 
   plan: {
     title: "プラン",
@@ -85,7 +127,7 @@ export const account: Dict["account"] = {
     allZone: (stores: number, zone: string) => `${zone}の全${N(stores)}店舗`,
     reportMarkBars: "破線",
     reportMarkDots: "白抜きの点",
-    sellTitle: "選んだ店舗の入荷は、どれくらいで完売するか",
+    sellTitle: "どれくらいで完売するか",
     sellMeta: (what: string, stores: number, days: number) => `${what} · ${N(stores)}店舗 · 過去${N(days)}日間`,
     sellLabel: (yours: string) => yours,
   },

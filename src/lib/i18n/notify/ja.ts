@@ -7,6 +7,7 @@ import type { NotifyText } from "./en";
 export const notifyJa: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? `：${quote}` : ""}。タップしてapple.comで受け取りを予約。`,
+  stillInStock: "まだ在庫あり",
   testTitle: "PickupCheckerの通知がオンになりました",
   testBody: (time: string, device: string) => `${time}に${device}へテストを送信しました。入荷通知も同じように、数秒で届きます。`,
   device: {
@@ -53,5 +54,12 @@ export const notifyJa: NotifyText = {
     stepsOther: "Androidやパソコンの場合：pickupchecker.com/accountを開き、「通知をオンにする」をタップしてください。",
     after: "端末で通知をオンにするまでは、通知はメールで届き続けます。オンにした後は通知として届き、メールは止まります。",
     cta: (url: string) => `図解付きの設定ガイド：${url}`,
+  },
+  cancelled: {
+    subject: (plan: string) => `PickupChecker ${plan}プランの解約が完了しました`,
+    intro: (plan: string) => `PickupChecker ${plan}のサブスクリプションを解約しました。自動更新はされず、今後の請求もありません。`,
+    until: (date: string) => `お支払い済みの期間が終わる${date}までは、通知はこれまでどおり届きます。その後は自動的に止まり、ほかに必要な操作はありません。`,
+    resume: (url: string) => `気が変わった場合は、それまでにアカウントを開いて「サブスクリプションを再開」をタップしてください：${url}`,
+    confirm: "このメールを解約の確認として保管してください。",
   },
 };

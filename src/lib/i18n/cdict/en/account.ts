@@ -24,6 +24,8 @@ export const account = {
     lastAlert: " · last alert {when}",
     stopped: "stopped — turn on again on that device",
     remove: "Remove",
+    /** The chip on the row of the browser or app the person is using right now. */
+    thisDevice: "This device",
   },
 
   /** The notification card (PushSetup) and its state machine (usePush). */
@@ -133,5 +135,20 @@ export const account = {
     help: "Pushes, alert emails and Stripe's checkout follow this choice; prices stay in each store's currency, times in each store's own time zone.",
     alertsIn: "Your alerts are currently sent in {lang}.",
     saving: "Saving…",
+  },
+  /** The dashboard's last row, "Delete account" (DeleteAccountSection): {plan}, {date}, {amount} and {email} arrive ready. */
+  del: {
+    title: "Delete account",
+    summary: "Remove your account and its data for good",
+    lead: "This deletes your account, your alerts, the devices that get your notifications and your alert history. It can't be undone.",
+    plan: "Your {plan} plan ends right away and won't be charged again. The days left are not refunded.",
+    planEnding: "Your {plan} plan, paid until {date}, ends right away. The days left are not refunded.",
+    rewards: "Referral rewards not paid out yet ({amount}) are given up.",
+    kept: "Records of past payments stay with Stripe, as tax law requires.",
+    start: "Delete my account",
+    confirmQ: "Delete {email} for good?",
+    confirm: "Yes, delete it",
+    keep: "Keep my account",
+    failed: "Your account wasn't deleted. Try again in a minute, or write to hello@pickupchecker.com.",
   },
 };

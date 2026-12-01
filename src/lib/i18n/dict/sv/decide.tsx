@@ -8,6 +8,7 @@
  * intervall", never "var 30"); no model names, storage sizes or brands are translated; Apple's return window is
  * "returrätt", never money back.
  */
+import { OTHER_COUNTRIES as OC, OTHER_COUNTRIES_BESIDES_US as OC1 } from "@/lib/i18n/counts";
 import type { Country, CountryCode } from "@/lib/apple/countries";
 import type { ChannelsView, DecideCtx, DecideDict } from "../en/decide";
 import type { DuoSupply } from "@/lib/content/duoDecide";
@@ -206,7 +207,7 @@ const configs: DecideDict["configs"] = {
       { q: `Är ${co.length > 1 ? x.colour(co[1].key) : "den ena färgen"} svårare att hitta än ${co.length > 1 ? x.colour(co[0].key) : "den andra"}?`, a: co.length > 1 && d.n ? `Lite: ${x.colour(co[0].key)} stod för ${pct(co[0].share)} av påfyllningarna och ${x.colour(co[1].key)} för ${pct(co[1].share)}. Skillnaden mellan lagringsstorlekarna är mycket större, så välj storlek först och bevaka båda färgerna av den.` : "Färgerna jämförs när påfyllningarna kommer in." },
       { q: `Finns iPhone Duo med 1TB eller 2TB någonsin i lager${where(x.c)}?`, a: (() => { const big = d.byPart.filter((r) => /^(1|2)TB$/.test(r.storage)); const bn = big.reduce((a, r) => a + r.restocks, 0); return bn ? `Ja, men sällan: ${restocksN(bn)} av 1TB- och 2TB-modellerna av ${n(d.n)} (${pct(bn / d.n)}), i högst ${new Set(big.flatMap((r) => (r.stores ? [r.partNumber] : []))).size ? storesN(Math.max(...big.map((r) => r.stores))) : "ingen butik"}. När en dyker upp ligger den ute längre (färre köpare), så en bevakning på den är värd en plats även om den sällan slår till.` : `Inte än i vår data${where(x.c)}: ingen bekräftad påfyllning av en 1TB- eller 2TB-modell sedan ${longDate(d.since)}.`; })() },
       { q: "Ska jag bevaka en konfiguration eller flera?", a: `Flera, i få butiker: de tre främsta konfigurationerna stod för ${d.n ? pct(d.byPart.slice(0, 3).reduce((a, r) => a + r.restocks, 0) / d.n) : "de flesta"} av påfyllningarna${where(x.c)}. Tre konfigurationer i tre närliggande butiker är nio bevakningar, vilket ryms i en Plus-plan; lägg till exakt den du vill ha som en fjärde.` },
-      { q: "Är fördelningen densamma i andra länder?", a: `Inte alltid: varje land får sin egen tilldelning, och rankningen på landets sida kan skilja sig. Länkarna under ”Andra länder” öppnar samma sida för de 18 andra länder PickupChecker följer; sidan för USA har längst historik (sedan ${longDate("2026-10-29")}).` },
+      { q: "Är fördelningen densamma i andra länder?", a: `Inte alltid: varje land får sin egen tilldelning, och rankningen på landets sida kan skilja sig. Länkarna under ”Andra länder” öppnar samma sida för de ${OC} andra länder PickupChecker följer; sidan för USA har längst historik (sedan ${longDate("2026-10-29")}).` },
     ];
   },
   sources: { apple: "Apple – konfigurationer och priser för iPhone Duo", pickup: "Apple – hämtning i butik", log: "PickupChecker – påfyllningsloggen sidan räknas fram ur" },
@@ -436,7 +437,7 @@ const channels: DecideDict["channels"] = {
     "Apples garanti följer enheten, inte kvittot – men inköpsbevis kan efterfrågas; ett privat köp kan inte ge dig Apples.",
     "Ett påslag som är större än en veckas väntan är ett påslag för otålighet; bestäm dig med det i tankarna.",
   ],
-  abroadLead: (x) => `Ofta ja, med kontroller: en iPhone köpt av Apple säljs olåst i de flesta länder, Apples garantiservice finns internationellt med undantag, och modellen måste stödja frekvensbanden hos din operatör hemma – och dess eSIM, eftersom Apples köpsidor anger att iPhone Duo bara har eSIM i alla länder. Skatterna är den verkliga kostnaden: ${x.c.pricesIncludeTax ? "priset du betalar utomlands innehåller lokal skatt som du kanske inte får tillbaka" : "försäljningsskatt läggs på i kassan"}, och tullen hemma kan lägga på avgifter på vägen tillbaka. PickupChecker följer ${x.us ? "18 andra länder" : "USA och 17 andra länder"}, så själva lagerfrågan går att besvara på ländernas sidor.`,
+  abroadLead: (x) => `Ofta ja, med kontroller: en iPhone köpt av Apple säljs olåst i de flesta länder, Apples garantiservice finns internationellt med undantag, och modellen måste stödja frekvensbanden hos din operatör hemma – och dess eSIM, eftersom Apples köpsidor anger att iPhone Duo bara har eSIM i alla länder. Skatterna är den verkliga kostnaden: ${x.c.pricesIncludeTax ? "priset du betalar utomlands innehåller lokal skatt som du kanske inte får tillbaka" : "försäljningsskatt läggs på i kassan"}, och tullen hemma kan lägga på avgifter på vägen tillbaka. PickupChecker följer ${x.us ? `${OC} andra länder` : `USA och ${OC1} andra länder`}, så själva lagerfrågan går att besvara på ländernas sidor.`,
   abroadKeys: () => [
     "Innan du köper: Apples garantisida för var service erbjuds, modellens lista över band och SIM, och om din operatör hemma stöder eSIM.",
     "Spara kvittot: service och eventuell retur följer reglerna i landet där du köpte den.",
@@ -491,7 +492,7 @@ const api: DecideDict["api"] = {
   perMinute: "anrop i minuten per adress",
   keysNeeded: "API-nycklar som behövs",
   endpointsLead: (x) => `Tre GET-endpoints, alla JSON, alla under https://pickupchecker.com/api/v1: \`stock\` ger varje Apple Store-butik${where(x.c)} med de konfigurationer den har för hämtning just nu och när den senast kollades; \`restocks\` ger bekräftade påfyllningar de senaste 1–168 timmarna, nyast först, med om var och en fortfarande finns; \`iphone-duo\` är en genväg till \`stock?model=duo\`. Landskoden står i sökvägen (${x.c.cc}${x.c.cc === "uk" ? ", gb godtas också" : ""}); modellerna är duo, 18-pro och 18-pro-max.`,
-  endpointsCaption: "Endpoints (byt {country} mot us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at eller be)",
+  endpointsCaption: "Endpoints (byt {country} mot us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at, be, mx eller tr)",
   endpointsHead: ["Endpoint", "Returnerar", "Parametrar"],
   endpointsRows: (x) => [
     { path: `/api/v1/${x.c.cc}/stock`, returns: "Varje butik: in_stock, de tillgängliga konfigurationerna, last_checked_at, last_in_stock_at; en sammanfattning med stores_in_stock.", params: "model (duo | 18-pro | 18-pro-max), storage (t.ex. 512GB), color (t.ex. night-sky)" },

@@ -1,0 +1,92 @@
+[
+ {
+  "storeNumber": "R740",
+  "slug": "antara",
+  "name": "Antara",
+  "city": "Mexico City",
+  "region": "Mexico City",
+  "regionCode": null,
+  "country": "MX",
+  "lat": 19.439993,
+  "lng": -99.203144,
+  "street": "Av. Ejército Nacional #843-B Centro Comercial Antara Fashion Hall, Miguel Hidalgo",
+  "postalCode": "11520",
+  "phone": "55 4739 3890",
+  "image": "https://rtlimages.apple.com/cmc/dieter/store/16_9/R740.png?resize=2880:1612&output-format=jpg&output-quality=85&interpolation=progressive-bicubic",
+  "hours": [
+   {
+    "days": [
+     "Tuesday",
+     "Monday",
+     "Wednesday",
+     "Thursday",
+     "Friday"
+    ],
+    "opens": "11:00:00",
+    "closes": "20:00:00"
+   },
+   {
+    "days": [
+     "Saturday"
+    ],
+    "opens": "10:00:00",
+    "closes": "21:00:00"
+   },
+   {
+    "days": [
+     "Sunday"
+    ],
+    "opens": "10:00:00",
+    "closes": "20:00:00"
+   }
+  ],
+  "timezone": "America/Mexico_City",
+  "url": "https://www.apple.com/mx/retail/antara/",
+  "nativeName": "Apple Antara"
+ },
+ {
+  "storeNumber": "R708",
+  "slug": "viasantafe",
+  "name": "Vía Santa Fe",
+  "city": "Mexico City",
+  "region": "Mexico City",
+  "regionCode": null,
+  "country": "MX",
+  "lat": 19.36157,
+  "lng": -99.2758,
+  "street": "Avenida Vasco de Quiroga 3800 Lomas de Santa Fe, Antigua Mina de Totolapa",
+  "postalCode": "05348",
+  "phone": "55 1037 6400",
+  "image": "https://rtlimages.apple.com/cmc/dieter/store/16_9/R708.png?resize=2880:1612&output-format=jpg&output-quality=85&interpolation=progressive-bicubic",
+  "hours": [
+   {
+    "days": [
+     "Sunday"
+    ],
+    "opens": "10:00:00",
+    "closes": "20:00:00"
+   },
+   {
+    "days": [
+     "Monday",
+     "Tuesday",
+     "Wednesday",
+     "Thursday",
+     "Friday"
+    ],
+    "opens": "11:00:00",
+    "closes": "20:00:00"
+   },
+   {
+    "days": [
+     "Saturday"
+    ],
+    "opens": "10:00:00",
+    "closes": "21:00:00"
+   }
+  ],
+  "timezone": "America/Mexico_City",
+  "url": "https://www.apple.com/mx/retail/viasantafe/",
+  "nativeName": "Apple Vía Santa Fe"
+ }
+]

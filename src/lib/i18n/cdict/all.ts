@@ -13,6 +13,8 @@ import { cEs } from "./es";
 import { cNl } from "./nl";
 import { cSv } from "./sv";
 import { cAr } from "./ar";
+import { cEsMX } from "./es-mx";
+import { cTr } from "./tr";
 
 export const CDICTS: Record<Lang, CDict> = {
   en: cen,
@@ -29,4 +31,6 @@ export const CDICTS: Record<Lang, CDict> = {
   ar: cAr,
   "de-CH": swiss(cDe),
   "fr-CA": cFr,
+  "es-MX": cEsMX,
+  tr: cTr,
 };

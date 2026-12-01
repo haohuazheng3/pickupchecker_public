@@ -10,8 +10,26 @@ type Open = (href: string) => void;
 let opener: Open | null = null;
 let pending: string | null = null;
 
+let lastHref: string | null = null;
+
+/** The link as a path on this site ("/ja-jp?store=R223#notify"), however it was written; null for anywhere else. */
+function sitePath(href: string): string | null {
+  try {
+    const u = new URL(href, window.location.href);
+    return u.origin === window.location.origin ? u.pathname + u.search + u.hash : null;
+  } catch {
+    return null;
+  }
+}
+
 export function openAlertLightbox(href: string) {
+  lastHref = typeof window === "undefined" ? null : sitePath(href);
   if (opener) opener(href); else pending = href;
+}
+
+/** The link the lightbox was last opened with on this page load (kept with a sign-in that is waiting for its code). */
+export function lastAlertHref(): string | null {
+  return lastHref;
 }
 
 export function registerAlertLightbox(fn: Open): () => void {

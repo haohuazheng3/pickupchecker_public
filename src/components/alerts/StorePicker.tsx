@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { STORES, distanceMiles, cityLine, appleName } from "@/lib/apple/catalog-us";
-import { ALL_CODES, COUNTRIES, type CountryCode } from "@/lib/apple/countries";
+import { ALL_CODES, COUNTRIES, countryByIso, prefixOf, type CountryCode } from "@/lib/apple/countries";
 import { centroid, driveMinutes, formatDrive, formatRoad, rankStores, searchAnchor, zipAt, type Anchor, type GeoStore } from "@/lib/geo";
 import { useZipPoint } from "@/lib/useZipPoint";
 import { recallHere, rememberHere } from "@/lib/lastPlace";
@@ -56,6 +56,24 @@ export interface StorePickerProps {
 }
 
 type Row = GeoStore & { distance?: number };
+
+/**
+ * The country the visitor is in (the consent lookup's answer, which the browser keeps for a day), when it is one this
+ * site covers. Asked once per page, shared by every picker on it.
+ */
+let homeCountry: Promise<CountryCode | null> | null = null;
+export function visitorCountry(): Promise<CountryCode | null> {
+  homeCountry ??= fetch("/api/geo").then((r) => (r.ok ? r.json() : null)).then((j: { country?: string | null } | null) => countryOfIso(j?.country)).catch(() => null);
+  return homeCountry;
+}
+/** "CA" → "ca", "GB" → "uk"; null for a country with no stores here. */
+export function countryOfIso(iso: string | null | undefined): CountryCode | null {
+  return (iso && countryByIso(iso.toUpperCase())?.cc) || null;
+}
+/** The alert setup of another country: its home page with the lightbox open (the same link alertHref writes). */
+export function elsewhereHref(cc: CountryCode): string {
+  return `${prefixOf(cc) || "/"}?model=duo#notify`;
+}
 const GEO_OPTS: PositionOptions = { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 };
 
 export function StorePicker({ value, onToggle, onPretick, room, owned = [], preferState, preferCity, memory, onMemory, pool, country, known, switchable = false }: StorePickerProps) {
@@ -95,6 +113,17 @@ export function StorePicker({ value, onToggle, onPretick, room, owned = [], pref
   const setHere = (v: { lat: number; lng: number } | null) => { setHereState(v); onMemory?.({ here: v }); };
   const setQ = (v: string) => { setQState(v); onMemory?.({ q: v }); };
   const setState = (v: string) => { setStateState(v); onMemory?.({ state: v }); };
+
+  // The visitor is in another country this site covers: one line offers its stores. A member in Toronto with alerts
+  // at five Toronto stores pressed Near me eight times on the US list, which could only ever answer with Buffalo
+  // (FlowGlance, 2026-11-27).
+  const [home, setHome] = useState<CountryCode | null>(null);
+  useEffect(() => {
+    let live = true;
+    void visitorCountry().then((cc) => { if (live) setHome(cc); });
+    return () => { live = false; };
+  }, []);
+  const elsewhere = home && home !== active ? home : null;
 
   // What the last press of Near me did, said for a few seconds: the list is usually sorted by location already, so a
   // press that succeeded changed nothing visible, and a blocked one fell back silently to the page's own anchor
@@ -237,8 +266,15 @@ export function StorePicker({ value, onToggle, onPretick, room, owned = [], pref
       <p className={`mt-2 min-h-5 text-xs ${locNote === "located" ? "font-medium text-accent" : locNote ? "font-medium text-warn" : "text-ink-3"}`} aria-live="polite">
         {locNote === "located" ? d.locatedNow : locNote === "blocked" ? d.locBlocked : locNote === "unavailable" ? (us ? d.noLocationUs : states.length > 1 ? fill(d.noLocationRegion, { noun: regionNoun }) : d.noLocation) : status}
       </p>
+      {elsewhere && !q.trim() && (
+        <p className="mt-1 text-xs font-medium">
+          {switchable
+            ? <button type="button" className="text-accent underline-offset-2 hover:underline" onClick={() => { setPicked(elsewhere); setQ(""); setState(""); }}>{fill(d.elsewhere, { country: countryLabel(elsewhere, lang), inCountry: COUNTRIES[elsewhere].inName })}</button>
+            : <a className="text-accent underline-offset-2 hover:underline" href={elsewhereHref(elsewhere)}>{fill(d.elsewhere, { country: countryLabel(elsewhere, lang), inCountry: COUNTRIES[elsewhere].inName })}</a>}
+        </p>
+      )}
       {(!anchor || anchor.kind === "state") && !q.trim() && loc !== "asking" && states.length > 1 && (
-        <select className="input mt-2" value={state} onChange={(e) => setState(e.target.value)} aria-label={regionNoun[0].toUpperCase() + regionNoun.slice(1)}>
+        <select className="input mt-2" value={state} onChange={(e) => setState(e.target.value)} aria-label={regionNoun[0].toLocaleUpperCase(LANG_TAG[lang]) + regionNoun.slice(1)}>
           <option value="">{fill(d.pickRegion, { noun: regionNoun })}</option>
           {states.map((s) => <option key={s} value={s}>{regionName(s)}</option>)}
         </select>

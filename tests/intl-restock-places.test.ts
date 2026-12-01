@@ -17,7 +17,7 @@ import type { RestockTimesPlace, RestockTimesView } from "@/lib/i18n/dict/en/vie
 
 const COUNTS: Record<Exclude<CountryCode, "us">, [number, number]> = {
   ca: [4, 4], uk: [6, 3], au: [4, 0], de: [3, 4], fr: [3, 2], it: [4, 1], es: [1, 2], jp: [0, 2], kr: [0, 1],
-  hk: [0, 0], sg: [0, 0], ae: [1, 2], ch: [1, 0], nl: [1, 0], se: [0, 0], tw: [0, 0], at: [0, 0], be: [0, 0],
+  hk: [0, 0], sg: [0, 0], ae: [1, 2], ch: [1, 0], nl: [1, 0], se: [0, 0], tw: [0, 0], at: [0, 0], be: [0, 0], mx: [0, 0], tr: [0, 0],
 };
 
 describe("which places get a restock-times page (the /stores rule: one indexable page per place)", () => {
@@ -148,7 +148,7 @@ describe("English: the country page's sentences are byte-identical; a place page
 
 /** Every dictionary: the place replaces the country in the title, H1, first H2 and first FAQ question. */
 const LANG_COUNTRY: Record<Lang, CountryCode> = {
-  en: "uk", ja: "jp", ko: "kr", "zh-TW": "tw", "zh-HK": "hk", de: "de", "de-CH": "ch", fr: "fr", "fr-CA": "ca", it: "it", es: "es", nl: "nl", sv: "se", ar: "ae",
+  en: "uk", ja: "jp", ko: "kr", "zh-TW": "tw", "zh-HK": "hk", de: "de", "de-CH": "ch", fr: "fr", "fr-CA": "ca", it: "it", es: "es", "es-MX": "mx", nl: "nl", sv: "se", ar: "ae", tr: "tr",
 };
 /** A place of that country (English data) for each language; Taiwan and Hong Kong have none, so a stand-in name. */
 const PLACE: Partial<Record<CountryCode, { region: string; city: string }>> = {

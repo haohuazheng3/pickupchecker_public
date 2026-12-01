@@ -21,7 +21,7 @@ import { getFacts, tokenValue } from "@/lib/content/facts";
 import type { Faq, Source } from "@/lib/content/types";
 import { ALL_STORES, STORES, appleBuyUrl, appleName, catalogFor, cityLine, statePath, statesWithStores, storeByNumber, storePath, storesOf, type Store } from "@/lib/apple/catalog";
 import { COUNTRIES, INTL_CODES, prefixOf } from "@/lib/apple/countries";
-import { CHECK_NOTE, OTHER_TRACKERS, PLANS, SPEED } from "@/lib/plans";
+import { CHECK_NOTE, OTHER_TRACKERS, PLANS, REMIND_NOTE, SPEED } from "@/lib/plans";
 import { PATTERN_MIN, PATTERN_MIN_DAYS, TRACKING_SINCE_INTL, TRACKING_SINCE_US, hourLabel, localStamp, siteFacts } from "@/lib/content/siteFacts";
 import { busiestWindow, duoRestockTimes, hourShare, rangeLabel } from "@/lib/content/restockTimes";
 import { recentByConfig } from "@/lib/stock/recent";
@@ -534,7 +534,7 @@ export default async function StockCheckerPage() {
           <Keys items={[
             { text: <>One alert = <b className="text-ink">one Apple Store × one exact configuration</b> (model, storage, color); two colors at one store are two alerts</> },
             { text: <>A push notification to your phone; on iPhone through the <Link href="/install">Home Screen app</Link>, nothing to download</> },
-            { text: <>One push per restock, naming the store and configuration; nothing for sell-outs</> },
+            { text: <>A push at each restock naming the store and configuration, then {REMIND_NOTE}; nothing for sell-outs</> },
             { text: <>Tap it, choose &quot;I&apos;ll pick it up&quot; at that store on apple.com, pay: <Link href="/how-to-grab-an-iphone-duo-restock">the 20-second checkout</Link></>, step: true },
           ]} />
           <ChipLinks items={[

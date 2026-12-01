@@ -1003,22 +1003,16 @@
   "hours": [
    {
     "days": [
-     "Friday",
-     "Saturday",
      "Monday",
      "Tuesday",
      "Wednesday",
-     "Thursday"
-    ],
-    "opens": "09:30:00",
-    "closes": "19:00:00"
-   },
-   {
-    "days": [
+     "Thursday",
+     "Friday",
+     "Saturday",
      "Sunday"
     ],
-    "opens": "11:00:00",
-    "closes": "17:00:00"
+    "opens": null,
+    "closes": null
    }
   ],
   "timezone": "Europe/London",

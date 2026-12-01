@@ -141,7 +141,7 @@ export function telHref(phone: string | undefined): string | null {
 }
 
 /** Country calling codes (Canada shares +1 and the US format). */
-const CALLING: Partial<Record<CountryCode, string>> = { uk: "44", au: "61", de: "49", fr: "33", it: "39", es: "34", jp: "81", kr: "82", hk: "852", sg: "65", ae: "971", ch: "41", nl: "31", se: "46", tw: "886", at: "43", be: "32" };
+const CALLING: Partial<Record<CountryCode, string>> = { uk: "44", au: "61", de: "49", fr: "33", it: "39", es: "34", jp: "81", kr: "82", hk: "852", sg: "65", ae: "971", ch: "41", nl: "31", se: "46", tw: "886", at: "43", be: "32", mx: "52", tr: "90" };
 
 /** A store's phone as a tel: link in international form: "01224 287 900" in the UK → "tel:+441224287900". */
 export function telHrefFor(phone: string | undefined, cc: CountryCode = "us"): string | null {
@@ -156,7 +156,7 @@ export function telHrefFor(phone: string | undefined, cc: CountryCode = "us"): s
 }
 
 /** Where the postcode goes before the city ("10719 Berlin"), as those countries write addresses. */
-const POSTCODE_FIRST = new Set<CountryCode>(["de", "fr", "it", "es", "ch", "nl", "se", "at", "be"]);
+const POSTCODE_FIRST = new Set<CountryCode>(["de", "fr", "it", "es", "ch", "nl", "se", "at", "be", "mx", "tr"]);
 
 /** One line: "1 Main St, Austin, TX 78701" in the US; "235 Regent Street, London W1B 2EL, UK" / "Kurfürstendamm 26, 10719 Berlin, Germany" elsewhere. */
 export function fullAddress(store: Store, lang: Lang = "en"): string {

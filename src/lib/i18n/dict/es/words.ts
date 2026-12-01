@@ -103,7 +103,7 @@ export const dias = (x: number): string => `${n(x)} ${x === 1 ? "día" : "días"
 export const v = (x: number, one: string, many: string): string => (x === 1 ? one : many);
 
 /** Countries Spanish treats as feminine ("toda España") vs masculine ("todo Japón"). */
-const FEM_COUNTRIES = new Set<CountryCode>(["es", "fr", "it", "de", "ch", "se", "at", "be", "au", "kr"]);
+const FEM_COUNTRIES = new Set<CountryCode>(["es", "fr", "it", "de", "ch", "se", "at", "be", "au", "kr", "tr"]);
 /** "toda España", "todo Japón", "todo el Reino Unido", "todos los Países Bajos". */
 export function todoPais(cc: CountryCode): string {
   const a = withArt(cc);

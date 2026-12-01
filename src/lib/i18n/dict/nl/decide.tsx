@@ -6,6 +6,7 @@
  * the vocabulary of views.tsx (aanvulling, voorraad om op te halen, winkel, configuratie, opslag, kleur, alert).
  * Facts that never change wording: check intervals are 15 s and 5 s; no model names, storage sizes or brands are translated.
  */
+import { OTHER_COUNTRIES as OC, OTHER_COUNTRIES_BESIDES_US as OC1 } from "@/lib/i18n/counts";
 import type { Faq } from "@/lib/content/types";
 import type { Country, CountryCode } from "@/lib/apple/countries";
 import type { DuoSupply } from "@/lib/content/duoDecide";
@@ -213,7 +214,7 @@ const configs: DecideDict["configs"] = {
       { q: `Is ${co.length > 1 ? x.colour(co[1].key) : "de ene kleur"} moeilijker te vinden dan ${co.length > 1 ? x.colour(co[0].key) : "de andere"}?`, a: co.length > 1 && d.n ? `Een beetje: ${x.colour(co[0].key)} was goed voor ${pct(co[0].share)} van de aanvullingen en ${x.colour(co[1].key)} voor ${pct(co[1].share)}. Het verschil tussen opslaggroottes is veel groter, dus kies eerst de grootte en stel alerts in op beide kleuren daarvan.` : "Kleuren worden vergeleken zodra er aanvullingen binnenkomen." },
       { q: `Is de iPhone Duo met 1TB of 2TB ${inC(x.c)} ooit op voorraad?`, a: (() => { const big = d.byPart.filter((r) => /^(1|2)TB$/.test(r.storage)); const bn = big.reduce((a, r) => a + r.restocks, 0); return bn ? `Ja, maar zelden: ${aanv(bn)} van de 1TB- en 2TB-modellen op ${n(d.n)} (${pct(bn / d.n)}), ${new Set(big.flatMap((r) => (r.stores ? [r.partNumber] : []))).size ? `in hoogstens ${winkels(Math.max(...big.map((r) => r.stores)))}` : "in geen enkele winkel"}. Als er een verschijnt, blijft hij langer beschikbaar (minder kopers), dus een alert erop is een plek waard, ook al gaat hij zelden af.` : `Nog niet in onze data ${inC(x.c)}: geen bevestigde aanvulling van een 1TB- of 2TB-model sinds ${longDate(d.since)}.`; })() },
       { q: "Stel ik alerts in op één configuratie of op meerdere?", a: `Op meerdere, bij weinig winkels: de top drie configuraties waren goed voor ${d.n ? pct(d.byPart.slice(0, 3).reduce((a, r) => a + r.restocks, 0) / d.n) : "het merendeel"} van de aanvullingen ${inC(x.c)}. Drie configuraties bij drie winkels in de buurt zijn negen alerts, en dat past in een Plus-abonnement; voeg de exacte die je wilt toe als vierde.` },
-      { q: "Is de mix in andere landen hetzelfde?", a: `Niet altijd: elk land krijgt zijn eigen toewijzing, en de rangschikking op de pagina van dat land kan afwijken. De links onder “Andere landen” openen dezelfde pagina voor de 18 andere landen die PickupChecker volgt; de pagina voor de VS heeft de langste reeks (sinds ${longDate("2026-10-29")}).` },
+      { q: "Is de mix in andere landen hetzelfde?", a: `Niet altijd: elk land krijgt zijn eigen toewijzing, en de rangschikking op de pagina van dat land kan afwijken. De links onder “Andere landen” openen dezelfde pagina voor de ${OC} andere landen die PickupChecker volgt; de pagina voor de VS heeft de langste reeks (sinds ${longDate("2026-10-29")}).` },
     ];
   },
   sources: { apple: "Apple – iPhone Duo-configuraties en prijzen", pickup: "Apple – Ophalen in de winkel", log: "PickupChecker – het voorraadlogboek waaruit deze pagina wordt berekend" },
@@ -450,7 +451,7 @@ const channels: DecideDict["channels"] = {
     "Apples garantie volgt het toestel, niet de bon — maar er kan om een aankoopbewijs worden gevraagd; een particuliere verkoop kan je dat van Apple niet geven.",
     "Een meerprijs die hoger is dan een week wachten, is een meerprijs voor ongeduld; beslis met dat in je achterhoofd.",
   ],
-  abroadLead: (x: ChannelsView) => `Vaak wel, met controles: een iPhone die je bij Apple koopt, wordt in de meeste landen simlockvrij verkocht, Apples garantieservice is internationaal beschikbaar met uitzonderingen, en het model moet de frequentiebanden van je provider thuis ondersteunen — en diens eSIM, want Apples koop-pagina's vermelden de iPhone Duo in elk land als alleen-eSIM. Belastingen zijn de echte kosten: ${x.c.pricesIncludeTax ? "de prijs die je in het buitenland betaalt, bevat lokale belasting die je mogelijk niet kunt terugvorderen" : "de omzetbelasting komt er aan de kassa nog bij"}, en de douane thuis kan bij terugkomst invoerrechten heffen. PickupChecker volgt ${x.us ? "18 andere landen" : "de VS en 17 andere landen"}, dus de voorraadvraag zelf is via de landenpagina's te beantwoorden.`,
+  abroadLead: (x: ChannelsView) => `Vaak wel, met controles: een iPhone die je bij Apple koopt, wordt in de meeste landen simlockvrij verkocht, Apples garantieservice is internationaal beschikbaar met uitzonderingen, en het model moet de frequentiebanden van je provider thuis ondersteunen — en diens eSIM, want Apples koop-pagina's vermelden de iPhone Duo in elk land als alleen-eSIM. Belastingen zijn de echte kosten: ${x.c.pricesIncludeTax ? "de prijs die je in het buitenland betaalt, bevat lokale belasting die je mogelijk niet kunt terugvorderen" : "de omzetbelasting komt er aan de kassa nog bij"}, en de douane thuis kan bij terugkomst invoerrechten heffen. PickupChecker volgt ${x.us ? `${OC} andere landen` : `de VS en ${OC1} andere landen`}, dus de voorraadvraag zelf is via de landenpagina's te beantwoorden.`,
   abroadKeys: () => [
     "Voor je koopt: Apples garantiepagina voor waar service wordt geboden, de lijst met banden en simkaarten van het model, en of je provider thuis eSIM ondersteunt.",
     "Bewaar de bon: service en een eventuele retour lopen via de regels van het land van aankoop.",
@@ -510,7 +511,7 @@ const api: DecideDict["api"] = {
   perMinute: "requests per minuut per adres",
   keysNeeded: "API-sleutels nodig",
   endpointsLead: (x: ApiView) => `Drie GET-endpoints, allemaal JSON, allemaal onder https://pickupchecker.com/api/v1: \`stock\` geeft elke Apple Store ${inC(x.c)} met de configuraties die hij nu te koop heeft om op te halen en wanneer hij voor het laatst is gecheckt; \`restocks\` geeft bevestigde aanvullingen van de afgelopen 1–168 uur, nieuwste eerst, met of elke aanvulling nog te koop staat; \`iphone-duo\` is een snelkoppeling naar \`stock?model=duo\`. De landcode staat in het pad (${x.c.cc}${x.c.cc === "uk" ? ", gb wordt ook geaccepteerd" : ""}); de modellen zijn duo, 18-pro en 18-pro-max.`,
-  endpointsCaption: "Endpoints (vervang {country} door us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at of be)",
+  endpointsCaption: "Endpoints (vervang {country} door us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at, be, mx of tr)",
   endpointsHead: ["Endpoint", "Geeft terug", "Parameters"],
   endpointsRows: (x: ApiView) => [
     { path: `/api/v1/${x.c.cc}/stock`, returns: "Elke winkel: in_stock, de beschikbare configuraties, last_checked_at, last_in_stock_at; een samenvatting met stores_in_stock.", params: "model (duo | 18-pro | 18-pro-max), storage (bijv. 512GB), color (bijv. night-sky)" },

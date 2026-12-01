@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/lib/db", () => {
   const chain = {
+    // The account exists (syncSubscription checks before it writes; lib/account/delete.ts).
+    select: () => ({ from: () => ({ where: () => ({ limit: () => Promise.resolve([{ id: "user_1" }]) }) }) }),
     insert: () => ({ values: (values: Record<string, unknown>) => ({ onConflictDoUpdate: ({ set }: { set: Record<string, unknown> }) => { state.writes.push({ values, set }); return Promise.resolve(); } }) }),
     update: () => ({ set: () => ({ where: () => Promise.resolve() }) }),
   };

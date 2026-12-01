@@ -13,6 +13,7 @@ import {
   jsonb,
   doublePrecision,
   bigserial,
+  bigint,
   index,
   uniqueIndex,
   unique,
@@ -35,10 +36,17 @@ export const users = pgTable("users", {
   pushStoppedNotifiedAt: ts("push_stopped_notified_at"),
   /** When we last emailed a member whose alerts go by email "turn on phone notifications" (at most every 14 days). */
   pushNudgeSentAt: ts("push_nudge_sent_at"),
+  /** When we last sent the merged alert email of a member whose phones confirm no pushes (stock/quietPhoneMail.ts; migration 0024). */
+  quietPhoneEmailAt: ts("quiet_phone_email_at"),
   /** The person's language version ("ja-jp", "de-ch"…; null = English): pushes, emails, Stripe and the dashboard follow it (docs/i18n.md §6). */
   locale: text("locale"),
   /** Email every alert even when a device gets the push (set by hand when a member asks for both; default off). */
   emailWithPush: boolean("email_with_push").notNull().default(false),
+  /** The member's referral code (their link is /?ref=<code>); made the first time they open the referral box. */
+  refCode: text("ref_code"),
+  /** The member whose link this account was created from (lib/referral.ts), and when. */
+  referredBy: text("referred_by"),
+  referredAt: ts("referred_at"),
 });
 
 export const subscriptions = pgTable(
@@ -255,7 +263,48 @@ export const notifications = pgTable(
   (t) => [
     index("notifications_user_idx").on(t.userId, t.createdAt),
     uniqueIndex("notifications_dedupe_idx").on(t.watchId, t.eventId),
+    // The reminders' "alerts sent since the store's day began", every 15 s (lib/stock/reminders.ts; migration 0023).
+    index("notifications_at_idx").on(t.createdAt),
   ],
+);
+
+
+/**
+ * Alerts pushed to phones that confirm nothing, waiting to be merged into one email (lib/stock/quietPhoneMail.ts,
+ * migration 0025). `sentAt`: the email that carried the row; `closedAt` + `note`: settled without one.
+ */
+export const quietPhoneMail = pgTable(
+  "quiet_phone_mail",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: text("user_id").notNull(),
+    watchId: text("watch_id").notNull(),
+    eventId: integer("event_id"),
+    storeNumber: text("store_number").notNull(),
+    partNumber: text("part_number").notNull(),
+    quote: text("quote"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    sentAt: ts("sent_at"),
+    closedAt: ts("closed_at"),
+    note: text("note"),
+  },
+  (t) => [
+    index("quiet_phone_mail_open_idx").on(t.userId, t.createdAt).where(sql`${t.sentAt} IS NULL AND ${t.closedAt} IS NULL`),
+    index("quiet_phone_mail_sent_idx").on(t.userId, t.sentAt),
+  ],
+);
+
+/** "Still in stock" pushes after an alert (lib/stock/reminders.ts, migration 0022): apart from the alert log. */
+export const stockReminders = pgTable(
+  "stock_reminders",
+  {
+    notificationId: bigint("notification_id", { mode: "number" }).notNull().references(() => notifications.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    userId: text("user_id").notNull(),
+    status: text("status").notNull().default("sending"), // sending | sent | failed
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.notificationId, t.seq] }), index("stock_reminders_at_idx").on(t.createdAt)],
 );
 
 /* ------------------------------------------------------------------ poller observability */
@@ -397,4 +446,46 @@ export const gscDaily = pgTable(
     fetchedAt: ts("fetched_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ name: "gsc_daily_pk", columns: [t.date, t.query, t.page, t.device, t.country] }), index("gsc_daily_page_idx").on(t.page, t.date), index("gsc_daily_query_idx").on(t.query, t.date)],
+);
+
+/* ------------------------------------------------------------------ referrals (lib/referral.ts, migration 0021) */
+
+/** A member's request to be paid their cleared rewards; the owner sends the money by hand and marks it paid. */
+export const referralPayouts = pgTable(
+  "referral_payouts",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: text("user_id").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    method: text("method").notNull(), // paypal | venmo | cashapp
+    handle: text("handle").notNull(),
+    status: text("status").notNull().default("requested"), // requested | paid | rejected
+    requestedAt: ts("requested_at").notNull().defaultNow(),
+    settledAt: ts("settled_at"),
+    note: text("note"),
+  },
+  (t) => [index("referral_payouts_user_idx").on(t.userId)],
+);
+
+/** One row per paid invoice of a referred account inside its first 30 days: half of it is the referrer's. */
+export const referralRewards = pgTable(
+  "referral_rewards",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    referrerId: text("referrer_id").notNull(),
+    referredId: text("referred_id").notNull(),
+    invoiceId: text("invoice_id").notNull().unique(),
+    amountPaidCents: integer("amount_paid_cents").notNull(),
+    rewardCents: integer("reward_cents").notNull(),
+    currency: text("currency").notNull().default("usd"),
+    reason: text("reason").notNull(),
+    paidAt: ts("paid_at").notNull(),
+    availableAt: ts("available_at").notNull(),
+    status: text("status").notNull().default("earned"), // earned | void | paid
+    voidReason: text("void_reason"),
+    flag: text("flag"),
+    payoutId: bigint("payout_id", { mode: "number" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("referral_rewards_referrer_idx").on(t.referrerId), index("referral_rewards_referred_idx").on(t.referredId)],
 );

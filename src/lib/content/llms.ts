@@ -25,8 +25,8 @@ function keyFacts(f: SiteFacts, st: ServiceStats): string[] {
     f.duoSellout
       ? `- Why the speed matters: a typical iPhone Duo restock sells out in about ${medianBand(f.duoSellout.medianSec)} (median ${f.duoSellout.medianSec} s over the last 7 days, ${n(f.duoSellout.n)} sold-out restocks), and some are gone in 20–30 seconds. A tracker checking every 5 minutes would see only about ${pct(f.duoSellout.caught.m5)} of them, one checking every 15 minutes about ${pct(f.duoSellout.caught.m15)}. Every store page shows, restock by restock, how many seconds each one lasted.`
       : "- Why the speed matters: a typical iPhone Duo restock sells out in about a minute, and some are gone in 20–30 seconds; every store page shows how many seconds each one lasted.",
-    `- Coverage: ${n(ALL_STORES.length)} Apple Stores in ${COUNTRY_COUNT} countries (all ${STORES.length} in the US, ${intlStores} in 18 more), every storage and color of the iPhone Duo, iPhone 18 Pro and iPhone 18 Pro Max.`,
-    f.restocks ? `- Restock log: ${n(f.restocks)} confirmed restocks and ${n(f.soldouts)} sell-outs recorded at ${n(f.restockStores)} stores (US since ${TRACKING_SINCE_US}, other countries since ${TRACKING_SINCE_INTL}), each with store, exact configuration and time.` : `- Restock log: every confirmed restock and sell-out, with store, exact configuration and time (US since ${TRACKING_SINCE_US}, other countries since ${TRACKING_SINCE_INTL}).`,
+    `- Coverage: ${n(ALL_STORES.length)} Apple Stores in ${COUNTRY_COUNT} countries (all ${STORES.length} in the US, ${intlStores} in ${COUNTRY_COUNT - 1} more), every storage and color of the iPhone Duo, iPhone 18 Pro and iPhone 18 Pro Max.`,
+    f.restocks ? `- Restock log: ${n(f.restocks)} confirmed restocks and ${n(f.soldouts)} sell-outs recorded at ${n(f.restockStores)} stores (US since ${TRACKING_SINCE_US}, other countries since ${TRACKING_SINCE_INTL}; Mexico and Turkey since ${COUNTRIES.mx.trackingSince}), each with store, exact configuration and time.` : `- Restock log: every confirmed restock and sell-out, with store, exact configuration and time (US since ${TRACKING_SINCE_US}, other countries since ${TRACKING_SINCE_INTL}; Mexico and Turkey since ${COUNTRIES.mx.trackingSince}).`,
     "- Per store: when restocks usually land (local hour and weekday), restocks in the last 24 hours / 7 / 30 days, how long a restock typically stays listed, the last restock, live pickup stock per configuration, hours, address and the local price with tax.",
     `- Price: browsing all of it is free. Phone alerts are Plus $${PLANS.plus.priceUsd}/month (${PLANS.plus.limit} alerts), Pro $${PLANS.pro.priceUsd} (${PLANS.pro.limit}), Max $${PLANS.max.priceUsd} (${PLANS.max.limit}); one alert = one store × one exact configuration, and eligible plans use the same ${SPEED.fastSec}-second monitoring target; actual intervals vary.`,
     "- Method: stock means what apple.com lists for in-store pickup at the last check. A change counts only when two answers agree, so one glitchy response never becomes a restock or a sell-out. Only PickupChecker's own confirmed observations enter the numbers. PickupChecker is independent and not affiliated with Apple; Apple publishes no restock schedule.",
@@ -86,7 +86,7 @@ function head(f: SiteFacts, st: ServiceStats): string[] {
     `- [iPhone stock trackers compared](${BASE}/iphone-stock-tracker-comparison): check intervals, alerts and prices side by side (November 2026)`,
     "",
     "## Other countries",
-    `The same live stock, store pages, restock times and restock log for 18 more countries, in English, with Apple's local prices and that country's tax rule.`,
+    `The same live stock, store pages, restock times and restock log for ${COUNTRY_COUNT - 1} more countries, in English, with Apple's local prices and that country's tax rule.`,
     ...INTL_CODES.map((cc) => {
       const c = COUNTRIES[cc];
       const count = storesOf(cc).length;

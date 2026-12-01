@@ -9,7 +9,7 @@ import { baseLang, type Lang } from "./locales";
 /** BCP 47 for Intl when only a language is known. */
 export const LANG_TAG: Record<Lang, string> = {
   en: "en-US", ja: "ja-JP", ko: "ko-KR", "zh-TW": "zh-TW", "zh-HK": "zh-HK", de: "de-DE", "de-CH": "de-CH",
-  fr: "fr-FR", "fr-CA": "fr-CA", it: "it-IT", es: "es-ES", nl: "nl-NL", sv: "sv-SE",
+  fr: "fr-FR", "fr-CA": "fr-CA", it: "it-IT", es: "es-ES", "es-MX": "es-MX", nl: "nl-NL", sv: "sv-SE", tr: "tr-TR",
   // UAE Arabic with Western digits, as Apple and the UAE's shops write prices and times.
   ar: "ar-AE-u-nu-latn",
 };
@@ -64,6 +64,7 @@ const UNITS: Record<string, { s: string; m: string; h: string; d: string; sep: s
   nl: { s: "sec", m: "min", h: "u", d: "d", sep: " " },
   sv: { s: "s", m: "min", h: "tim", d: "d", sep: " " },
   ar: { s: "ث", m: "د", h: "س", d: "ي", sep: " " },
+  tr: { s: "sn", m: "dk", h: "sa", d: "gün", sep: " " },
 };
 const unitsOf = (lang: Lang) => UNITS[baseLang(lang)] ?? UNITS.en;
 /** One amount + unit: "75 s", "75秒", "75 Sek.". */
@@ -84,6 +85,8 @@ export function secs(lang: Lang, s: number): string {
 
 /** "9 AM" / "9時" / "9 Uhr" / "9 h" for an hour-of-day bucket (English keeps its noon/midnight wording where asked). */
 export function hour(lang: Lang, h: number, words = false): string {
+  // Mexico tells the hour on a 12-hour clock ("9:00 a.m."), Spain on a 24-hour one ("9:00").
+  if (lang === "es-MX") return `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? "a.m." : "p.m."}`;
   switch (baseLang(lang)) {
     case "en": return words && h === 0 ? "midnight" : words && h === 12 ? "noon" : `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "AM" : "PM"}`;
     case "ja": return `${h}時`;
@@ -92,6 +95,7 @@ export function hour(lang: Lang, h: number, words = false): string {
     case "de": return `${h} Uhr`;
     case "fr": return `${h} h`;
     case "sv": return `kl. ${h}`;
+    case "tr": return `${String(h).padStart(2, "0")}:00`;
     default: return `${h}:00`;
   }
 }
@@ -103,13 +107,15 @@ function df(tag: string, o: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   if (!f) { f = new Intl.DateTimeFormat(tag, o); dtf.set(k, f); }
   return f;
 }
+/** Turkey writes the hour with two digits ("09:31"); Intl's "numeric" gives "9:31" there. Every other language as before. */
+const hourStyle = (lang: Lang): "numeric" | "2-digit" => (lang === "tr" ? "2-digit" : "numeric");
 /** "Nov 2, 8:48 AM" / "11月2日 8:48" in a zone. */
 export function stamp(lang: Lang, iso: string | Date, timeZone: string, zoneName = false): string {
-  return df(LANG_TAG[lang], { timeZone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", ...(zoneName ? { timeZoneName: "short" } : {}) }).format(new Date(iso));
+  return df(LANG_TAG[lang], { timeZone, month: "short", day: "numeric", hour: hourStyle(lang), minute: "2-digit", ...(zoneName ? { timeZoneName: "short" } : {}) }).format(new Date(iso));
 }
 /** "8:48 AM" / "8:48" in a zone. */
 export function clock(lang: Lang, iso: string | Date, timeZone: string): string {
-  return df(LANG_TAG[lang], { timeZone, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+  return df(LANG_TAG[lang], { timeZone, hour: hourStyle(lang), minute: "2-digit" }).format(new Date(iso));
 }
 /** "Nov 2" / "11月2日". */
 export function day(lang: Lang, iso: string | Date, timeZone: string): string {
@@ -146,6 +152,7 @@ const AGO: Record<string, { tpl: string; now: string; never: string }> = {
   nl: { tpl: "{d} geleden", now: "zojuist", never: "nooit" },
   sv: { tpl: "för {d} sedan", now: "nyss", never: "aldrig" },
   ar: { tpl: "منذ {d}", now: "الآن", never: "لم يحدث بعد" },
+  tr: { tpl: "{d} önce", now: "az önce", never: "hiç" },
 };
 const agoOf = (lang: Lang) => AGO[baseLang(lang)] ?? AGO.en;
 export function never(lang: Lang): string { return agoOf(lang).never; }
@@ -187,13 +194,24 @@ export function ago(lang: Lang, d: Date | string | null | undefined, now = Date.
   return agoOf(lang).tpl.replace("{d}", elapsed(lang, s, false));
 }
 
+/** A calendar day (YYYY-MM-DD) written out in the language: "November 21, 2026", "21 de noviembre de 2026". */
+export function longDay(lang: Lang, ymd: string): string {
+  return new Intl.DateTimeFormat(LANG_TAG[lang], { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }).format(new Date(`${ymd}T12:00:00Z`));
+}
+/** The same day without its year: "November 21", "21 de noviembre". */
+export function monthDay(lang: Lang, ymd: string): string {
+  return new Intl.DateTimeFormat(LANG_TAG[lang], { timeZone: "UTC", month: "long", day: "numeric" }).format(new Date(`${ymd}T12:00:00Z`));
+}
+
 /* ---------------------------------------------------------------- money and distance */
 
 /** A price in the store country's currency, written for a reader of `lang` (English: the site's own C$ / A$ forms). */
 export function price(lang: Lang, c: Country, amount: number): string {
   if (lang === "en") return formatPrice(c, amount);
   const whole = Number.isInteger(amount);
-  const s = new Intl.NumberFormat(LANG_TAG[lang], { style: "currency", currency: c.currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2, ...grouping(lang) }).format(amount);
+  // Mexico reads the Spanish pages too: its pesos as Mexico writes them ("$47,999"), not Spain's "47.999 MXN".
+  const tag = lang === "es" && c.currency === "MXN" ? "es-MX" : LANG_TAG[lang];
+  const s = new Intl.NumberFormat(tag, { style: "currency", currency: c.currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2, ...grouping(lang) }).format(amount);
   // Taiwan's dollar reads "$" in zh-TW: NT$ as Taiwan writes it.
   return c.currency === "TWD" ? s.replace(/^(-?)\$/, "$1NT$") : s;
 }

@@ -19,6 +19,7 @@ export const account: CDict["account"] = {
     lastAlert: " · 마지막 알림 {when}",
     stopped: "중지됨: 해당 기기에서 다시 켜 주세요",
     remove: "삭제",
+    thisDevice: "이 기기",
   },
 
   push: {
@@ -113,5 +114,19 @@ export const account: CDict["account"] = {
     help: "푸시, 알림 이메일, Stripe 결제 화면이 이 설정을 따라요. 가격은 각 매장 국가의 통화로, 시간은 각 매장의 현지 시간으로 표시돼요.",
     alertsIn: "현재 알림 언어: {lang}",
     saving: "저장 중…",
+  },
+  del: {
+    title: "계정 삭제",
+    summary: "계정과 데이터를 완전히 삭제해요",
+    lead: "계정, 알림 설정, 알림을 받는 기기, 알림 기록이 모두 삭제돼요. 되돌릴 수 없어요.",
+    plan: "{plan} 요금제는 바로 종료되고 더 이상 청구되지 않아요. 남은 기간은 환불되지 않아요.",
+    planEnding: "{date}까지 결제된 {plan} 요금제도 바로 종료돼요. 남은 기간은 환불되지 않아요.",
+    rewards: "아직 지급되지 않은 추천 보상({amount})은 받을 수 없게 돼요.",
+    kept: "지난 결제 기록은 세법에 따라 Stripe에 남아요.",
+    start: "내 계정 삭제",
+    confirmQ: "{email} 계정을 완전히 삭제할까요?",
+    confirm: "네, 삭제할게요",
+    keep: "계정 유지",
+    failed: "계정이 삭제되지 않았어요. 잠시 후 다시 시도하거나 hello@pickupchecker.com 주소로 알려 주세요.",
   },
 };

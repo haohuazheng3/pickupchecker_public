@@ -19,6 +19,7 @@ export const account: CDict["account"] = {
     lastAlert: " · 最終通知 {when}",
     stopped: "停止中：その端末でもう一度オンにしてください",
     remove: "削除",
+    thisDevice: "このデバイス",
   },
 
   push: {
@@ -113,5 +114,19 @@ export const account: CDict["account"] = {
     help: "プッシュ通知、入荷メール、Stripeの決済画面もこの言語になります。価格は各店舗の通貨、時刻は各店舗のタイムゾーンで表示します。",
     alertsIn: "現在、通知は{lang}で送信されます。",
     saving: "保存中…",
+  },
+  del: {
+    title: "アカウントを削除",
+    summary: "アカウントとデータを完全に削除します",
+    lead: "アカウント、通知設定、通知を受け取る端末、通知履歴をすべて削除します。元に戻すことはできません。",
+    plan: "{plan}プランはすぐに終了し、以後の請求はありません。残りの日数分は返金されません。",
+    planEnding: "{date}までお支払い済みの{plan}プランも、すぐに終了します。残りの日数分は返金されません。",
+    rewards: "まだ支払われていない紹介特典（{amount}）は受け取れなくなります。",
+    kept: "過去のお支払いの記録は、税法の定めによりStripeに残ります。",
+    start: "アカウントを削除する",
+    confirmQ: "{email} を完全に削除しますか？",
+    confirm: "はい、削除します",
+    keep: "アカウントを残す",
+    failed: "アカウントを削除できませんでした。1分ほどしてからもう一度お試しいただくか、hello@pickupchecker.com までご連絡ください。",
   },
 };

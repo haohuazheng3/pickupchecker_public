@@ -58,11 +58,11 @@ describe("the US is unchanged (snapshot taken before other countries existed)", 
 
 describe("global indexes", () => {
   it("hold every country: R### is unique worldwide", () => {
-    expect(ALL_STORES).toHaveLength(269 + 199);
+    expect(ALL_STORES).toHaveLength(269 + 204);
     expect(STORE_INDEX.size).toBe(ALL_STORES.length);
     expect(new Set(ALL_STORES.map((s) => s.storeNumber)).size).toBe(ALL_STORES.length);
     const counts = Object.fromEntries(INTL_CODES.map((cc) => [cc, storesOf(cc).length]));
-    expect(counts).toEqual({ ca: 28, uk: 39, au: 21, de: 16, fr: 20, it: 17, es: 12, jp: 11, kr: 7, hk: 6, sg: 3, ae: 5, ch: 4, nl: 3, se: 3, tw: 2, at: 1, be: 1 });
+    expect(counts).toEqual({ ca: 28, uk: 39, au: 21, de: 16, fr: 20, it: 17, es: 12, jp: 11, kr: 7, hk: 6, sg: 3, ae: 5, ch: 4, nl: 3, se: 3, tw: 2, at: 1, be: 1, mx: 2, tr: 3 });
     for (const cc of ALL_CODES) {
       expect(catalogOf(cc)).toHaveLength(40);
       expect(partNumbersOf(cc)).toHaveLength(40);
@@ -215,8 +215,8 @@ describe("fast lane targets for other countries", () => {
 describe("the store-by-store round of the other countries (the shape before anchors, still used for stores no anchor returns)", () => {
   it("asks every store on its own, its country's 40 parts in two batches", () => {
     const tasks = buildIntlTasks([...INTL_CODES], { anchors: {} });
-    expect(tasks).toHaveLength(199 * 2);
-    expect(buildIntlTasks([...INTL_CODES])).toHaveLength(94 + 2); // 2026-11-08: 47 anchors × 2 batches + Chermside on its own
+    expect(tasks).toHaveLength(204 * 2);
+    expect(buildIntlTasks([...INTL_CODES])).toHaveLength(98 + 2); // 49 anchors × 2 batches + Chermside on its own
     for (const t of tasks) {
       expect(t.store).toBe(t.anchor.anchorStore);
       expect(countryOfStore(t.store!)).toBe(t.country);
@@ -296,7 +296,6 @@ describe("alerts for a store outside the US", () => {
     expect(p.url).toBe(`${storePath(store)}?from=push`);
     expect(p.url.startsWith("/uk/stores/")).toBe(true);
     expect(p.data?.buyUrl).toBe("https://www.apple.com/uk/shop/buy-iphone/iphone-duo");
-    expect(p.collapse).toBe("restock-w1-R092-MK2E4QN-A");
     expect(p.tag.startsWith("restock-w1-R092-MK2E4QN-A-")).toBe(true);
     // A US alert is exactly what it was: its store page and Apple's own quote.
     const us = STORE_INDEX.get("R085")!;

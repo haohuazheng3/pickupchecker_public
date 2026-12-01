@@ -10,6 +10,8 @@
  *          than SAME_BATCH_GAP_MS and comes back is the same batch (Apple's page flickering, an abandoned checkout
  *          putting the unit back): members already alerted for that batch are not alerted again. Off-shelf gaps
  *          before a re-listing peak at 30–90 s and flatten out after 2 minutes (14 days, 35,713 re-listings).
+ *  still listed: the alert is followed by "Still in stock" pushes (reminders.ts, 2026-11-22); those are kept apart
+ *          from the notifications table, so nothing below counts them.
  *  new batches: a return after 2+ minutes off the shelf alerts again, even within 30 minutes of the last alert (the
  *          old 30-minute cool-down held back 3,386 alerts in 14 days). Backstop: at most MAX_ALERTS_PER_HOUR alerts
  *          per (watch, store, part) in any 60 minutes.
@@ -23,7 +25,8 @@ import { recordError, errorMessage } from "../errors";
 import { enabledSubscriptionsFor, notifyPushStopped, pushConfigured, sendPushNudge, sendPushToRows } from "../push/server";
 import { logOps } from "../ops";
 import { restockPayload } from "../push/payload";
-import { hasMobileDevice } from "../push/platform";
+import { hasMobileDevice, phonesQuiet } from "../push/platform";
+import { queueQuietPhoneMail } from "./quietPhoneMail";
 import { coveredWatchIds, effectivePlan } from "../plans";
 import type { Transition } from "./ingest";
 import { langOfUser } from "../i18n/notify";
@@ -296,7 +299,17 @@ async function sendRestockAlerts(transitions: Transition[], eventIds: number[], 
         }
       }));
     }
-    const mail = emailPlan(g.hits, byEmail, devices.length > 0, g.c.emailWithPush || !hasMobileDevice(devices));
+    const emailToo = g.c.emailWithPush || !hasMobileDevice(devices);
+    // Phones that confirmed no push for a week (platform.ts phonesQuiet): the push service still answers 201 for an
+    // app that was deleted or silenced, so the member got nothing at all. The alerts that were pushed are queued for
+    // one merged "in stock" email, sent a few minutes later and only for a new store (quietPhoneMail.ts, owner
+    // 2026-11-25). Not the ones whose push failed outright: those go by email below, as the fallback always did.
+    if (!emailToo && phonesQuiet(devices, now)) {
+      const pushed = g.hits.filter((h) => !byEmail.includes(h));
+      await queueQuietPhoneMail(pushed.map((h) => ({ userId, watchId: h.watch.id, eventId: h.eventId ?? null, storeNumber: h.t.storeNumber, partNumber: h.t.partNumber, quote: h.t.quote })), now)
+        .catch((e) => recordError("poller", `quiet-phone email not queued: ${errorMessage(e)}`, { userId }));
+    }
+    const mail = emailPlan(g.hits, byEmail, devices.length > 0, emailToo);
     if (mail.send.length === 0) return;
     try {
       const providerId = await sendAlertEmail(g.c.email, mail.send.map(lineOf), mail.send[0].watch.id, lang);

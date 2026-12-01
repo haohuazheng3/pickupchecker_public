@@ -6,6 +6,7 @@
  * the vocabulary of views.tsx (Restock / wieder verfügbar, Bestand, Abholung im Store, Konfiguration, Speicher, Farbe).
  * Facts that never change wording: check intervals are 15 s and 5 s; no model names, storage sizes or brands are translated.
  */
+import { OTHER_COUNTRIES as OC, OTHER_COUNTRIES_BESIDES_US as OC1 } from "@/lib/i18n/counts";
 import type { Faq } from "@/lib/content/types";
 import type { Country, CountryCode } from "@/lib/apple/countries";
 import type { ApiView, ChannelsView, ConfigsView, DecideCtx, DecideDict, SupplyView } from "../en/decide";
@@ -68,7 +69,10 @@ const configs: DecideDict["configs"] = {
     `Welches iPhone Duo kommt ${inLand(c.cc)} am häufigsten?`,
     `Welches iPhone Duo kommt am häufigsten? (${land(c.cc)})`,
     "Welches iPhone Duo kommt am häufigsten wieder?",
-  ], 49, c.cc),
+    // 54, not 49: at 49 no variant with the country fitted for Germany or Austria ("in Deutschland" 54, "in
+    // Österreich" 53), so /de-de and /de-at carried the same country-less title (site audit 2026-11-21); Switzerland
+    // had "(Schweiz)" and now reads like the other two ("in der Schweiz", 54).
+  ], 54, c.cc),
   metaDescription: (x: ConfigsView) => {
     const { d } = x;
     const e = d.easiest, h = d.hardest;
@@ -192,7 +196,7 @@ const configs: DecideDict["configs"] = {
       { q: `Ist ${co.length > 1 ? x.colour(co[1].key) : "eine Farbe"} schwerer zu finden als ${co.length > 1 ? x.colour(co[0].key) : "die andere"}?`, a: co.length > 1 && d.n ? `Ein wenig: ${x.colour(co[0].key)} machte ${pctF(co[0].share)} der Restocks aus, ${x.colour(co[1].key)} ${pctF(co[1].share)}. Der Unterschied zwischen den Speichergrößen ist weit größer – wählen Sie also zuerst die Größe und setzen Sie Alarme auf beide Farben davon.` : "Die Farben werden verglichen, sobald Restocks eintreffen." },
       { q: `Ist das iPhone Duo mit 1TB oder 2TB ${wo(x.c)} überhaupt je verfügbar?`, a: (() => { const big = d.byPart.filter((r) => /^(1|2)TB$/.test(r.storage)); const bn = big.reduce((a, r) => a + r.restocks, 0); return bn ? `Ja, aber selten: ${restocks(bn)} der 1TB- und 2TB-Modelle von ${n(d.n)} (${pctF(bn / d.n)}), in höchstens ${new Set(big.flatMap((r) => (r.stores ? [r.partNumber] : []))).size ? stores(Math.max(...big.map((r) => r.stores))) : "keinem Store"}. Taucht eins auf, bleibt es länger gelistet (weniger Käufer) – ein Alarm darauf ist einen Platz wert, auch wenn er selten auslöst.` : `Noch nicht in unseren Daten ${wo(x.c)}: kein bestätigter Restock eines 1TB- oder 2TB-Modells seit dem ${longDate(d.since)}.`; })() },
       { q: "Soll ich Alarme auf eine Konfiguration setzen oder auf mehrere?", a: `Auf mehrere, in wenigen Stores: Die drei häufigsten Konfigurationen stellten ${d.n ? pctF(d.byPart.slice(0, 3).reduce((a, r) => a + r.restocks, 0) / d.n) : "den Großteil"} der Restocks ${wo(x.c)}. Drei Konfigurationen in drei nahen Stores sind neun Alarme, das passt in ein Plus-Abo; nehmen Sie die exakte Wunschkonfiguration als vierte dazu.` },
-      { q: `Ist die Verteilung in anderen Ländern dieselbe?`, a: `Nicht immer: Jedes Land bekommt sein eigenes Kontingent, und das Ranking auf seiner Seite kann abweichen. Die Links unter „Andere Länder“ öffnen dieselbe Seite für die anderen 18 Länder, die PickupChecker verfolgt; die US-Seite hat die längste Aufzeichnung (seit dem ${longDate("2026-10-29")}).` },
+      { q: `Ist die Verteilung in anderen Ländern dieselbe?`, a: `Nicht immer: Jedes Land bekommt sein eigenes Kontingent, und das Ranking auf seiner Seite kann abweichen. Die Links unter „Andere Länder“ öffnen dieselbe Seite für die anderen ${OC} Länder, die PickupChecker verfolgt; die US-Seite hat die längste Aufzeichnung (seit dem ${longDate("2026-10-29")}).` },
     ];
   },
   sources: { apple: "Apple – iPhone-Duo-Konfigurationen und Preise", pickup: "Apple – Abholung im Store", log: "PickupChecker – das Restock-Protokoll, aus dem diese Seite berechnet wird" },
@@ -452,7 +456,7 @@ const channels: DecideDict["channels"] = {
     "Apples Garantie hängt am Gerät, nicht am Kassenbon – ein Kaufnachweis kann aber verlangt werden, und ein Privatverkauf kann Ihnen Apples nicht geben.",
     "Ein Aufpreis, der mehr als eine Woche Warten kostet, ist ein Aufpreis für Ungeduld; entscheiden Sie im Wissen darum.",
   ],
-  abroadLead: (x: ChannelsView) => `Oft ja, mit Prüfungen: Ein bei Apple gekauftes iPhone wird in den meisten Ländern ohne SIM-Lock verkauft, Apples Garantieservice gilt international mit Ausnahmen, und das Modell muss die Frequenzbänder Ihres Mobilfunkanbieters zu Hause unterstützen – und dessen eSIM, denn Apples Kaufseiten führen das iPhone Duo in jedem Land nur mit eSIM. Die echten Kosten sind Steuern: ${x.c.pricesIncludeTax ? "Der Preis im Ausland enthält die dortige Steuer, die Sie eventuell nicht zurückbekommen" : "Die Sales Tax kommt an der Kasse dazu"}, und Ihr heimischer Zoll kann bei der Rückkehr Abgaben erheben. PickupChecker verfolgt ${x.us ? "18 weitere Länder" : "die USA und 17 weitere Länder"}, die Bestandsfrage selbst lässt sich also über die Länderseiten beantworten.`,
+  abroadLead: (x: ChannelsView) => `Oft ja, mit Prüfungen: Ein bei Apple gekauftes iPhone wird in den meisten Ländern ohne SIM-Lock verkauft, Apples Garantieservice gilt international mit Ausnahmen, und das Modell muss die Frequenzbänder Ihres Mobilfunkanbieters zu Hause unterstützen – und dessen eSIM, denn Apples Kaufseiten führen das iPhone Duo in jedem Land nur mit eSIM. Die echten Kosten sind Steuern: ${x.c.pricesIncludeTax ? "Der Preis im Ausland enthält die dortige Steuer, die Sie eventuell nicht zurückbekommen" : "Die Sales Tax kommt an der Kasse dazu"}, und Ihr heimischer Zoll kann bei der Rückkehr Abgaben erheben. PickupChecker verfolgt ${x.us ? `${OC} weitere Länder` : `die USA und ${OC1} weitere Länder`}, die Bestandsfrage selbst lässt sich also über die Länderseiten beantworten.`,
   abroadKeys: () => [
     "Vor dem Kauf: Apples Garantieseite dazu, wo Service angeboten wird, die Band- und SIM-Liste des Modells und die eSIM-Unterstützung Ihres Mobilfunkanbieters zu Hause.",
     "Bewahren Sie den Kassenbon auf: Service und eine etwaige Rückgabe laufen nach den Regeln des Kauflandes.",
@@ -519,7 +523,7 @@ const api: DecideDict["api"] = {
   perMinute: "Anfragen pro Minute und Adresse",
   keysNeeded: "API-Schlüssel nötig",
   endpointsLead: (x: ApiView) => `Drei GET-Endpunkte, alle JSON, alle unter https://pickupchecker.com/api/v1: \`stock\` liefert jeden Apple Store ${wo(x.c)} mit den Konfigurationen, die er gerade zur Abholung anbietet, und dem Zeitpunkt der letzten Prüfung; \`restocks\` liefert bestätigte Restocks der letzten 1–168 Stunden, neueste zuerst, jeweils mit der Angabe, ob noch gelistet; \`iphone-duo\` ist eine Abkürzung für \`stock?model=duo\`. Der Ländercode steht im Pfad (${x.c.cc}${x.c.cc === "uk" ? ", gb wird ebenfalls akzeptiert" : ""}); die Modelle sind duo, 18-pro und 18-pro-max.`,
-  endpointsCaption: "Endpunkte ({country} ersetzen durch us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at oder be)",
+  endpointsCaption: "Endpunkte ({country} ersetzen durch us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at, be, mx oder tr)",
   endpointsHead: ["Endpunkt", "Liefert", "Parameter"],
   endpointsRows: (x: ApiView) => [
     { path: `/api/v1/${x.c.cc}/stock`, returns: "Jeden Store: in_stock, die verfügbaren Konfigurationen, last_checked_at, last_in_stock_at; eine Zusammenfassung mit stores_in_stock.", params: "model (duo | 18-pro | 18-pro-max), storage (z. B. 512GB), color (z. B. night-sky)" },

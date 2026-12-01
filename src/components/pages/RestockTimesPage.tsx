@@ -27,6 +27,7 @@ import { restockPlacePages, restockPlaceTarget } from "@/lib/content/restockPlac
 import { recentByConfig } from "@/lib/stock/recent";
 import { storesWithStockNow } from "@/lib/stock/queries";
 import { alertHref } from "@/lib/seo/enrich";
+import { regionTag, tagPlace } from "@/lib/seo/placeTitles";
 import { REPORT_SOURCES } from "@/lib/restockReports";
 import { englishLocale, pathInLocale, type Lang, type Locale } from "@/lib/i18n/locales";
 import { dict } from "@/lib/i18n/dict";
@@ -83,14 +84,19 @@ const keyOf = (scope?: RestockTimesScope | null) => (scope ? scope.stores.map((s
 
 export const RESTOCK_TIMES_TITLE_US = "When Does Apple Restock the iPhone Duo? Times by Hour & Day";
 
-export function restockTimesTitle(c: Country, lang: Lang = "en", place?: RestockTimesPlace): string {
-  return c.cc === "us" ? RESTOCK_TIMES_TITLE_US : dict(lang).views.restockTimes.title(c, place);
+export function restockTimesTitle(c: Country, lang: Lang = "en", place?: RestockTimesPlace, tag: string | null = null): string {
+  if (c.cc === "us") return RESTOCK_TIMES_TITLE_US;
+  const title = dict(lang).views.restockTimes.title(c, place);
+  // A region called like one of its cities (Rome, Madrid, Abu Dhabi): "… in Rome (province)?" (seo/placeTitles.ts).
+  return place ? tagPlace(title, place.name, tag) : title;
 }
+/** The region noun a region page shows after its name when a city page has the same name; null otherwise. */
+const tagOf = (cc: Country["cc"], scope: RestockTimesScope | null | undefined, lang: Lang): string | null => (scope?.kind === "region" ? regionTag(cc, scope.region, lang) : null);
 
 export async function restockTimesMetadata(c: Country, loc: Locale = englishLocale(c.cc), scope?: RestockTimesScope | null): Promise<Metadata> {
   const [t] = await load(c.cc, keyOf(scope));
   const place = scope ? placeOf(c.cc, scope, loc.lang) : undefined;
-  const title = restockTimesTitle(c, loc.lang, place);
+  const title = restockTimesTitle(c, loc.lang, place, tagOf(c.cc, scope, loc.lang));
   const description = dict(loc.lang).views.restockTimes.metaDescription({ c, t, w: busiestWindow(t.byHour), pattern: t.peakHour != null, place });
   if (scope) {
     const alternates = alternatesIn(scope.path, loc);
@@ -273,11 +279,15 @@ export async function RestockTimesPage({ country: c, scope }: { country: Country
     ]
     : [];
 
+  // The same bracket as the title for a region called like one of its cities.
+  const h1Text = V.h1(x);
+  const h1 = place && typeof h1Text === "string" ? tagPlace(h1Text, place.name, tagOf(cc, scope, lang)) : h1Text;
+
   return (
     <div className="mx-auto max-w-3xl px-4 pt-8">
       <JsonLd data={ld} />
       <Breadcrumbs items={crumbs} />
-      <h1 className="display mt-3 text-3xl sm:text-5xl">{V.h1(x)}</h1>
+      <h1 className="display mt-3 text-3xl sm:text-5xl">{h1}</h1>
       <p className="mt-4 text-lg leading-relaxed text-ink-2">
         {V.intro(x)}
       </p>

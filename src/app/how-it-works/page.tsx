@@ -15,7 +15,7 @@ import { getFacts, type Facts } from "@/lib/content/facts";
 import type { Block, Faq, Source } from "@/lib/content/types";
 import { ALL_STORES, STORES, storePath, appleName } from "@/lib/apple/catalog";
 import { INTL_CODES } from "@/lib/apple/countries";
-import { PLANS, SPEED, OTHER_TRACKERS } from "@/lib/plans";
+import { PLANS, REMIND_NOTE, SPEED, OTHER_TRACKERS } from "@/lib/plans";
 import { PATTERN_DAYS, TRACKING_SINCE_INTL, TRACKING_SINCE_US, WEEKDAYS, hourLabel, siteFacts, type SiteFacts } from "@/lib/content/siteFacts";
 import { medianBand } from "@/lib/stock/sellouts";
 import { Chips, Measured, Points, Stat, StatGrid, StepStrip } from "@/components/ui/Viz";
@@ -142,9 +142,9 @@ export default async function HowItWorks() {
       },
       {
         "@type": "Dataset", "@id": `${site}/restocks#dataset`, name: "Apple Store iPhone pickup restock log",
-        description: "Every confirmed restock and sell-out of the iPhone Duo, iPhone 18 Pro and iPhone 18 Pro Max for in-store pickup at Apple Stores in 19 countries, with store, configuration and time, from PickupChecker's own checks.",
+        description: "Every confirmed restock and sell-out of the iPhone Duo, iPhone 18 Pro and iPhone 18 Pro Max for in-store pickup at Apple Stores in 21 countries, with store, configuration and time, from PickupChecker's own checks.",
         url: `${site}/restocks`, creator: { "@id": `${site}/#organization` }, isAccessibleForFree: true,
-        temporalCoverage: `${TRACKING_SINCE_US}/..`, spatialCoverage: "Apple Stores in the United States and 18 other countries",
+        temporalCoverage: `${TRACKING_SINCE_US}/..`, spatialCoverage: "Apple Stores in the United States and 20 other countries",
         variableMeasured: ["Apple Store", "iPhone model, storage and color", "restock time", "sell-out time", "time in stock"],
         ...(f.restocks ? { size: `${f.restocks} restocks, ${f.soldouts} sell-outs` } : {}),
       },
@@ -226,7 +226,7 @@ export default async function HowItWorks() {
             { text: <><b className="text-ink">Two answers must agree</b> · the second ask ~1 s after the first · a one-response glitch is thrown away</> },
             { text: <><b className="text-ink">Sold out is confirmed too</b> · a listing that disappears is checked again on the next round ({SPEED.checkSec} s)</> },
             { text: <><b className="text-ink">An error is never &quot;out of stock&quot;</b> · a failed or timed-out request changes nothing · asked again from a fresh address</> },
-            { text: <><b className="text-ink">One push per restock</b> · no repeats while it stays in stock · nothing for the very first time a store is seen</> },
+            { text: <><b className="text-ink">An alert at each restock</b> · then {REMIND_NOTE} · nothing for the very first time a store is seen</> },
           ]} />
         </Section>
 

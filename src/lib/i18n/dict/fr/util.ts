@@ -14,19 +14,19 @@ export const L = (cc?: CountryCode | null): Lang => (cc === "ca" ? "fr-CA" : "fr
 export const NAME: Record<CountryCode, string> = {
   us: "États-Unis", ca: "Canada", au: "Australie", uk: "Royaume-Uni", de: "Allemagne", fr: "France", it: "Italie", es: "Espagne",
   jp: "Japon", sg: "Singapour", hk: "Hong Kong", ae: "Émirats arabes unis", ch: "Suisse", nl: "Pays-Bas", se: "Suède",
-  at: "Autriche", be: "Belgique", kr: "Corée du Sud", tw: "Taïwan",
+  at: "Autriche", be: "Belgique", kr: "Corée du Sud", tw: "Taïwan", mx: "Mexique", tr: "Turquie",
 };
 /** "en France", "au Canada", "aux États-Unis". */
 export const IN: Record<CountryCode, string> = {
   us: "aux États-Unis", ca: "au Canada", au: "en Australie", uk: "au Royaume-Uni", de: "en Allemagne", fr: "en France", it: "en Italie",
   es: "en Espagne", jp: "au Japon", sg: "à Singapour", hk: "à Hong Kong", ae: "aux Émirats arabes unis", ch: "en Suisse",
-  nl: "aux Pays-Bas", se: "en Suède", at: "en Autriche", be: "en Belgique", kr: "en Corée du Sud", tw: "à Taïwan",
+  nl: "aux Pays-Bas", se: "en Suède", at: "en Autriche", be: "en Belgique", kr: "en Corée du Sud", tw: "à Taïwan", mx: "au Mexique", tr: "en Turquie",
 };
 /** "de France", "du Canada", "des États-Unis". */
 export const OF: Record<CountryCode, string> = {
   us: "des États-Unis", ca: "du Canada", au: "d’Australie", uk: "du Royaume-Uni", de: "d’Allemagne", fr: "de France", it: "d’Italie",
   es: "d’Espagne", jp: "du Japon", sg: "de Singapour", hk: "de Hong Kong", ae: "des Émirats arabes unis", ch: "de Suisse",
-  nl: "des Pays-Bas", se: "de Suède", at: "d’Autriche", be: "de Belgique", kr: "de Corée du Sud", tw: "de Taïwan",
+  nl: "des Pays-Bas", se: "de Suède", at: "d’Autriche", be: "de Belgique", kr: "de Corée du Sud", tw: "de Taïwan", mx: "du Mexique", tr: "de Turquie",
 };
 
 /** A country's word for its regions (Apple's store-list level), singular and plural, and whether it is feminine. */

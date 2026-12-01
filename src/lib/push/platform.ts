@@ -40,6 +40,44 @@ export function hasMobileDevice(devices: { platform: string }[]): boolean {
   return devices.some((d) => d.platform === "ios" || d.platform === "android");
 }
 
+/* ------------------------------------------------------------------ phones that stopped confirming */
+
+/** A phone that confirmed no push for this long, while pushes kept going out to it, no longer counts as reaching the member: their alerts are then also merged into an email (stock/quietPhoneMail.ts). */
+export const PHONE_QUIET_AFTER_MS = 7 * 24 * 3600 * 1000;
+/** The receipt is stamped by the web server, the send by a poller host: their clocks may differ by seconds. */
+const RECEIPT_SLACK_MS = 2 * 60 * 1000;
+
+/** What a device row says about deliveries (push_subscriptions: created_at, last_sent_at, last_delivered_at). */
+export interface PhoneSigns { platform: string; createdAt: Date; lastSentAt: Date | null; lastDeliveredAt: Date | null }
+
+/**
+ * Does this phone or tablet still get the member's pushes, as far as its delivery receipts tell (sw.js reports every
+ * push it receives, since 2026-11-10)? Yes when it confirmed one within PHONE_QUIET_AFTER_MS; when it confirmed the
+ * last one we sent, however long ago (nothing was sent since, so nothing is missing); and when it is too new, or was
+ * never sent anything, to tell. No when pushes went out for a week and none came back confirmed.
+ *
+ * Why (2026-11-25): the push service answers 201 for a Home Screen app that was deleted or whose notifications were
+ * switched off in the system settings, so the row stays enabled, counts as "has a phone", and the member's email
+ * stays paused. 254 of 820 paying members with a phone were in that state, 9,632 alerts in a week with no email.
+ * A phone that does receive pushes confirms: 174 of 182 iPhones opened in the last two days had, and 170 members who
+ * had not opened the app for a week still did.
+ */
+export function phoneConfirms(d: PhoneSigns, now: Date): boolean {
+  if (d.platform !== "ios" && d.platform !== "android") return false;
+  const since = now.getTime() - PHONE_QUIET_AFTER_MS;
+  if (d.lastDeliveredAt) {
+    if (d.lastDeliveredAt.getTime() > since) return true;
+    return !d.lastSentAt || d.lastDeliveredAt.getTime() >= d.lastSentAt.getTime() - RECEIPT_SLACK_MS;
+  }
+  return !d.lastSentAt || d.createdAt.getTime() > since;
+}
+
+/** The member has a phone or tablet registered, and none of them confirms pushes any more. */
+export function phonesQuiet(devices: PhoneSigns[], now: Date): boolean {
+  const mobile = devices.filter((d) => d.platform === "ios" || d.platform === "android");
+  return mobile.length > 0 && !mobile.some((d) => phoneConfirms(d, now));
+}
+
 export function platformLabel(p: Platform): string {
   return p === "ios" ? "iPhone / iPad" : p === "android" ? "Android" : p === "desktop" ? "Computer" : "Device";
 }

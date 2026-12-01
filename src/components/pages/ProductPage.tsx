@@ -46,7 +46,7 @@ import { RichFaq, SourceList } from "@/components/content/RichFaq";
 import { AlertPanelFor } from "@/components/alerts/AlertPanelServer";
 import { TAX_SOURCES, pickupHelp } from "@/content/country-tax";
 import { INTL_PLACE_PHOTOS } from "@/content/place-photos-intl";
-import { hreflangFor } from "./shared";
+import { hreflangFor, sinceLabel } from "./shared";
 import { englishLocale, pathInLocale, type Lang, type Locale } from "@/lib/i18n/locales";
 import { dict, type Dict } from "@/lib/i18n/dict";
 import { pageLocale, t as dictT } from "@/lib/i18n/server";
@@ -346,7 +346,7 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
       ) : ib ? (
         <div className="mx-auto mt-8 max-w-3xl space-y-8">
           <RichFaq items={[...faq, ...intlFaq].slice(0, loc.native ? 5 : undefined)} facts={emptyFacts(c.cc)} title={V.faqTitleCountry(product.name, c)} />
-          <SourceList sources={[c.cc === "us" ? pickupHelp(c.cc) : dictT().place.sources(c.cc).pickupHelp, { label: V.buySource(product.name, c), url: appleBuyUrl({ model: product.name, storage: "256GB", color: "" }, c.cc) }, c.cc === "us" ? TAX_SOURCES[c.cc as Exclude<typeof c.cc, "us">] : dictT().place.sources(c.cc).tax]} facts={emptyFacts(c.cc)} where={C.sourcesWhere(place.stores.length, c)} since={C.since} />
+          <SourceList sources={[c.cc === "us" ? pickupHelp(c.cc) : dictT().place.sources(c.cc).pickupHelp, { label: V.buySource(product.name, c), url: appleBuyUrl({ model: product.name, storage: "256GB", color: "" }, c.cc) }, c.cc === "us" ? TAX_SOURCES[c.cc as Exclude<typeof c.cc, "us">] : dictT().place.sources(c.cc).tax]} facts={emptyFacts(c.cc)} where={C.sourcesWhere(place.stores.length, c)} since={c.cc === "us" ? C.since : sinceLabel(c, lang, C.since)} />
         </div>
       ) : (
         <div className="mt-6"><Faq items={faq} title={V.faqTitle(bidi(product.short, lang), label)} /></div>

@@ -20,7 +20,7 @@ import { getFacts, type Facts } from "@/lib/content/facts";
 import type { Block, Faq, Source } from "@/lib/content/types";
 import { ALL_STORES, STORES } from "@/lib/apple/catalog";
 import { INTL_CODES } from "@/lib/apple/countries";
-import { PLANS, SPEED } from "@/lib/plans";
+import { PLANS, REMIND_NOTE, SPEED } from "@/lib/plans";
 import { TRACKING_SINCE_US, siteFacts } from "@/lib/content/siteFacts";
 import { medianBand } from "@/lib/stock/sellouts";
 import { alertHref } from "@/lib/seo/enrich";
@@ -194,10 +194,10 @@ export default async function RestockAlertApp() {
                 { title: "Choose", hint: "the iPhone Duo storage and color, and the Apple Stores you can reach; each store × configuration is one alert" },
                 { title: "Check", hint: <>those stores asked every {SPEED.fastSec} seconds, around the clock; every other US Apple Store every {SPEED.checkSec}</> },
                 { title: "Confirm", hint: "a first \"available\" is asked again about a second later; the push goes out only when both answers agree" },
-                { title: "Push", hint: "one notification per restock, naming the store and the configuration; several colors back at one store arrive as one banner" },
+                { title: "Push", hint: "a notification at each restock, naming the store and the configuration; several colors back at one store arrive as one banner" },
               ]} />
               <Points className="mt-5" items={[
-                { text: <>Nothing while it stays listed, nothing for sell-outs: <b className="text-ink">one push per restock</b></> },
+                { text: <>After the restock push, <b className="text-ink">{REMIND_NOTE}</b>; nothing for sell-outs</> },
                 { text: <>No device allowed yet? The alert comes by <b className="text-ink">email</b> instead</> },
                 { text: <>Tap the push → apple.com → &quot;I&apos;ll pick it up&quot; at the store it names</>, step: true },
               ]} />

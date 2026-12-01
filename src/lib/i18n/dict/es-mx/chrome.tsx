@@ -1,0 +1,47 @@
+import type { ReactNode } from "react";
+import type { Dict } from "../en";
+
+/** Spanish (Mexico): chrome — footer, 404 page. */
+export const chrome: Dict["chrome"] = {
+  footer: {
+    blurb: "Alertas de resurtido de iPhone para recolección en los 269 Apple Store de EE. UU.: cada tienda se revisa cada 15 segundos; las de tus alertas, cada 5.",
+    blurbIn: (allStores: string) => `Alertas de resurtido de iPhone para recolección en ${allStores}: cada tienda se revisa cada 15 segundos; las de tus alertas, cada 5.`,
+    trademark: "Sin relación con Apple Inc. ni respaldado por ella. Apple, iPhone y Apple Store son marcas comerciales de Apple Inc.",
+    product: "Producto",
+    duoStock: "Disponibilidad del iPhone Duo",
+    proStock: "Disponibilidad del iPhone 18 Pro",
+    proMaxStock: "Disponibilidad del iPhone 18 Pro Max",
+    restockLog: "Registro de resurtidos",
+    liveMap: "Mapa en vivo",
+    storesByState: "Tiendas por estado",
+    pricing: "Precios",
+    company: "Empresa",
+    howItWorks: "Cómo funciona",
+    getApp: "Instala la app",
+    about: "Quiénes somos",
+    contact: "Contacto",
+    allStates: "Todos los estados y ciudades →",
+    storesIn: "Apple Store",
+    allStores: "Todas las tiendas →",
+    legal: "Legal",
+    privacy: "Privacidad",
+    terms: "Términos",
+    refunds: "Reembolsos",
+    englishOnly: "En inglés",
+    questions: "Preguntas sobre el iPhone Duo",
+    restockTimes: "¿Cuándo resurte Apple el iPhone Duo?",
+    configsPage: "¿Qué configuración del iPhone Duo se resurte más?",
+    shortagePage: "¿Mejora la escasez del iPhone Duo?",
+    channelsPage: "¿Apple Store, operador o distribuidor?",
+    apiPage: "API de disponibilidad gratis",
+    countries: "Países",
+    status: "Estado del servicio",
+  },
+  notFound: {
+    title: "Aquí no hay nada",
+    body: (stores: ReactNode, map: ReactNode) => <>Esa página no existe. Prueba con {stores} o con el {map}.</>,
+    stores: "la lista de tiendas",
+    map: "mapa en vivo",
+    home: "Volver al inicio",
+  },
+};

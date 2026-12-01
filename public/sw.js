@@ -1,7 +1,7 @@
 /* PickupChecker service worker: Web Push only (no offline cache — stock pages must be live). */
 /* global self */
 
-var SW_VERSION = "2026-11-10.1";
+var SW_VERSION = "2026-11-25.1";
 
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (event) { event.waitUntil(self.clients.claim()); });
@@ -143,21 +143,37 @@ function reportSubscription(sub, oldEndpoint) {
   });
 }
 
+/* "Turn off" was tapped in the app. localStorage cannot be read here, so the page keeps a cache of this name as the
+   mark (src/lib/push/client.ts OFF_CACHE). Unreadable → not off, as before. */
+var OFF_CACHE = "pc-push-off";
+
+function turnedOff() {
+  try {
+    return self.caches.has(OFF_CACHE).catch(function () { return false; });
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
 /* The push service rotated or expired the subscription. The browser may hand us the replacement
    (newSubscription); otherwise subscribe again with the same key (or the server's current one) and
-   report it with the old endpoint, which is how the server knows which row to rewrite. */
+   report it with the old endpoint, which is how the server knows which row to rewrite.
+   Not on a device that was turned off: a rotation must not turn it back on, so a replacement is dropped. */
 self.addEventListener("pushsubscriptionchange", function (event) {
   var old = event.oldSubscription;
   var oldEndpoint = old ? old.endpoint : null;
-  var fresh = event.newSubscription
-    ? Promise.resolve(event.newSubscription)
-    : vapidKey(old).then(function (key) {
-        if (!key) return null;
-        return self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-      });
   event.waitUntil(
-    fresh
-      .then(function (sub) { return sub ? reportSubscription(sub, oldEndpoint) : null; })
+    turnedOff()
+      .then(function (off) {
+        if (off) return event.newSubscription ? event.newSubscription.unsubscribe() : null;
+        var fresh = event.newSubscription
+          ? Promise.resolve(event.newSubscription)
+          : vapidKey(old).then(function (key) {
+              if (!key) return null;
+              return self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+            });
+        return fresh.then(function (sub) { return sub ? reportSubscription(sub, oldEndpoint) : null; });
+      })
       .catch(function () { return undefined; }),
   );
 });

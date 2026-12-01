@@ -22,7 +22,7 @@ describe("language versions and paths (docs/i18n.md §6)", () => {
     expect(localeFromSegment("us")).toBeUndefined();
     expect(localeFromSegment("xx-yy")).toBeUndefined();
     expect(nativeLocale("DE-CH")?.lang).toBe("de-CH");
-    expect(NATIVE_LOCALES).toHaveLength(17);
+    expect(NATIVE_LOCALES).toHaveLength(19);
   });
   it("moves English-form hrefs to the reader's language only where that version exists", () => {
     expect(localizePath("/jp/stores/tokyo/tokyo/ginza", "ja")).toBe("/ja-jp/stores/tokyo/tokyo/ginza");

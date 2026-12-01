@@ -59,7 +59,10 @@ import { INTL_COVERAGE } from "../src/lib/apple/catalog";
 import { fallbackOrder } from "../src/lib/stock/fallback";
 import { loadFastTargets, runFastRound, targetsForDuties } from "../src/lib/stock/fastlane";
 import { expireStale } from "../src/lib/stock/ingest";
+import { sendStockReminders } from "../src/lib/stock/reminders";
+import { flushQuietPhoneMail } from "../src/lib/stock/quietPhoneMail";
 import { drainNotifications } from "../src/lib/stock/notify";
+import { HeapGuard, readHeap } from "../src/lib/stock/heapGuard";
 import { recordError, errorMessage } from "../src/lib/errors";
 import { randomAddressIn, resolvePrefixFrom } from "./ipv6";
 import { pickupCountryOf, type FetchLike } from "../src/lib/apple/client";
@@ -121,10 +124,11 @@ function cpuPressure(): number | null {
 
 function hostVitals() {
   const [load1, load5] = os.loadavg();
+  const heap = readHeap();
   return {
     load1: Math.round(load1 * 100) / 100, load5: Math.round(load5 * 100) / 100, cpus: os.cpus().length, cpuWaitPct: cpuPressure(),
     memTotalMb: Math.round(os.totalmem() / 1048576), memFreeMb: Math.round(os.freemem() / 1048576),
-    rssMb: Math.round(process.memoryUsage().rss / 1048576), uptimeSec: Math.round(os.uptime()), procUptimeSec: Math.round(process.uptime()),
+    rssMb: Math.round(process.memoryUsage().rss / 1048576), heapMb: heap.usedMb, heapLimitMb: heap.limitMb, uptimeSec: Math.round(os.uptime()), procUptimeSec: Math.round(process.uptime()),
     node: process.version, commit: COMMIT, codeHash: CODE_HASH, pid: process.pid,
   };
 }
@@ -537,7 +541,42 @@ async function clusterLoop(intlConfigured: boolean) {
   }
 }
 
+/* ---------------- "still in stock" reminders ---------------- */
+
+const REMINDER_TICK_MS = 15_000;
+
+/** Each host reminds for the stores of the countries it polls (stock/reminders.ts claims every reminder first). */
+async function reminderLoop() {
+  let lastErrorLog = 0;
+  let lastMailErrorLog = 0;
+  for (;;) {
+    await new Promise((r) => setTimeout(r, REMINDER_TICK_MS));
+    if (stopping) continue;
+    try {
+      await sendStockReminders({ us: duty.us, intl: duty.intl });
+    } catch (e) {
+      if (Date.now() - lastErrorLog >= 10 * 60_000) {
+        lastErrorLog = Date.now();
+        await recordError("poller", `still-in-stock reminder round failed: ${errorMessage(e)}`, { host: HOST }).catch(() => undefined);
+      }
+    }
+    // The merged "in stock" emails of members whose phones confirm no pushes (stock/quietPhoneMail.ts). Every host
+    // runs it, whatever its duty: the rows are claimed, so one sends.
+    try {
+      await flushQuietPhoneMail();
+    } catch (e) {
+      if (Date.now() - lastMailErrorLog >= 10 * 60_000) {
+        lastMailErrorLog = Date.now();
+        await recordError("poller", `quiet-phone email round failed: ${errorMessage(e)}`, { host: HOST }).catch(() => undefined);
+      }
+    }
+  }
+}
+
 /* ---------------- main loop ---------------- */
+
+/** Set on SIGTERM / SIGINT: no new reminders while the alerts in flight drain. */
+let stopping = false;
 
 async function main() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL missing");
@@ -562,9 +601,9 @@ async function main() {
   if (ipv6 && FAST_CADENCE_SEC > 0) void fastLoop(ipv6, () => mode === "full" && (duty.us || duty.intl));
   const startIntl = () => { if (intlOn && ipv6) void intlLoop(ipv6, () => mode === "full" && duty.intl, intlGeneration); };
   startIntl();
+  void reminderLoop();
   // Stop only after the alerts being sent have gone out (11-10: a restart 3.5 s after a confirmed restock lost its
   // alerts). The hard exit stays well inside systemd's 90 s stop timeout.
-  let stopping = false;
   for (const sig of ["SIGTERM", "SIGINT"] as const) {
     process.on(sig, () => {
       if (stopping) return;
@@ -584,8 +623,18 @@ async function main() {
   let lastProgress = Date.now();
   let exiting = false;
   let intlGivenUp = false;
+  const heapGuard = new HeapGuard();
   setInterval(() => {
     if (exiting) return;
+    // Memory (stock/heapGuard.ts): near its heap limit the process would crawl through collections and then abort,
+    // taking the alerts in flight with it. Stop the way an update does instead: SIGTERM lets them go out first.
+    const heap = readHeap();
+    if (!stopping && heapGuard.check(heap)) {
+      console.error(`[poller] heap ${heap.usedMb} of ${heap.limitMb} MB — restarting before it runs out`);
+      void logOps("poller", "error", "heap nearly full — restarting the process", { host: HOST, heapMb: heap.usedMb, heapLimitMb: heap.limitMb }).catch(() => undefined);
+      process.kill(process.pid, "SIGTERM");
+      return;
+    }
     // The other countries' loop is watched too, but a hung round of theirs only starts their loop over: the old
     // one is abandoned (it quits if it ever returns) and the US sweep is never restarted on their account.
     if (intlOn && !intlGivenUp && Date.now() - intlProgress >= INTL_STUCK_MS) {

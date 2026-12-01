@@ -10,7 +10,7 @@ import { COUNTRIES, type CountryCode } from "@/lib/apple/countries";
 import { INTL_TRACKING_SINCE, priceOf, priceRange, scarcest, pairsPct, duoStoresNow, type IntlPlaceInput, type HomeCopyInput, type RestockTimesBrief } from "@/lib/seo/countryCopy";
 import { CA_PROVINCE_TAX, CA_TAX_SOURCE, TAX_SOURCES, beforeTax, includedRate, pickupHelp, storeListSource, withProvinceTax } from "@/content/country-tax";
 import { alertHref, fmtDuration, type FaqItem } from "@/lib/seo/enrich";
-import { fitTitleW, list, stamp } from "@/lib/i18n/format";
+import { fitTitleW, list, monthDay, stamp } from "@/lib/i18n/format";
 import { appleStoreLabel, cityLabel, regionLabel } from "@/lib/i18n/places";
 import type { Block, Faq } from "@/lib/content/types";
 import type { KeywordSection } from "@/components/content/KeywordSections";
@@ -19,7 +19,12 @@ import { L, n, pc, money, pais, enPais, dePais, noun, cap, impuesto, taxNote, la
 
 /** "desde que empezó el seguimiento, el 2 de noviembre" while the 30-day window still reaches back to the start. */
 function sinceWhen(now = Date.now()): string {
-  return now - Date.parse(`${INTL_TRACKING_SINCE}T00:00:00Z`) < 30 * 86400_000 ? "desde que empezó el seguimiento, el 2 de noviembre" : "en los últimos 30 días";
+  return sinceWhenIn(undefined, now);
+}
+/** The same phrase for one country: Mexico began on 21 November, the others on 2 November. */
+function sinceWhenIn(cc?: CountryCode, now = Date.now()): string {
+  const since = cc ? COUNTRIES[cc].trackingSince : INTL_TRACKING_SINCE;
+  return now - Date.parse(`${since}T00:00:00Z`) < 30 * 86400_000 ? `desde que empezó el seguimiento, el ${monthDay(L, since)}` : "en los últimos 30 días";
 }
 
 /** "2 nov, 15:04 CET" in the country's zone. */
@@ -180,8 +185,8 @@ function duoLead(i: IntlPlaceInput): string {
   const have = duoStoresNow(i);
   const st = i.duo;
   if (have.length > 0) return `**${n(have.length)} de ${tiendas(k)}** ${v(have.length, "tiene", "tienen")} ahora mismo un iPhone Duo: ${list(L, have.map(apple), 4, (x) => `${n(x)} más`)}.`;
-  if (st.month > 0) return `${noneOf(k)} ahora mismo un iPhone Duo, pero lo han repuesto **${st.month === 1 ? "una vez" : `${n(st.month)} veces`}** ${sinceWhen()}.`;
-  return `${noneOf(k)} ahora mismo un iPhone Duo, y ninguna ha registrado una reposición ${sinceWhen()}.`;
+  if (st.month > 0) return `${noneOf(k)} ahora mismo un iPhone Duo, pero lo han repuesto **${st.month === 1 ? "una vez" : `${n(st.month)} veces`}** ${sinceWhenIn(i.cc)}.`;
+  return `${noneOf(k)} ahora mismo un iPhone Duo, y ninguna ha registrado una reposición ${sinceWhenIn(i.cc)}.`;
 }
 
 function duoPoints(i: IntlPlaceInput, w: string, alert: string): Block[] {
@@ -190,7 +195,7 @@ function duoPoints(i: IntlPlaceInput, w: string, alert: string): Block[] {
   const st = i.duo;
   const last = st.lastRestock ? i.stores.find((s) => s.storeNumber === st.lastRestock!.storeNumber) : undefined;
   const items: string[] = [];
-  if (have.length > 0 && st.month > 0) items.push(`**Registradas ${sinceWhen()}:** ${reposiciones(st.month)} del Duo en estas tiendas`);
+  if (have.length > 0 && st.month > 0) items.push(`**Registradas ${sinceWhenIn(i.cc)}:** ${reposiciones(st.month)} del Duo en estas tiendas`);
   if (st.lastRestock && last) items.push(`**Última reposición:** ${whenIn(i.cc, st.lastRestock.at)} en ${apple(last)}`);
   if (st.medianMs != null) items.push(`**Lo que suele durar:** un iPhone Duo repuesto siguió disponible ${aprox(fmtDuration(st.medianMs, L))} (mediana)`);
   items.push(`**La vía más rápida:** [crea una alerta del iPhone Duo en ${w}](${alert}) en ${k <= 3 ? theStores(k) : `las ${n(Math.min(k, 5))} tiendas más cercanas`} a las que puedas llegar`);
@@ -217,7 +222,7 @@ function placeSections(i: IntlPlaceInput): KeywordSection[] {
       blocks: [{ t: "ul", items: [
         ...(scarce.length ? [`**Lo más escaso ahora:** ${list(L, scarce.map((x) => `${tc(x.label)} (${n(x.stores)} de ${tiendas(k)})`))}`] : []),
         `**iPhone 18 Pro:** en ${n(i.stockNow["18-pro"])} de ${tiendas(k)}, con el ${pc(pairsPct(i, "18-pro"))} de las combinaciones en stock`,
-        `**Registradas ${sinceWhen()}:** ${i.max.month ? `${reposiciones(i.max.month)} del 18 Pro Max` : "aún ninguna reposición del 18 Pro Max"}`,
+        `**Registradas ${sinceWhenIn(i.cc)}:** ${i.max.month ? `${reposiciones(i.max.month)} del 18 Pro Max` : "aún ninguna reposición del 18 Pro Max"}`,
         ...(i.max.medianMs != null ? [`**Lo que suele durar:** un Pro Max repuesto siguió disponible ${aprox(fmtDuration(i.max.medianMs, L))} (mediana)`] : []),
       ] }],
     },
@@ -368,10 +373,10 @@ function homeFaq(cc: CountryCode, rt: RestockTimesBrief): Faq[] {
   const k = storesOf(cc).length;
   const p = cc === "us" ? "" : `/${cc}`;
   const when = rt.n === 0
-    ? `Aún no hay ninguna confirmada desde que empezó el seguimiento, el 2 de noviembre. [¿Cuándo repone Apple el iPhone Duo ${enPais(cc)}?](${rt.path}) las cuenta por hora local y por día a medida que llegan.`
+    ? `Aún no hay ninguna confirmada desde que empezó el seguimiento, el ${monthDay(L, COUNTRIES[cc].trackingSince)}. [¿Cuándo repone Apple el iPhone Duo ${enPais(cc)}?](${rt.path}) las cuenta por hora local y por día a medida que llegan.`
     : rt.peakHour != null
-      ? `La mayoría llega hacia **${lasH(rt.peakHour)}, hora local**: ${reposiciones(rt.n)} confirmadas en ${n(rt.stores)} de ${tiendas(rt.storesTotal)} desde el 2 de noviembre. [Hora a hora y día a día](${rt.path}).`
-      : `${cap(reposiciones(rt.n))} confirmadas en ${n(rt.stores)} de ${tiendas(rt.storesTotal)} desde el 2 de noviembre, en muy pocos días para señalar una hora habitual. [Hora a hora y día a día](${rt.path}).`;
+      ? `La mayoría llega hacia **${lasH(rt.peakHour)}, hora local**: ${reposiciones(rt.n)} confirmadas en ${n(rt.stores)} de ${tiendas(rt.storesTotal)} desde el ${monthDay(L, COUNTRIES[cc].trackingSince)}. [Hora a hora y día a día](${rt.path}).`
+      : `${cap(reposiciones(rt.n))} confirmadas en ${n(rt.stores)} de ${tiendas(rt.storesTotal)} desde el ${monthDay(L, COUNTRIES[cc].trackingSince)}, en muy pocos días para señalar una hora habitual. [Hora a hora y día a día](${rt.path}).`;
   return [
     { q: `¿Qué Apple Store ${dePais(cc)} tienen ahora el iPhone Duo?`, a: `{{duo.storesNow}} de ${n(k)} en la última comprobación ({{asOf}}). [Stock del iPhone Duo ${enPais(cc)}](${p}/stock/iphone-duo) muestra cada tienda y configuración, actualizado cada 15 segundos.` },
     { q: `¿Cuándo repone Apple el iPhone Duo ${enPais(cc)}?`, a: when },

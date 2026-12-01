@@ -4,6 +4,7 @@ import type { NotifyText } from "./en";
 export const notifyKo: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. 탭해서 apple.com에서 예약하세요.`,
+  stillInStock: "아직 재고 있음",
   testTitle: "PickupChecker 알림이 켜졌어요",
   testBody: (time: string, device: string) => `${device}에 보낸 테스트예요(${time}). 재입고 알림도 이렇게 몇 초 안에 와요.`,
   device: {
@@ -50,5 +51,12 @@ export const notifyKo: NotifyText = {
     stepsOther: "Android나 컴퓨터에서는 pickupchecker.com/account를 열고 “알림 켜기”를 누르세요.",
     after: "기기에서 알림을 켜기 전까지는 알림이 계속 이메일로 오고, 켠 뒤에는 알림으로 오며 이메일은 중단됩니다.",
     cta: (url: string) => `그림으로 보는 설정 안내: ${url}`,
+  },
+  cancelled: {
+    subject: (plan: string) => `PickupChecker ${plan} 요금제가 해지됐어요`,
+    intro: (plan: string) => `PickupChecker ${plan} 구독이 해지됐어요. 자동으로 갱신되지 않고, 더 이상 청구되지 않아요.`,
+    until: (date: string) => `이미 결제한 기간이 끝나는 ${date}까지는 알림이 지금처럼 와요. 그 뒤에는 저절로 멈추니 따로 하실 일은 없어요.`,
+    resume: (url: string) => `마음이 바뀌었나요? 그 전에 계정을 열고 "구독 재개"를 누르세요: ${url}`,
+    confirm: "이 이메일을 해지 확인용으로 보관해 주세요.",
   },
 };

@@ -15,7 +15,8 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { AlertEditor } from "./AlertEditor";
 import type { PhoneCatalog } from "./PhoneMatrix";
-import { loadAlertCatalog, registerAlertLightbox } from "@/lib/alertLightbox";
+import { loadAlertCatalog, openAlertLightbox, registerAlertLightbox } from "@/lib/alertLightbox";
+import { clearPendingSignIn, readPendingSignIn } from "@/lib/signInResume";
 import { startFrom, startFromPool } from "@/lib/alertStart";
 import { localeFromSegment } from "@/lib/i18n/locales";
 import { onAlertsChanged } from "@/lib/alertEvents";
@@ -44,7 +45,7 @@ export function AlertLightbox() {
   const router = useRouter();
   const t = useT();
   const d = t.alerts;
-  const { isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAuth();
   const [req, setReq] = useState<Req | null>(null);
   const [catalog, setCatalog] = useState<{ key: string; c: PhoneCatalog } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -88,9 +89,21 @@ export function AlertLightbox() {
     track("alert_lightbox_open", { signin: r.signInOnly ? 1 : 0, cc: r.cc });
   }), [fetchCatalog]);
 
+  // A sign-in that was waiting for its emailed code when the page went away (lib/signInResume.ts): open again where
+  // it was, once per page load. Signed in meanwhile: nothing to pick up.
+  const reopened = useRef(false);
+  useEffect(() => {
+    if (!isLoaded || reopened.current) return;
+    reopened.current = true;
+    if (isSignedIn) { clearPendingSignIn(); return; }
+    const p = readPendingSignIn();
+    if (p?.href && !ref.current?.open) openAlertLightbox(p.href);
+  }, [isLoaded, isSignedIn]);
+
   const hide = useCallback(() => ref.current?.close(), []);
   const onClose = () => {
     document.documentElement.classList.remove("dialog-open");
+    clearPendingSignIn(); // closed by hand: not opened again by itself on the next page
     // Arrived as /?signin=1 or /#notify: closing leaves an ordinary page (a reload would not open it again).
     const u = new URL(window.location.href);
     if (u.searchParams.has("signin") || u.searchParams.has("next") || u.hash === "#notify") {

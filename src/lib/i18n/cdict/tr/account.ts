@@ -1,0 +1,143 @@
+import type { CDict } from "../en";
+
+/**
+ * Turkish (Türkiye): client strings for the account (dashboard client parts, the notification card, device labels,
+ * timeline, language). "Stok bildirimi" is our restock alert; "bildirimler" alone is the phone's notifications
+ * (iOS: Bildirimler), which the card turns on and off.
+ */
+export const account: CDict["account"] = {
+  signOut: "Çıkış yapın",
+
+  devices: {
+    // Nominative labels: every sentence that takes one puts it after a colon ("Bildirimlerin gittiği yer: {label}").
+    iphone: "iPhone",
+    ipad: "iPad",
+    app: "{device} uygulaması",
+    android: "Android telefon",
+    computer: "bilgisayar",
+    device: "cihaz",
+    many: { one: "{n} cihaz", other: "{n} cihaz" },
+    platforms: { ios: "iPhone / iPad", android: "Android", desktop: "Bilgisayar", unknown: "Cihaz" } as Record<string, string>,
+    homeScreenApp: "Ana Ekran uygulaması",
+    browser: "tarayıcı",
+    // {added} and {when} arrive as "3 sa önce".
+    meta: " · {kind} · {added} eklendi",
+    lastAlert: " · son bildirim {when}",
+    stopped: "durdu: o cihazda yeniden açın",
+    remove: "Kaldırın",
+    thisDevice: "Bu cihaz",
+  },
+
+  push: {
+    title: "Telefon bildirimleri",
+    pill: { checking: "Kontrol ediliyor…", "in-app-browser": "Safari'de açın", "needs-install": "Yüklü değil", unsupported: "Desteklenmiyor", "needs-signin": "Giriş yapın", denied: "Engellendi", ready: "Kapalı", on: "Açık" },
+    explain: {
+      checking: "Bu cihaz kontrol ediliyor…",
+      inAppBrowser: "··· simgesine dokunun ve **Safari'de Aç** (veya Chrome) seçeneğini belirleyin.",
+      needsInstall: "iPhone ve iPad'de bildirimler yalnızca Ana Ekran uygulamasından çalışır.",
+      unsupported: "Bu tarayıcı bildirim alamıyor; bu yüzden stok bildirimleri e-postanıza gelir.",
+      needsSignin: "Bildirimleri açmak için bu cihazda giriş yapın.",
+      deniedIos: "**Ayarlar → Bildirimler → PickupChecker** bölümünden izin verin, ardından sayfayı yeniden yükleyin.",
+      denied: "Tarayıcınızın site ayarlarından izin verin, ardından sayfayı yeniden yükleyin.",
+      readyIos: "Bu cihazda kapalı; bu yüzden stok bildirimleriniz şimdilik e-postanıza geliyor. Saniyeler içinde burada almak için **Bildirimleri açın** düğmesine, ardından **İzin Ver** seçeneğine dokunun.",
+      readyDevice: "Bu cihazda kapalı; bu yüzden stok bildirimleriniz şimdilik e-postanıza geliyor. Saniyeler içinde burada almak için **Bildirimleri açın** düğmesine dokunun.",
+      readyBrowser: "Bu tarayıcıda kapalı; bu yüzden stok bildirimleriniz şimdilik e-postanıza geliyor. Saniyeler içinde burada almak için **Bildirimleri açın** düğmesine dokunun.",
+      on: "Stok yenilemeleri, uygulama kapalıyken bile saniyeler içinde buraya ulaşır.",
+      onComputer: "Bilgisayar bunları yalnızca uyku modunda değilken gösterir; bu yüzden telefonunuzda da açın.",
+      onEmail: "Bir telefonda veya tablette açık olduğu sürece stok bildirimleri ayrıca e-postayla gönderilmez.",
+      onEmailToo: "Bir telefonda veya tablette açılana kadar her stok bildirimi e-postanıza da gönderilir.",
+    },
+    elsewhere: {
+      needsInstall: "Bildirimlerin gittiği yer: {label}. iPhone'da Safari bunları gösteremez; Ana Ekran uygulaması gösterir.",
+      ready: "Bildirimlerin gittiği yer: {label}. Bu cihazda da almak için burada da açın.",
+      denied: "Bildirimlerin gittiği yer: {label}. Bu tarayıcıda bildirimler engellenmiş.",
+      other: "Bildirimlerin gittiği yer: {label}.",
+    },
+    turnOnToo: "Burada da açın",
+    sendTest: "Test gönderin",
+    showMeHow: "Nasıl yapılır?",
+    signIn: "Giriş yapın",
+    installApp: "Uygulamayı yükleyin",
+    turnOn: "Bildirimleri açın",
+    turnOff: "Kapatın",
+    setupGuide: "Kurulum kılavuzu",
+    // iOS's own words: Paylaş, Ana Ekrana Ekle.
+    miniSteps: ["Safari'de Paylaş düğmesine dokunun", "Ana Ekrana Ekle", "Açın ve bildirimlere izin verin"],
+    test: {
+      gone: "Bildirim servisi, bu cihazın aboneliğinin artık olmadığını bildiriyor. O cihazda bildirimleri kapatıp yeniden açın.",
+      none: "Test hiçbir cihaza ulaşmadı{error}. Bildirimleri kapatıp yeniden açın.",
+      noneError: " ({error})",
+      soon: "{s} saniye içinde gönderilecek: şimdi Ana Ekrana gidin veya telefonunuzu kilitleyin. iPhone bildirimi yalnızca bu uygulama kapalıyken gösterir.",
+      iosHint: "Bildirim görünmedi mi? iPhone, bu uygulama açıkken bildirim göstermez: testi Bildirim Merkezi'nde görmek için ekranın üst kenarından aşağı kaydırın.",
+      away: "Test, uygulama arka plandayken gönderildi. Bildirim görünmedi mi? Bildirim Merkezi'nde bulmak için ekranın üst kenarından aşağı kaydırın.",
+      // {where} is `one` or `many`, after "alıcı:" (no suffix on a device name).
+      sent: "Test gönderildi ({when}), alıcı: {where}. Birkaç saniye içinde görünmesi gerekir; bildirimde cihaz ve saat yazar.{failed}",
+      one: "{device}",
+      many: "{n} cihaz ({list})",
+      failed: { one: "{n} cihaza gönderilemedi.", other: "{n} cihaza gönderilemedi." },
+    },
+    errors: {
+      notSaved: "Bu cihaz kaydedilemedi; yeniden deneyin",
+      notConfigured: "Bildirimler henüz yapılandırılmadı",
+      allow: "Devam etmek için bildirimlere izin verin",
+      notSavedPlain: "Bu cihaz kaydedilemedi",
+      noTest: "Test gönderilemedi",
+      noServiceWorker: "Service worker kullanılamıyor",
+    },
+    onNotice: "Bu cihazda bildirimler açık. Nasıl geldiğini görmek için bir test gönderin.",
+  },
+
+  // {zone} is the full zone name from Intl ("Türkiye Saati"), which already says "saat".
+  timeline: {
+    title: "Stok yenileme zaman çizelgesi",
+    badge: "Geçmiş stok yenilemeleri · tahmin değildir",
+    window: "{yours} · son {days} gün",
+    order: "{zone}, en erkenden en geçe",
+    bars: "uzun çubuk = daha sık",
+    mixedSome: "sizinkiler az olduğu için aynı saat dilimindeki diğer mağazalar eklendi",
+    mixedNone: "sizin mağazalarınızda henüz yok: aynı saat dilimindeki diğer mağazalar eklendi",
+    otherStores: "Aynı saat dilimindeki diğer mağazalar ({zone})",
+    empty: "Henüz bir şey yok. Stok yenilemeleri oldukça burası dolar.",
+    listLabel: "Stok yenileme saatleri, {zone}",
+    now: "Şimdi",
+    nowLabel: "Şimdi, {time}",
+    nowNext: ". Sonraki stok yenileme saati: {soon}",
+    aboutNow: "aşağı yukarı şimdi",
+    in: "{gap} sonra",
+    reportedPrefix: "Diğer sitelere göre · ",
+    tomorrow: "yarın",
+    nextTomorrow: "Sıradaki: yarın {time}, {soon}",
+    // {where} (store names) comes first, so it takes no locative suffix.
+    rowReported: { one: "{time}: {where}, diğer takip sitelerine göre {n} stok yenilemesi", other: "{time}: {where}, diğer takip sitelerine göre {n} stok yenilemesi" },
+    rowMine: { one: "{time}: {where}, {n} stok yenilemesi", other: "{time}: {where}, {n} stok yenilemesi" },
+    rowArea: { one: "{time}: {where}, {n} stok yenilemesi ({zone})", other: "{time}: {where}, {n} stok yenilemesi ({zone})" },
+    rowNext: ", sıradaki",
+    rowNextTomorrow: ", sıradaki, yarın",
+    often: { one: "Son {days} günde bu saat civarında {n} stok yenilemesi", other: "Son {days} günde bu saat civarında {n} stok yenilemesi" },
+    oftenReported: { one: "Son {days} günde bu saat civarında diğer takip sitelerine göre {n} stok yenilemesi", other: "Son {days} günde bu saat civarında diğer takip sitelerine göre {n} stok yenilemesi" },
+    hidden: { one: "En yoğun saatleriniz; daha sakin saatlerdeki {n} stok yenilemesi listelenmiyor.", other: "En yoğun saatleriniz; daha sakin saatlerdeki {n} stok yenilemesi listelenmiyor." },
+    reportMark: "Kesikli halkalar",
+  },
+  language: {
+    title: "Dil",
+    label: "Bu sayfanın, bildirimlerinizin ve e-postaların dili",
+    help: "Anlık bildirimler, bildirim e-postaları ve Stripe ödeme sayfası bu seçime uyar; fiyatlar her mağazanın para biriminde, saatler ise her mağazanın kendi saat diliminde kalır.",
+    // {lang} is a language's own name, after a colon.
+    alertsIn: "Bildirimleriniz şu anda şu dilde gönderiliyor: {lang}.",
+    saving: "Kaydediliyor…",
+  },
+  del: {
+    title: "Hesabı silin",
+    summary: "Hesabınızı ve verilerini kalıcı olarak kaldırın",
+    lead: "Bu işlem hesabınızı, bildirim ayarlarınızı, bildirim alan cihazlarınızı ve bildirim geçmişinizi siler. Geri alınamaz.",
+    plan: "{plan} planınız hemen sona erer ve sizden bir daha ücret alınmaz. Kalan günler için iade yapılmaz.",
+    planEnding: "{date} tarihine kadar ödenmiş {plan} planınız hemen sona erer. Kalan günler için iade yapılmaz.",
+    rewards: "Henüz ödenmemiş tavsiye ödülleri ({amount}) geçersiz olur.",
+    kept: "Geçmiş ödemelerin kayıtları, vergi mevzuatı gereği Stripe’ta kalır.",
+    start: "Hesabımı silin",
+    confirmQ: "{email} kalıcı olarak silinsin mi?",
+    confirm: "Evet, silin",
+    keep: "Hesabım kalsın",
+    failed: "Hesabınız silinmedi. Bir dakika sonra yeniden deneyin veya hello@pickupchecker.com adresine yazın.",
+  },
+};

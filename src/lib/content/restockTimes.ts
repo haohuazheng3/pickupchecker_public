@@ -14,7 +14,7 @@ import { COUNTRIES, type CountryCode } from "../apple/countries";
 import { countryScope } from "../stock/queries";
 import { intlRestockTimesPath } from "./restockPlaces";
 import { recordError, errorMessage } from "../errors";
-import { PATTERN_MIN, PATTERN_MIN_DAYS, TRACKING_SINCE_INTL, TRACKING_SINCE_US, WEEKDAY_MIN_SPAN, hourLabel, localHourDay } from "./siteFacts";
+import { PATTERN_MIN, PATTERN_MIN_DAYS, WEEKDAY_MIN_SPAN, hourLabel, localHourDay } from "./siteFacts";
 
 /** The iPhone Duo went on sale, and Apple Store pickup opened, on this day; pickup reservations resumed the next. */
 export const DUO_LAUNCH_DAY = "2026-10-23";
@@ -86,7 +86,7 @@ export interface RestockTimes {
 }
 
 export function trackingSince(cc: CountryCode): string {
-  return cc === "us" ? TRACKING_SINCE_US : TRACKING_SINCE_INTL;
+  return COUNTRIES[cc].trackingSince;
 }
 
 const argmax = (v: number[]) => v.indexOf(Math.max(...v));

@@ -4,6 +4,7 @@
  */
 import type { Dict } from "../en";
 import { num } from "@/lib/i18n/format";
+import type { ReferralStrings } from "@/lib/referralLink";
 
 const n = (v: number) => num("fr", v);
 const s = (k: number, one: string, many = `${one}s`) => `${n(k)} ${k > 1 ? many : one}`;
@@ -24,6 +25,47 @@ export const account: Dict["account"] = {
     send: "Envoyer",
     close: "Fermer",
   },
+
+  referral: {
+    chip: "Parrainez un ami · 50 % de cashback",
+    chipReady: "Disponible : {amount}",
+    title: "Parrainez un ami, gagnez 50 % de cashback",
+    lead: "La moitié de ce qu'un ami paie pendant ses 30 premiers jours vous revient, en argent : {plus} pour Plus, {pro} pour Pro, {max} pour Max.",
+    linkLabel: "Votre lien",
+    copy: "Copier le lien",
+    copied: "Copié",
+    share: "Partager",
+    shareText: "J'utilise PickupChecker pour les alertes de retour en stock d'iPhone dans les Apple Store. Voici mon lien :",
+    stats: { signups: "Inscriptions", paying: "Ont payé", pending: "En attente", available: "Disponible", paidOut: "Déjà versé" },
+    pendingNote: "Une récompense est validée {days} jours après le paiement dont elle provient.",
+    payout: {
+      title: "Se faire payer",
+      below: "Les versements commencent à {min}.",
+      method: "Où devons-nous l'envoyer ?",
+      paypalHint: "E-mail PayPal",
+      venmoHint: "@username",
+      cashappHint: "$cashtag",
+      usOnly: "Venmo et Cash App : comptes américains uniquement.",
+      request: "Demander {amount}",
+      sending: "Envoi…",
+      requested: "Demande de {amount} faite le {date}, vers {method} {handle}. Les versements sont envoyés à la main et prennent 3 à 5 jours ouvrés.",
+      errHandle: "Cela ne ressemble pas à un compte {method}. Vérifiez-le et réessayez.",
+      errMinimum: "Les versements commencent à {min}.",
+      errOpen: "Un versement est déjà en route pour vous.",
+      errGeneric: "Cela n'a pas abouti. Réessayez dans un instant.",
+    },
+    rulesTitle: "Règles",
+    rules: [
+      "Nouveaux clients uniquement : le compte doit être créé via votre lien.",
+      "Vos propres comptes ne rapportent rien.",
+      "Un paiement remboursé ou contesté ne rapporte rien.",
+      "Seuls les 30 premiers jours comptent : le premier mois, et un passage à une formule supérieure fait pendant ce mois.",
+    ],
+    terms: "Conditions complètes",
+    history: "Vos récompenses",
+    state: { pending: "en attente jusqu'au {date}", available: "prête", requested: "versement demandé", paid: "versée", void: "annulée" },
+    close: "Fermer",
+  } as ReferralStrings,
 
   plan: {
     title: "Formule",
@@ -85,7 +127,7 @@ export const account: Dict["account"] = {
     allZone: (stores, zone) => `Les ${n(stores)} magasins du fuseau (${zone})`,
     reportMarkBars: "En pointillés",
     reportMarkDots: "Points creux",
-    sellTitle: "En combien de temps vos retours en stock sont épuisés",
+    sellTitle: "Épuisés en combien de temps",
     sellMeta: (what, stores, days) => `${what} · ${s(stores, "magasin")} · ${days} derniers jours`,
     sellLabel: (yours) => `dans ${yours}`,
   },

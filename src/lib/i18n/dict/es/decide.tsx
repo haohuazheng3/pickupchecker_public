@@ -6,6 +6,7 @@
  * Facts that never change wording: check intervals are 15 s and 5 s (SPEED); model names, storage sizes, brands,
  * URLs, JSON fields and HTTP terms are not translated.
  */
+import { OTHER_COUNTRIES as OC, OTHER_COUNTRIES_BESIDES_US as OC1 } from "@/lib/i18n/counts";
 import type { Faq } from "@/lib/content/types";
 import type { Country } from "@/lib/apple/countries";
 import type { DuoSupply } from "@/lib/content/duoDecide";
@@ -190,7 +191,7 @@ const configs = {
       { q: `¿Es más difícil encontrar ${co.length > 1 ? x.colour(co[1].key) : "un color"} que ${co.length > 1 ? x.colour(co[0].key) : "el otro"}?`, a: co.length > 1 && d.n ? `Un poco: ${x.colour(co[0].key)} supuso el ${pct(co[0].share)} de las reposiciones y ${x.colour(co[1].key)}, el ${pct(co[1].share)}. La diferencia entre capacidades es mucho mayor, así que elige primero la capacidad y crea alertas para sus dos colores.` : "Los colores se comparan cuando llegan reposiciones." },
       { q: `¿Llega a haber stock del iPhone Duo de 1TB o 2TB${where(x.c)}?`, a: (() => { const big = d.byPart.filter((r) => /^(1|2)TB$/.test(r.storage)); const bn = big.reduce((a, r) => a + r.restocks, 0); const most = big.length ? Math.max(...big.map((r) => r.stores)) : 0; return bn ? `Sí, pero rara vez: ${reposiciones(bn)} de los modelos de 1TB y 2TB de un total de ${n(d.n)} (${pct(bn / d.n)}), en ${most > 0 ? tiendas(most) : "ninguna tienda"} como máximo. Cuando aparece uno, está disponible más tiempo (lo quiere menos gente), así que una alerta para él merece un hueco aunque salte pocas veces.` : `Aún no en nuestros datos${where(x.c)}: ninguna reposición confirmada de un modelo de 1TB o 2TB desde el ${longDate(d.since)}.`; })() },
       { q: "¿Creo alertas para una configuración o para varias?", a: `Para varias, en pocas tiendas: las tres configuraciones más repuestas concentraron ${d.n ? `el ${pct(d.byPart.slice(0, 3).reduce((a, r) => a + r.restocks, 0) / d.n)}` : "la mayoría"} de las reposiciones${where(x.c)}. Tres configuraciones en tres tiendas cercanas son nueve alertas, que caben en un plan Plus; añade la exacta que quieres como cuarta.` },
-      { q: "¿La mezcla es la misma en otros países?", a: `No siempre: cada país recibe su propia asignación y el ranking de su página puede variar. Los enlaces de «Otros países» abren esta misma página para los otros ${n(18)} países que sigue PickupChecker; la página de EE. UU. tiene el historial más largo (desde el ${longDate("2026-10-29")}).` },
+      { q: "¿La mezcla es la misma en otros países?", a: `No siempre: cada país recibe su propia asignación y el ranking de su página puede variar. Los enlaces de «Otros países» abren esta misma página para los otros ${n(OC)} países que sigue PickupChecker; la página de EE. UU. tiene el historial más largo (desde el ${longDate("2026-10-29")}).` },
     ];
   },
   sources: { apple: "Apple: configuraciones y precios del iPhone Duo", pickup: "Apple: recogida en tienda", log: "PickupChecker: el registro de reposiciones del que sale esta página" },
@@ -429,7 +430,7 @@ const channels = {
     "La garantía de Apple va con el aparato, no con el tique, pero pueden pedirte el justificante de compra; una venta entre particulares no puede darte el de Apple.",
     "Un sobreprecio que supera una semana de espera es un sobreprecio por la impaciencia; decide sabiéndolo.",
   ],
-  abroadLead: (x: ChannelsView) => `A menudo sí, con comprobaciones: un iPhone comprado a Apple se vende libre en la mayoría de los países, el servicio de garantía de Apple está disponible internacionalmente con excepciones, y el modelo tiene que ser compatible con las bandas de tu operadora en casa, y con su eSIM, porque las páginas de compra de Apple presentan el iPhone Duo como solo eSIM en todos los países. Los impuestos son el coste real: ${x.c.pricesIncludeTax ? "el precio que pagas fuera incluye un impuesto local que quizá no puedas recuperar" : "el impuesto sobre las ventas se añade en caja"}, y la aduana de tu país puede sumar aranceles a la vuelta. PickupChecker sigue ${x.us ? "otros 18 países" : "EE. UU. y otros 17 países"}, así que la pregunta del stock en sí se responde desde las páginas de cada país.`,
+  abroadLead: (x: ChannelsView) => `A menudo sí, con comprobaciones: un iPhone comprado a Apple se vende libre en la mayoría de los países, el servicio de garantía de Apple está disponible internacionalmente con excepciones, y el modelo tiene que ser compatible con las bandas de tu operadora en casa, y con su eSIM, porque las páginas de compra de Apple presentan el iPhone Duo como solo eSIM en todos los países. Los impuestos son el coste real: ${x.c.pricesIncludeTax ? "el precio que pagas fuera incluye un impuesto local que quizá no puedas recuperar" : "el impuesto sobre las ventas se añade en caja"}, y la aduana de tu país puede sumar aranceles a la vuelta. PickupChecker sigue ${x.us ? `otros ${OC} países` : `EE. UU. y otros ${OC1} países`}, así que la pregunta del stock en sí se responde desde las páginas de cada país.`,
   abroadKeys: () => [
     "Antes de comprar: la página de garantía de Apple con los países donde da servicio, la lista de bandas y SIM del modelo y la compatibilidad eSIM de tu operadora.",
     "Guarda el tique: el servicio y cualquier devolución siguen las normas del país de compra.",
@@ -489,7 +490,7 @@ const api = {
   perMinute: "peticiones por minuto y dirección",
   keysNeeded: "claves de API necesarias",
   endpointsLead: (x: ApiView) => `Tres endpoints GET, todos JSON, todos bajo https://pickupchecker.com/api/v1: \`stock\` devuelve cada Apple Store${deWhere(x.c)} con las configuraciones que tiene ahora para recogida y cuándo se comprobó por última vez; \`restocks\` devuelve las reposiciones confirmadas de las últimas 1–168 horas, las más recientes primero, indicando si cada una sigue disponible; \`iphone-duo\` es un atajo a \`stock?model=duo\`. El código de país va en la ruta (${x.c.cc}${x.c.cc === "uk" ? ", también se acepta gb" : ""}); los modelos son duo, 18-pro y 18-pro-max.`,
-  endpointsCaption: "Endpoints (sustituye {country} por us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at o be)",
+  endpointsCaption: "Endpoints (sustituye {country} por us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at, be, mx o tr)",
   endpointsHead: ["Endpoint", "Devuelve", "Parámetros"],
   endpointsRows: (x: ApiView) => [
     { path: `/api/v1/${x.c.cc}/stock`, returns: "Cada tienda: in_stock, las configuraciones disponibles, last_checked_at, last_in_stock_at; un resumen con stores_in_stock.", params: "model (duo | 18-pro | 18-pro-max), storage (p. ej. 512GB), color (p. ej. night-sky)" },

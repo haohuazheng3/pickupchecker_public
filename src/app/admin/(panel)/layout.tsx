@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Ops", robots: { index: false, follow: false } };
 
 const TABS: [string, string][] = [
-  ["/admin", "Overview"], ["/admin/poller", "Poller"], ["/admin/stock", "Stock"], ["/admin/alerts", "Alerts"], ["/admin/users", "Users"],
+  ["/admin", "Overview"], ["/admin/poller", "Poller"], ["/admin/stock", "Stock"], ["/admin/alerts", "Alerts"], ["/admin/users", "Users"], ["/admin/referrals", "Referrals"],
   ["/admin/errors", "Errors"], ["/admin/logs", "Logs"], ["/admin/inbox", "Inbox"], ["/admin/system", "System"],
 ];
 

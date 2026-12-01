@@ -7,6 +7,8 @@ import { Footer } from "@/components/site/Footer";
 import { AlertBar } from "@/components/site/AlertBar";
 import { AlertLightbox } from "@/components/alerts/AlertLightbox";
 import { AlertLinkHost } from "@/components/alerts/AlertLinkHost";
+import { VersionWatch } from "@/components/site/VersionWatch";
+import { RefCapture } from "@/components/referral/RefCapture";
 import { THEME_BOOT, THEME_COLORS } from "@/lib/theme";
 import { Consent } from "@/components/site/Consent";
 import { PwaBoot } from "@/components/pwa/PwaBoot";
@@ -67,9 +69,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col">
         <LangProvider loc={loc} app={app} d={loc.lang === "en" ? null : CDICTS[loc.lang]}>
+        {/* prefetchUI={false}: the sign-in is our own (EmailSignIn), no Clerk component is ever mounted, so Clerk's
+            UI bundle is not loaded. It was loaded on every page, and a visitor for whom that one script failed
+            (an app coming back without network, a blocker) had no Clerk at all on that page: the loader gives up
+            before clerk.load() runs (FlowGlance, 2026-11-27: 9 people and 50 failures in two days). */}
         <ClerkProvider
           publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
-          appearance={{ variables: { colorPrimary: "#0a7f49" } }}
+          prefetchUI={false}
           signInUrl="/?signin=1"
           signUpUrl="/?signin=1"
         >
@@ -80,8 +86,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <Footer loc={loc} />
           <AlertBar />
           <AlertLinkHost />
+          <RefCapture />
           <AlertLightbox />
           <FreshOnReturn />
+          <VersionWatch id={process.env.VERCEL_DEPLOYMENT_ID ?? ""} />
         </ClerkProvider>
         <Consent />
         <PwaBoot />

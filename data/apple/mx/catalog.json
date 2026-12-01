@@ -1,0 +1,362 @@
+[
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "256GB",
+  "color": "Black",
+  "partNumber": "MJR54E/A",
+  "sku": "MJR54",
+  "price": 29999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "256GB",
+  "color": "Burgundy",
+  "partNumber": "MJR74E/A",
+  "sku": "MJR74",
+  "price": 29999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "256GB",
+  "color": "Glacier",
+  "partNumber": "MJR84E/A",
+  "sku": "MJR84",
+  "price": 29999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "256GB",
+  "color": "Silver",
+  "partNumber": "MJR64E/A",
+  "sku": "MJR64",
+  "price": 29999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "512GB",
+  "color": "Black",
+  "partNumber": "MJR94E/A",
+  "sku": "MJR94",
+  "price": 34999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "512GB",
+  "color": "Burgundy",
+  "partNumber": "MJRD4E/A",
+  "sku": "MJRD4",
+  "price": 34999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "512GB",
+  "color": "Glacier",
+  "partNumber": "MJRE4E/A",
+  "sku": "MJRE4",
+  "price": 34999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "512GB",
+  "color": "Silver",
+  "partNumber": "MJRC4E/A",
+  "sku": "MJRC4",
+  "price": 34999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "1TB",
+  "color": "Black",
+  "partNumber": "MJRF4E/A",
+  "sku": "MJRF4",
+  "price": 44999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "1TB",
+  "color": "Burgundy",
+  "partNumber": "MJRH4E/A",
+  "sku": "MJRH4",
+  "price": 44999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "1TB",
+  "color": "Glacier",
+  "partNumber": "MJRJ4E/A",
+  "sku": "MJRJ4",
+  "price": 44999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "1TB",
+  "color": "Silver",
+  "partNumber": "MJRG4E/A",
+  "sku": "MJRG4",
+  "price": 44999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "2TB",
+  "color": "Black",
+  "partNumber": "MJRK4E/A",
+  "sku": "MJRK4",
+  "price": 59999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "2TB",
+  "color": "Burgundy",
+  "partNumber": "MJRM4E/A",
+  "sku": "MJRM4",
+  "price": 59999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "2TB",
+  "color": "Glacier",
+  "partNumber": "MJRN4E/A",
+  "sku": "MJRN4",
+  "price": 59999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro",
+  "storage": "2TB",
+  "color": "Silver",
+  "partNumber": "MJRL4E/A",
+  "sku": "MJRL4",
+  "price": 59999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "256GB",
+  "color": "Black",
+  "partNumber": "MJX54E/A",
+  "sku": "MJX54",
+  "price": 31999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "256GB",
+  "color": "Burgundy",
+  "partNumber": "MJX74E/A",
+  "sku": "MJX74",
+  "price": 31999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "256GB",
+  "color": "Glacier",
+  "partNumber": "MJX84E/A",
+  "sku": "MJX84",
+  "price": 31999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "256GB",
+  "color": "Silver",
+  "partNumber": "MJX64E/A",
+  "sku": "MJX64",
+  "price": 31999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "512GB",
+  "color": "Black",
+  "partNumber": "MJX94E/A",
+  "sku": "MJX94",
+  "price": 36999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "512GB",
+  "color": "Burgundy",
+  "partNumber": "MJXC4E/A",
+  "sku": "MJXC4",
+  "price": 36999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "512GB",
+  "color": "Glacier",
+  "partNumber": "MJXD4E/A",
+  "sku": "MJXD4",
+  "price": 36999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "512GB",
+  "color": "Silver",
+  "partNumber": "MJXA4E/A",
+  "sku": "MJXA4",
+  "price": 36999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "1TB",
+  "color": "Black",
+  "partNumber": "MJXE4E/A",
+  "sku": "MJXE4",
+  "price": 46999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "1TB",
+  "color": "Burgundy",
+  "partNumber": "MJXG4E/A",
+  "sku": "MJXG4",
+  "price": 46999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "1TB",
+  "color": "Glacier",
+  "partNumber": "MJXH4E/A",
+  "sku": "MJXH4",
+  "price": 46999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "1TB",
+  "color": "Silver",
+  "partNumber": "MJXF4E/A",
+  "sku": "MJXF4",
+  "price": 46999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "2TB",
+  "color": "Black",
+  "partNumber": "MJXJ4E/A",
+  "sku": "MJXJ4",
+  "price": 61999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "2TB",
+  "color": "Burgundy",
+  "partNumber": "MJXL4E/A",
+  "sku": "MJXL4",
+  "price": 61999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "2TB",
+  "color": "Glacier",
+  "partNumber": "MJXM4E/A",
+  "sku": "MJXM4",
+  "price": 61999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone 18 Pro Max",
+  "storage": "2TB",
+  "color": "Silver",
+  "partNumber": "MJXK4E/A",
+  "sku": "MJXK4",
+  "price": 61999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone Duo",
+  "storage": "256GB",
+  "color": "Night Sky",
+  "partNumber": "MK254E/A",
+  "sku": "MK254",
+  "price": 47999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone Duo",
+  "storage": "256GB",
+  "color": "Star White",
+  "partNumber": "MK244E/A",
+  "sku": "MK244",
+  "price": 47999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone Duo",
+  "storage": "512GB",
+  "color": "Night Sky",
+  "partNumber": "MK274E/A",
+  "sku": "MK274",
+  "price": 52999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone Duo",
+  "storage": "512GB",
+  "color": "Star White",
+  "partNumber": "MK264E/A",
+  "sku": "MK264",
+  "price": 52999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone Duo",
+  "storage": "1TB",
+  "color": "Night Sky",
+  "partNumber": "MK294E/A",
+  "sku": "MK294",
+  "price": 62999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone Duo",
+  "storage": "1TB",
+  "color": "Star White",
+  "partNumber": "MK284E/A",
+  "sku": "MK284",
+  "price": 62999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone Duo",
+  "storage": "2TB",
+  "color": "Night Sky",
+  "partNumber": "MK2C4E/A",
+  "sku": "MK2C4",
+  "price": 77999,
+  "currency": "MXN"
+ },
+ {
+  "model": "iPhone Duo",
+  "storage": "2TB",
+  "color": "Star White",
+  "partNumber": "MK2A4E/A",
+  "sku": "MK2A4",
+  "price": 77999,
+  "currency": "MXN"
+ }
+]

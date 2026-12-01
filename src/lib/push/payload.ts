@@ -21,7 +21,7 @@ export function alertQuote(line: Pick<AlertLine, "store" | "quote">, lang: Lang 
   return QUOTE_LANG[cc] && QUOTE_LANG[cc] === baseLang(lang) ? line.quote : null;
 }
 /** The language each country's pickup API answers in (its shop path). */
-const QUOTE_LANG: Partial<Record<CountryCode, string>> = { jp: "ja", kr: "ko", tw: "zh", de: "de", at: "de", ch: "de", fr: "fr", be: "fr", it: "it", es: "es", nl: "nl", se: "sv" };
+const QUOTE_LANG: Partial<Record<CountryCode, string>> = { jp: "ja", kr: "ko", tw: "zh", de: "de", at: "de", ch: "de", fr: "fr", be: "fr", it: "it", es: "es", mx: "es", nl: "nl", se: "sv", tr: "tr" };
 
 /** "iPhone Duo 256GB Night Sky" as a reader of `lang` writes it (Apple's colour names). */
 export function configText(item: { model: string; storage: string; color: string }, lang: Lang = "en"): string {
@@ -48,13 +48,11 @@ export interface PushPayload {
    * Notifications with the same tag replace each other. A restock banner's tag names the rule, the store, the
    * configurations and the batch, so a second batch minutes later is a new banner that alerts again (Safari ignores
    * `renotify`, so a same-tag swap may stay silent on iPhone), never a quiet replacement of the first.
+   * The Topic header is derived from the tag too (server.ts), so it is unique per batch: 2026-11-20 a stable
+   * rule × store × configurations Topic made iPhone keep only the newest of two restocks at Apple Eton (21:05 and
+   * 22:22 UTC, both delivered) in its notification list (owner: every restock its own entry, never merged).
    */
   tag: string;
-  /**
-   * The push service's queue key (Topic header): an alert still waiting for an offline phone is replaced by a newer
-   * one for the same rule × store × configurations. Absent: the tag is used.
-   */
-  collapse?: string;
   /** ISO time the restock was seen (or the test was sent). */
   at: string;
   /** Delivery receipt token, added per device by sendPushToRows (lib/push/receipt.ts); sw.js posts it back. */
@@ -76,7 +74,7 @@ export function sanitizePartNumber(partNumber: string): string {
 
 /**
  * The rule, the store and every configuration in the banner: two banners for the same store that list different
- * configurations never collapse into each other. Restock banners add the batch time to it (see `tag`).
+ * configurations never collapse into each other. Restock banners add the batch time to it (see `tag`); the Topic too.
  */
 export function restockTag(watchId: string, storeNumber: string, partNumber: string | string[]): string {
   const parts = [...new Set(Array.isArray(partNumber) ? partNumber : [partNumber])].sort();
@@ -97,7 +95,8 @@ export function restockTitle(lines: AlertLine[], lang: Lang = "en"): string {
   return items.map((i) => configText(i, lang)).join(" + ");
 }
 
-export function restockPayload(lines: AlertLine | AlertLine[], watchId: string, now = new Date(), lang: Lang = "en"): PushPayload {
+/** `still`: the reminder for a listing that has not sold out (lib/stock/reminders.ts), said at the start of the body. */
+export function restockPayload(lines: AlertLine | AlertLine[], watchId: string, now = new Date(), lang: Lang = "en", opts: { still?: boolean } = {}): PushPayload {
   const list = Array.isArray(lines) ? lines : [lines];
   const first = list[0];
   const T = notifyText(lang);
@@ -105,7 +104,7 @@ export function restockPayload(lines: AlertLine | AlertLine[], watchId: string, 
   // "Apple SoHo · New York, NY"; elsewhere "Apple Regent Street · London, UK"; in Japanese "Apple 銀座 · 東京, 日本".
   const where = whereText(first.store, lang);
   const quote = alertQuote(first, lang);
-  const body = T.pushBody(where, quote);
+  const body = opts.still ? `${T.stillInStock} · ${T.pushBody(where, quote)}` : T.pushBody(where, quote);
   return {
     v: 1,
     kind: "restock",
@@ -114,8 +113,7 @@ export function restockPayload(lines: AlertLine | AlertLine[], watchId: string, 
     // The store's page where its country's pages are live; elsewhere the account page (never a 404).
     // In the reader's language where the store's country has that version (a Tokyo store for a Japanese reader: /ja-jp/…).
     url: COUNTRIES_WITH_PAGES.has(first.store.country ?? "us") ? localizePath(`${storePath(first.store)}?from=push`, lang) : "/account?from=push",
-    tag: `${restockTag(watchId, first.store.storeNumber, list.map((l) => l.item.partNumber))}-${now.getTime().toString(36)}`,
-    collapse: restockTag(watchId, first.store.storeNumber, list.map((l) => l.item.partNumber)),
+    tag: `${restockTag(watchId, first.store.storeNumber, list.map((l) => l.item.partNumber))}${opts.still ? "-still" : ""}-${now.getTime().toString(36)}`,
     at: now.toISOString(),
     data: { buyUrl: appleBuyUrl(first.item, first.store.country), storeNumber: first.store.storeNumber, partNumber: first.item.partNumber },
   };

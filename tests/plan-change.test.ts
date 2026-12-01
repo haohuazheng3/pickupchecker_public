@@ -39,8 +39,9 @@ vi.mock("@/lib/stripe", () => ({
   }),
 }));
 vi.mock("@/lib/db", async () => {
-  // Any chain (insert().values().onConflictDoUpdate(), update().set().where()) resolves to nothing.
-  const chain: unknown = new Proxy(() => chain, { get: (_t, p) => (p === "then" ? (res: (v: unknown) => void) => res(undefined) : () => chain), apply: () => chain });
+  // Any chain (insert().values().onConflictDoUpdate(), update().set().where()) resolves to one row: the account the
+  // subscription belongs to exists (syncSubscription looks it up first; the writes ignore what they get back).
+  const chain: unknown = new Proxy(() => chain, { get: (_t, p) => (p === "then" ? (res: (v: unknown) => void) => res([{ id: "user_1" }]) : () => chain), apply: () => chain });
   return { db: () => chain, schema: await vi.importActual("@/lib/db/schema") };
 });
 

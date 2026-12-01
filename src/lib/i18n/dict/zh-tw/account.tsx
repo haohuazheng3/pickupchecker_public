@@ -4,6 +4,7 @@
  */
 import type { Dict } from "../en";
 import { n } from "./util";
+import type { ReferralStrings } from "@/lib/referralLink";
 
 export const account: Dict["account"] = {
   loading: "載入中",
@@ -21,6 +22,47 @@ export const account: Dict["account"] = {
     send: "送出",
     close: "關閉",
   },
+
+  referral: {
+    chip: "推薦好友 · 50% 現金回饋",
+    chipReady: "{amount} 可領取",
+    title: "推薦好友，賺 50% 現金回饋",
+    lead: "好友前 30 天付款金額的一半就是你的，以現金發放：Plus {plus}、Pro {pro}、Max {max}。",
+    linkLabel: "你的連結",
+    copy: "複製連結",
+    copied: "已複製",
+    share: "分享",
+    shareText: "我用 PickupChecker 接收 Apple Store 的 iPhone 補貨通知。這是我的連結：",
+    stats: { signups: "已註冊", paying: "已付費", pending: "待確認", available: "可領取", paidOut: "已發放" },
+    pendingNote: "每筆獎勵會在對應付款的 {days} 天後確認。",
+    payout: {
+      title: "領取獎勵",
+      below: "滿 {min} 即可申請領取。",
+      method: "要匯到哪裡？",
+      paypalHint: "PayPal 電子郵件",
+      venmoHint: "@username",
+      cashappHint: "$cashtag",
+      usOnly: "Venmo 和 Cash App 僅限美國帳戶。",
+      request: "申請領取 {amount}",
+      sending: "送出中…",
+      requested: "已於 {date} 申請領取 {amount}，匯至 {method} {handle}。款項由人工匯出，需要 3 到 5 個工作天。",
+      errHandle: "這看起來不是 {method} 帳戶。請檢查後再試一次。",
+      errMinimum: "滿 {min} 才能申請領取。",
+      errOpen: "你已經有一筆款項正在匯出。",
+      errGeneric: "沒有成功。請稍後再試。",
+    },
+    rulesTitle: "規則",
+    rules: [
+      "僅限新客戶：對方必須透過你的連結建立帳號。",
+      "你自己的帳號沒有獎勵。",
+      "已退款或有爭議的付款沒有獎勵。",
+      "只計算前 30 天：首月費用，以及這段期間內的升級。",
+    ],
+    terms: "完整條款",
+    history: "你的獎勵",
+    state: { pending: "{date} 前待確認", available: "可領取", requested: "已申請領取", paid: "已發放", void: "已取消" },
+    close: "關閉",
+  } as ReferralStrings,
 
   plan: {
     title: "方案",
@@ -82,7 +124,7 @@ export const account: Dict["account"] = {
     allZone: (stores: number, zone: string) => `${zone}全部 ${stores} 家門市`,
     reportMarkBars: "虛線",
     reportMarkDots: "空心點",
-    sellTitle: "你的門市補貨多快賣完",
+    sellTitle: "補貨多快賣完",
     sellMeta: (what: string, stores: number, days: number) => `${what} · ${stores} 家門市 · 最近 ${days} 天`,
     sellLabel: (yours: string) => yours,
   },

@@ -16,7 +16,7 @@ import { currentTheme, onThemeChange, type Theme } from "@/lib/theme";
 import { rememberHere } from "@/lib/lastPlace";
 import { useLang, useT } from "@/components/i18n/LangProvider";
 import { Rich } from "@/components/i18n/Rich";
-import { fill, num, plural, bidi } from "@/lib/i18n/format";
+import { LANG_TAG, fill, num, plural, bidi } from "@/lib/i18n/format";
 import { cityLabel, colorLabel, countryLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
 import type { CountryCode } from "@/lib/apple/countries";
 
@@ -377,7 +377,7 @@ export function StockMap({ stores, initial, focus, country }: { stores: MapStore
         </div>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-start text-xs uppercase tracking-wide text-ink-3"><tr><th className="py-2 pe-3 font-medium">{country ? regionNoun[0].toUpperCase() + regionNoun.slice(1) : d.usHeader}</th><th className="py-2 pe-3 font-medium">{d.table.stores}</th><th className="py-2 pe-3 font-medium">{d.table.withStock}</th><th className="py-2 pe-3 font-medium">{d.table.configs}</th><th className="py-2 font-medium">{d.table.share}</th></tr></thead>
+            <thead className="text-start text-xs uppercase tracking-wide text-ink-3"><tr><th className="py-2 pe-3 font-medium">{country ? regionNoun[0].toLocaleUpperCase(LANG_TAG[lang]) + regionNoun.slice(1) : d.usHeader}</th><th className="py-2 pe-3 font-medium">{d.table.stores}</th><th className="py-2 pe-3 font-medium">{d.table.withStock}</th><th className="py-2 pe-3 font-medium">{d.table.configs}</th><th className="py-2 font-medium">{d.table.share}</th></tr></thead>
             <tbody className="divide-y divide-line">
               {stats.states.map((s) => (
                 <tr key={s.code} className="cursor-pointer hover:bg-ink/5" onClick={() => focusState(s.code)}>

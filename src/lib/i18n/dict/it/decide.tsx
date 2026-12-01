@@ -6,6 +6,7 @@
  * the view; country names come from countryLabel via ./util. Model names, storage sizes, brands, URLs and JSON field
  * names stay as they are; check intervals are only ever 15 s and 5 s (tests/i18n-copy.test.ts).
  */
+import { OTHER_COUNTRIES as OC, OTHER_COUNTRIES_BESIDES_US as OC1 } from "@/lib/i18n/counts";
 import type { Country, CountryCode } from "@/lib/apple/countries";
 import type { DuoSupply } from "@/lib/content/duoDecide";
 import { exposureHours } from "@/lib/content/duoDecide";
@@ -72,7 +73,7 @@ const SOGGETTO: Record<CountryCode, { name: string; plural?: boolean }> = {
   de: { name: "la Germania" }, fr: { name: "la Francia" }, it: { name: "l'Italia" }, es: { name: "la Spagna" }, jp: { name: "il Giappone" },
   sg: { name: "Singapore" }, hk: { name: "Hong Kong" }, ae: { name: "gli Emirati Arabi Uniti", plural: true }, ch: { name: "la Svizzera" },
   nl: { name: "i Paesi Bassi", plural: true }, se: { name: "la Svezia" }, at: { name: "l'Austria" }, be: { name: "il Belgio" },
-  kr: { name: "la Corea del Sud" }, tw: { name: "Taiwan" },
+  kr: { name: "la Corea del Sud" }, tw: { name: "Taiwan" }, mx: { name: "il Messico" }, tr: { name: "la Turchia" },
 };
 const soggetto = (r: Pick<WorldRow, "cc" | "name">) => SOGGETTO[r.cc as CountryCode]?.name ?? r.name;
 const haAvuto = (cc: string) => (SOGGETTO[cc as CountryCode]?.plural ? "hanno avuto" : "ha avuto");
@@ -254,7 +255,7 @@ const configs: DecideDict["configs"] = {
       { q: `${co.length > 1 ? x.colour(co[1].key) : "Un colore"} è più difficile da trovare ${co.length > 1 ? `di ${x.colour(co[0].key)}` : "dell'altro"}?`, a: co.length > 1 && d.n ? `Leggermente: ${x.colour(co[0].key)} ha fatto ${il(pc(co[0].share))} dei rifornimenti e ${x.colour(co[1].key)} ${il(pc(co[1].share))}. La differenza tra le capacità è molto più grande, quindi scegli prima la capacità e imposta gli avvisi su entrambi i suoi colori.` : "I colori vengono confrontati man mano che arrivano i rifornimenti." },
       { q: `L'iPhone Duo da 1TB o 2TB è mai disponibile${where(x.c)}?`, a: (() => { const big = d.byPart.filter((r) => /^(1|2)TB$/.test(r.storage)); const bn = big.reduce((a, r) => a + r.restocks, 0); const most = Math.max(0, ...big.map((r) => r.stores)); return bn ? `Sì, ma di rado: ${restocks(bn)} dei modelli da 1TB e 2TB su ${n(d.n)} (${pc(bn / d.n)}), ${most ? `in al massimo ${stores(most)}` : "in nessun negozio"}. Quando compare resta disponibile più a lungo (meno acquirenti), quindi un avviso vale uno slot anche se scatta di rado.` : `Non ancora nei nostri dati${where(x.c)}: nessun rifornimento confermato di un modello da 1TB o 2TB ${dal(d.since)}.`; })() },
       { q: "Conviene impostare gli avvisi su una configurazione o su più d'una?", a: `Su più d'una, in pochi negozi: le prime tre configurazioni hanno raccolto ${d.n ? il(pc(d.byPart.slice(0, 3).reduce((a, r) => a + r.restocks, 0) / d.n)) : "la maggior parte"} dei rifornimenti${where(x.c)}. Tre configurazioni in tre negozi vicini fanno nove avvisi, che rientrano in un piano Plus; aggiungi come quarto quella esatta che vuoi.` },
-      { q: "Il mix è lo stesso negli altri paesi?", a: `Non sempre: ogni paese riceve la sua quota e la classifica della sua pagina può essere diversa. I link sotto «Altri paesi» aprono la stessa pagina per gli altri 18 paesi seguiti da PickupChecker; la pagina degli Stati Uniti ha la serie più lunga (${dal("2026-10-29")}).` },
+      { q: "Il mix è lo stesso negli altri paesi?", a: `Non sempre: ogni paese riceve la sua quota e la classifica della sua pagina può essere diversa. I link sotto «Altri paesi» aprono la stessa pagina per gli altri ${OC} paesi seguiti da PickupChecker; la pagina degli Stati Uniti ha la serie più lunga (${dal("2026-10-29")}).` },
     ];
   },
   sources: { apple: "Apple – Configurazioni e prezzi dell'iPhone Duo", pickup: "Apple – Ritiro in negozio", log: "PickupChecker – il registro dei rifornimenti da cui è calcolata questa pagina" },
@@ -496,7 +497,7 @@ const channels: DecideDict["channels"] = {
     "La garanzia Apple segue il dispositivo, non lo scontrino, ma può essere richiesta la prova d'acquisto; una vendita tra privati non può darti quella di Apple.",
     "Un sovrapprezzo che supera una settimana di attesa è un sovrapprezzo per l'impazienza; decidi sapendolo.",
   ],
-  abroadLead: (x) => `Spesso sì, con qualche verifica: un iPhone comprato da Apple è venduto sbloccato nella maggior parte dei paesi, l'assistenza in garanzia di Apple è disponibile a livello internazionale con eccezioni, e il modello deve supportare le bande del tuo operatore di casa, e la sua eSIM, perché le pagine d'acquisto di Apple indicano l'iPhone Duo come solo eSIM in ogni paese. Le tasse sono il costo vero: ${x.c.pricesIncludeTax ? "il prezzo che paghi all'estero include imposte locali che potresti non recuperare" : "l'imposta sulle vendite si aggiunge alla cassa"}, e la dogana di casa può aggiungere dazi al ritorno. PickupChecker segue ${x.us ? "altri 18 paesi" : "gli Stati Uniti e altri 17 paesi"}, quindi alla domanda sulla disponibilità in sé rispondono le pagine dei paesi.`,
+  abroadLead: (x) => `Spesso sì, con qualche verifica: un iPhone comprato da Apple è venduto sbloccato nella maggior parte dei paesi, l'assistenza in garanzia di Apple è disponibile a livello internazionale con eccezioni, e il modello deve supportare le bande del tuo operatore di casa, e la sua eSIM, perché le pagine d'acquisto di Apple indicano l'iPhone Duo come solo eSIM in ogni paese. Le tasse sono il costo vero: ${x.c.pricesIncludeTax ? "il prezzo che paghi all'estero include imposte locali che potresti non recuperare" : "l'imposta sulle vendite si aggiunge alla cassa"}, e la dogana di casa può aggiungere dazi al ritorno. PickupChecker segue ${x.us ? `altri ${OC} paesi` : `gli Stati Uniti e altri ${OC1} paesi`}, quindi alla domanda sulla disponibilità in sé rispondono le pagine dei paesi.`,
   abroadKeys: () => [
     "Prima di comprare: la pagina Apple sulla garanzia per sapere dove è offerta l'assistenza, l'elenco di bande e SIM del modello, e il supporto eSIM del tuo operatore.",
     "Conserva lo scontrino: assistenza ed eventuale reso seguono le regole del paese d'acquisto.",
@@ -556,7 +557,7 @@ const api: DecideDict["api"] = {
   perMinute: "richieste al minuto per indirizzo",
   keysNeeded: "chiavi API necessarie",
   endpointsLead: (x) => `Tre endpoint GET, tutti JSON, tutti sotto https://pickupchecker.com/api/v1: \`stock\` restituisce ogni Apple Store${where(x.c)} con le configurazioni che ha disponibili per il ritiro adesso e quando è stato controllato l'ultima volta; \`restocks\` restituisce i rifornimenti confermati delle ultime 1–168 ore, dal più recente, indicando se ognuno è ancora disponibile; \`iphone-duo\` è una scorciatoia per \`stock?model=duo\`. Il codice del paese va nel percorso (${x.c.cc}${x.c.cc === "uk" ? ", accettato anche gb" : ""}); i modelli sono duo, 18-pro e 18-pro-max.`,
-  endpointsCaption: "Endpoint (sostituisci {country} con us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at o be)",
+  endpointsCaption: "Endpoint (sostituisci {country} con us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at, be, mx o tr)",
   endpointsHead: ["Endpoint", "Restituisce", "Parametri"],
   endpointsRows: (x) => [
     { path: `/api/v1/${x.c.cc}/stock`, returns: "Ogni negozio: in_stock, le configurazioni disponibili, last_checked_at, last_in_stock_at; un riepilogo con stores_in_stock.", params: "model (duo | 18-pro | 18-pro-max), storage (es. 512GB), color (es. night-sky)" },

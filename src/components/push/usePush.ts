@@ -8,14 +8,17 @@
  *  - subscription made with a rotated VAPID key or about to expire → replaced
  *  - server does not know this endpoint, or disabled it after a 410 → re-POSTed
  *  - last POST more than a day ago → re-POSTed so last_seen_at stays fresh
+ * None of it runs on a device where "Turn off" was tapped (client.ts turnedOffHere): until 2026-11-25 the first
+ * repair read "permission granted, no subscription" as a lost subscription and turned the phone back on at the next
+ * visit. Off stays off until "Turn on" is tapped.
  */
 import { useApiError } from "@/components/i18n/useApiError";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import {
-  clearSyncRecord, currentSubscription, detectPlatform, fetchVapidKey, forgetSubscription, inAppBrowser, installPrompt, isStandalone,
+  clearTurnedOff, currentSubscription, detectPlatform, fetchVapidKey, finishTurnOff, forgetBlockedDevice, inAppBrowser, installPrompt, isStandalone,
   permissionState, pushSupported, reconcileSubscription, repairSubscription, requestPermission, resolveConflict, subscribePush,
-  syncSubscription, unsubscribePush, SW_UNAVAILABLE,
+  syncSubscription, turnedOffHere, turnOffPush, turnOffSettled, PUSH_CHANGED, SW_UNAVAILABLE,
 } from "@/lib/push/client";
 import type { Platform } from "@/lib/push/platform";
 import { track } from "@/lib/track";
@@ -38,6 +41,8 @@ export interface PushState {
   platform: Platform;
   standalone: boolean;
   signedIn: boolean | null;
+  /** "Turn off" was tapped on this device (and not "Turn on" since): the card's pill then speaks for this device, not for the account. */
+  offHere: boolean;
   busy: boolean;
   error: string | null;
   notice: string | null;
@@ -94,12 +99,20 @@ export function usePush(vapidPublicKey: string): PushState {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [canInstall, setCanInstall] = useState(false);
+  const [offHere, setOffHere] = useState(false);
   const signedIn = isLoaded ? Boolean(isSignedIn) : null;
+  /** Bumped by every evaluate() and every tap: a check that was still waiting on the network when "Turn off" (or "Turn on") was tapped must not write its older answer over the tap. */
+  const run = useRef(0);
 
   const evaluate = useCallback(async () => {
+    const mine = ++run.current;
+    const stale = () => mine !== run.current;
     // First await up front: every state update below runs in a continuation, never synchronously
     // inside the effect that calls evaluate() (currentSubscription() is null where push is unsupported).
     let sub = await currentSubscription();
+    if (stale()) return;
+    const off = turnedOffHere();
+    setOffHere(off);
     const p = detectPlatform();
     const sa = isStandalone();
     setPlatform(p);
@@ -108,12 +121,18 @@ export function usePush(vapidPublicKey: string): PushState {
     if (inAppBrowser() && !sa) return setStatus("in-app-browser");
     if (p === "ios" && !sa) return setStatus("needs-install");
     if (!pushSupported()) return setStatus("unsupported");
-    if (permissionState() === "denied") return setStatus("denied");
+    // Blocked in the browser's or the system's settings: nothing can be shown here, so the server must not go on
+    // counting this device (it would keep the member's email paused). The card says how to allow them again.
+    if (permissionState() === "denied") { void forgetBlockedDevice(); return setStatus("denied"); }
+    // Turned off on this device: off, whatever the permission says, and nothing below may subscribe it again.
+    // finishTurnOff() retries a server removal that did not get through and drops a subscription that slipped in.
+    if (off) { void finishTurnOff(); return setStatus("ready"); }
     if (!isLoaded) return; // wait for Clerk, then re-run
     if (isSignedIn && permissionState() === "granted") {
       // No subscription although permission is granted (storage cleared, app re-added), or one made
       // with an old key / about to expire: repair without asking for a tap.
       const repaired = await repairSubscription(vapidPublicKey);
+      if (stale()) return;
       if (repaired) sub = repaired;
     }
     if (!sub) return setStatus("ready");
@@ -123,6 +142,7 @@ export function usePush(vapidPublicKey: string): PushState {
       const fixed = await resolveConflict(vapidPublicKey).catch(() => null);
       outcome = fixed?.result.ok ? "synced" : "error";
     }
+    if (stale()) return;
     if (outcome === "needs-signin") return setStatus("needs-signin");
     if (outcome === "error") { setError(d.errors.notSaved); return setStatus("ready"); }
     setStatus("on");
@@ -140,10 +160,15 @@ export function usePush(vapidPublicKey: string): PushState {
     window.addEventListener("pc:installed", onInstalled);
     const vis = () => { if (document.visibilityState === "visible") void evaluate(); };
     document.addEventListener("visibilitychange", vis);
-    return () => { window.removeEventListener("pc:installprompt", onPrompt); window.removeEventListener("pc:installed", onInstalled); document.removeEventListener("visibilitychange", vis); };
+    // The device list removed a device (maybe this one): the card says what is true now.
+    const changed = () => { void evaluate(); };
+    window.addEventListener(PUSH_CHANGED, changed);
+    return () => { window.removeEventListener("pc:installprompt", onPrompt); window.removeEventListener("pc:installed", onInstalled); document.removeEventListener("visibilitychange", vis); window.removeEventListener(PUSH_CHANGED, changed); };
   }, [evaluate]);
 
   const turnOn = useCallback(async () => {
+    run.current++;
+    clearTurnedOff(); setOffHere(false); // the tap that takes back an earlier "Turn off"
     setBusy(true); setError(null); setNotice(null);
     // The permission prompt must be requested synchronously inside the tap (iOS drops it after the
     // first await), so it goes first; the service worker and the key are awaited afterwards.
@@ -154,6 +179,9 @@ export function usePush(vapidPublicKey: string): PushState {
       const perm = await permission;
       if (perm === "denied") { setStatus("denied"); return; }
       if (perm !== "granted") throw new Error(d.errors.allow);
+      // A "Turn off" tapped a moment ago may still be removing the old subscription: let it finish (a few seconds
+      // at most) so it cannot take away the one made here.
+      await Promise.race([turnOffSettled(), new Promise<void>((r) => window.setTimeout(r, 4_000))]);
       let sub = await subscribePush(key);
       let r = await syncSubscription(sub);
       if (r.status === 409) {
@@ -174,16 +202,14 @@ export function usePush(vapidPublicKey: string): PushState {
   }, [vapidPublicKey, d]);
 
   const turnOff = useCallback(async () => {
-    setBusy(true); setError(null); setNotice(null);
-    try {
-      const endpoint = await unsubscribePush();
-      if (endpoint) await forgetSubscription(endpoint);
-      clearSyncRecord();
-      track("push_disabled");
-      setStatus("ready");
-    } catch (e) { setError(message(e, d)); }
-    finally { setBusy(false); }
-  }, [d]);
+    // Off at the tap, not two network round trips later; an evaluate() still in flight cannot put "On" back.
+    run.current++;
+    setOffHere(true); setStatus("ready"); setError(null); setNotice(null);
+    track("push_disabled");
+    // Remembered on the device, then the server row (no alert goes to this device from that request on), then the
+    // browser's subscription. Whatever does not get through is retried on the next page load (finishTurnOff).
+    await turnOffPush();
+  }, []);
 
   const sendTest = useCallback(async () => {
     // iPhone draws no banner while this app is in front: the server waits IOS_TEST_DELAY_SEC so there is time to
@@ -214,5 +240,5 @@ export function usePush(vapidPublicKey: string): PushState {
     finally { setBusy(false); }
   }, []);
 
-  return { status, platform, standalone, signedIn, busy, error, notice, canInstall, turnOn, turnOff, sendTest, install };
+  return { status, platform, standalone, signedIn, offHere, busy, error, notice, canInstall, turnOn, turnOff, sendTest, install };
 }

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { ensureUser } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { activeSubscriptionsFor } from "@/lib/billing";
@@ -9,20 +9,28 @@ import { editorHomeCountry } from "@/lib/editorHome";
 import { alertSetOf } from "@/lib/alertSet";
 import { Identify } from "@/components/account/Identify";
 import { SignOutButton } from "@/components/account/SignOutButton";
+import { OtherEmailHint } from "@/components/account/OtherEmailHint";
 import { DeviceList } from "@/components/account/DeviceList";
 import { PushSetup, type EmailMode } from "@/components/push/PushSetup";
 import { hasMobileDevice } from "@/lib/push/platform";
 import { env } from "@/lib/env";
 import { summarizeDevices } from "@/lib/devices";
+import { endpointHash } from "@/lib/push/policy";
 import { RestockTimes, RestockTimesSkeleton } from "@/components/account/RestockTimes";
 import { FastCheckoutCard } from "@/components/account/FastCheckoutCard";
 import { RefreshOnAlertsChange } from "@/components/account/RefreshOnAlertsChange";
 import { LanguageSection } from "@/components/account/LanguageSection";
+import { DeleteAccountSection } from "@/components/account/DeleteAccountSection";
 import { AlertEditor } from "@/components/alerts/AlertEditor";
 import { Section } from "@/components/alerts/Section";
 import { CancelPlanLink, PlanPanel } from "@/components/alerts/PlanPanel";
 import { HydrationProbe } from "@/components/account/HydrationProbe";
+import { ReferralChip, type ReferralView } from "@/components/referral/ReferralChip";
+import { REFERRAL, canRefer, referralSummary } from "@/lib/referral";
+import { referralLink } from "@/lib/referralLink";
 import { SourceSurvey } from "@/components/account/SourceSurvey";
+import { CardIcon, InboxIcon } from "@/components/account/icons";
+import { DASHBOARD_GROUP } from "@/lib/dashboard";
 import { ASKED_META } from "@/lib/survey/sources";
 import { buildPhoneCatalog, pickerStoresFor } from "@/components/alerts/catalog";
 import type { CountryCode } from "@/lib/apple/countries";
@@ -32,13 +40,27 @@ import { ago, day } from "@/lib/i18n/format";
 import { appleStoreLabel, configLabel } from "@/lib/i18n/places";
 
 export const dynamic = "force-dynamic";
+
+/** What the referral box shows a member who has had a plan (null: no label). Half of each plan's price as the examples. */
+async function referralView(userId: string, nativeId: string): Promise<ReferralView | null> {
+  if (!(await canRefer(userId))) return null;
+  const r = await referralSummary(userId);
+  const half = (k: "plus" | "pro" | "max") => Math.floor(PLANS[k].priceUsd * 100 * REFERRAL.share);
+  return {
+    link: referralLink(env.siteUrl(), r.code, nativeId), signups: r.signups, paying: r.paying,
+    pendingCents: r.totals.pendingCents, availableCents: r.totals.availableCents, paidCents: r.totals.paidCents,
+    request: r.request, rewards: r.rewards, examples: { plus: half("plus"), pro: half("pro"), max: half("max") },
+    minPayoutCents: REFERRAL.minPayoutCents, holdDays: REFERRAL.holdDays,
+  };
+}
+
 export async function generateMetadata() {
   return { title: dict((await requestLocale()).lang).account.meta.title, robots: { index: false } };
 }
 
 /**
- * The dashboard, one page of sections: alerts (phones × stores, ticked in place), plan, notifications,
- * restock patterns, alerts sent. Nothing opens a dialog or another page except Stripe's own checkout, and once
+ * The dashboard, one page of folded rows (one accordion: opening a row folds the others): notifications, phones,
+ * stores, plan, the checkout guide, restock patterns, alerts sent, language, delete account. Nothing opens a dialog or another page except Stripe's own checkout, and once
  * per account the one-tap "where did you hear about us" (SourceSurvey; answers go to Neon).
  * Written in the person's language whatever countries their stores are in; times in each store's own zone.
  */
@@ -48,13 +70,17 @@ export default async function Account() {
   const lang = pageLocale().lang;
   const u = await ensureUser();
   if (!u) return null; // proxy redirects signed-out users
-  const [watches, subs, sent, devices] = await Promise.all([
+  const [watches, subs, sent, devices, [ever]] = await Promise.all([
     db().select().from(schema.watches).where(eq(schema.watches.userId, u.id)).orderBy(desc(schema.watches.createdAt)),
     activeSubscriptionsFor(u.id),
     db().select().from(schema.notifications).where(eq(schema.notifications.userId, u.id)).orderBy(desc(schema.notifications.createdAt)).limit(20),
     db().select().from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.userId, u.id)).orderBy(desc(schema.pushSubscriptions.createdAt)),
+    // Has this account ever had a subscription? Never: it may be the wrong address (OtherEmailHint under Plan).
+    db().select({ n: sql<number>`count(*)::int` }).from(schema.subscriptions).where(eq(schema.subscriptions.userId, u.id)),
   ]);
   const row = await db().select().from(schema.users).where(eq(schema.users.id, u.id)).limit(1);
+  // The referral label (owner 2026-11-21): for members who have had a plan. Never the reason the dashboard fails.
+  const referral = await referralView(u.id, pageLocale().native ? pageLocale().id : "").catch(() => null);
   const { plan, sub } = effectivePlan(subs);
   const active = watches.filter((w) => w.active).length;
   const renews = sub?.currentPeriodEnd ? day(lang, sub.currentPeriodEnd, "UTC") : null;
@@ -70,32 +96,36 @@ export default async function Account() {
   const past = watches.filter((w) => !w.active).map((w) => countryOfStore(w.storeNumbers[0] ?? "")).filter((c): c is CountryCode => Boolean(c));
   const home = editorHomeCountry(chosen.map((s) => s.country), past, pageLocale().cc);
   return (
-    <div id="account-root" className="mx-auto max-w-5xl space-y-4 px-4 pt-8">
+    <div id="account-root" className="mx-auto max-w-3xl space-y-2.5 px-4 pt-6">
       <HydrationProbe />
       <Identify userRef={u.id} email={u.email} />
       <RefreshOnAlertsChange />
       {env.surveyDatabaseUrl() && !u.meta[ASKED_META] && <SourceSurvey s={d.source} lang={lang} />}
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-2">
-        <div>
-          <div className="eyebrow">{d.signedInAs(u.email)}</div>
-          <h1 className="display mt-1 text-3xl sm:text-4xl">{d.title}</h1>
+      {referral && <ReferralChip s={d.referral} lang={lang} view={referral} />}
+      <div className="flex items-center justify-between gap-3 pb-1 pt-1">
+        <div className="min-w-0">
+          <h1 className="display text-3xl sm:text-4xl">{d.title}</h1>
+          <div className="mt-0.5 truncate text-sm text-ink-3" title={d.signedInAs(u.email)}>{u.email}</div>
         </div>
         <SignOutButton />
       </div>
 
-      {/* First thing on the dashboard (owner 2026-11-05): are phone notifications on? If not, the one button that turns them on. */}
-      <div>
-        <PushSetup vapidPublicKey={env.vapidPublicKey()} account={deviceInfo} email={emailMode} />
-        {devices.length > 0 && (
-          <DeviceList devices={devices.map((x) => ({ id: x.id, platform: x.platform, standalone: x.standalone, added: ago(lang, x.createdAt), lastAlert: x.lastSentAt ? ago(lang, x.lastSentAt) : null, disabledAt: x.disabledAt?.toISOString() ?? null, lastError: x.lastError }))} />
-        )}
-      </div>
+      {/* Every module below is a folded row of one accordion (owner 2026-11-21): a title, one line, at most one open.
+          Under the headline (phones × stores) comes first, as since 2026-11-05: are phone notifications on? Its
+          pill says so without opening anything. */}
+      <AlertEditor variant="page" catalog={buildPhoneCatalog(home, lang)} known={chosen} account={{ set, plan: { key: plan.key, limit: plan.limit, used: active } }}
+        lead={(
+          <PushSetup row vapidPublicKey={env.vapidPublicKey()} account={deviceInfo} email={emailMode}
+            renewing={plan.key !== "free" && sub?.currentPeriodEnd && !sub.cancelAtPeriodEnd ? { plan: PLANS[plan.key].name, renewsAt: sub.currentPeriodEnd.toISOString() } : null}>
+            {devices.length > 0 && (
+              <DeviceList devices={devices.map((x) => ({ id: x.id, hash: endpointHash(x.endpoint), platform: x.platform, standalone: x.standalone, added: ago(lang, x.createdAt), lastAlert: x.lastSentAt ? ago(lang, x.lastSentAt) : null, disabledAt: x.disabledAt?.toISOString() ?? null, lastError: x.lastError }))} />
+            )}
+          </PushSetup>
+        )} />
 
-      <AlertEditor variant="page" catalog={buildPhoneCatalog(home, lang)} known={chosen} account={{ set, plan: { key: plan.key, limit: plan.limit, used: active } }} />
-
-      <Section id="plan" title={d.plan.title} defaultOpen={plan.key === "free"}
-        foot={plan.key !== "free" && !sub?.cancelAtPeriodEnd ? <CancelPlanLink /> : undefined}
-        summary={plan.key === "free" ? d.plan.none : `${d.plan.summary(PLANS[plan.key].name, Math.min(active, plan.limit), plan.limit)}${renews ? (sub?.cancelAtPeriodEnd ? d.plan.ends(renews) : d.plan.renews(renews)) : ""}`}>
+      <Section id="plan" group={DASHBOARD_GROUP} icon={<CardIcon />} title={d.plan.title} defaultOpen={false}
+        foot={plan.key !== "free" ? (!sub?.cancelAtPeriodEnd ? <CancelPlanLink /> : undefined) : (ever?.n ?? 0) === 0 ? <OtherEmailHint email={u.email} /> : undefined}
+        summary={plan.key === "free" ? d.plan.none : `${PLANS[plan.key].name}${renews ? (sub?.cancelAtPeriodEnd ? d.plan.ends(renews) : d.plan.renews(renews)) : ""}`}>
         <PlanPanel recommend={plan.key === "free" ? fit : active > plan.limit ? PAID_PLANS.find((k) => PLANS[k].limit >= active) ?? "max" : null}
           plan={{ key: plan.key, limit: plan.limit, used: active, renewsAt: sub?.currentPeriodEnd?.toISOString() ?? null, cancelAtPeriodEnd: Boolean(sub?.cancelAtPeriodEnd), status: sub?.status ?? null, hasCustomer: Boolean(row[0]?.stripeCustomerId), nextPlan: isPaidPlan(sub?.nextPlan) && sub?.nextPlan !== plan.key ? sub.nextPlan : null }} />
       </Section>
@@ -108,9 +138,7 @@ export default async function Account() {
         <RestockTimes watches={watches} />
       </Suspense>
 
-      <LanguageSection saved={row[0]?.locale ?? null} />
-
-      <Section id="sent" title={d.sent.title} defaultOpen={false} summary={sent.length ? d.sent.last(ago(lang, sent[0].createdAt)) : d.sent.none}>
+      <Section id="sent" group={DASHBOARD_GROUP} icon={<InboxIcon />} title={d.sent.title} defaultOpen={false} summary={sent.length ? d.sent.last(ago(lang, sent[0].createdAt)) : d.sent.none}>
         {sent.length === 0 ? <p className="text-sm text-ink-3">{d.sent.empty}</p> : (
           <ul className="divide-y divide-line text-sm">
             {sent.map((n) => {
@@ -123,6 +151,14 @@ export default async function Account() {
           </ul>
         )}
       </Section>
+
+      <LanguageSection saved={row[0]?.locale ?? null} />
+
+      {/* The last row: the member deletes the account themselves (owner 2026-12-01). A running plan ends with it;
+          referral money not paid out yet is given up, and the row says so before the button. */}
+      <DeleteAccountSection email={u.email}
+        plan={plan.key !== "free" && sub ? { name: PLANS[plan.key].name, endsAt: sub.currentPeriodEnd?.toISOString() ?? null, ending: Boolean(sub.cancelAtPeriodEnd) } : null}
+        rewardsCents={referral ? referral.pendingCents + referral.availableCents + (referral.request?.amountCents ?? 0) : 0} />
     </div>
   );
 }

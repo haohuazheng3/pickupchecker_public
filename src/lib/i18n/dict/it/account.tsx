@@ -4,6 +4,7 @@
  */
 import type { Dict } from "../en";
 import { ilData, n as N, pl } from "./util";
+import type { ReferralStrings } from "@/lib/referralLink";
 
 export const account: Dict["account"] = {
   loading: "Caricamento",
@@ -21,6 +22,47 @@ export const account: Dict["account"] = {
     send: "Invia",
     close: "Chiudi",
   },
+
+  referral: {
+    chip: "Invita un amico · 50% di cashback",
+    chipReady: "{amount} da incassare",
+    title: "Invita un amico, guadagna il 50% di cashback",
+    lead: "La metà di ciò che un amico paga nei suoi primi 30 giorni è tua, in denaro: {plus} per Plus, {pro} per Pro, {max} per Max.",
+    linkLabel: "Il tuo link",
+    copy: "Copia link",
+    copied: "Copiato",
+    share: "Condividi",
+    shareText: "Uso PickupChecker per gli avvisi di rifornimento iPhone negli Apple Store. Ecco il mio link:",
+    stats: { signups: "Iscritti", paying: "Paganti", pending: "In attesa", available: "Da incassare", paidOut: "Già pagato" },
+    pendingNote: "Una ricompensa si sblocca {days} giorni dopo il pagamento da cui deriva.",
+    payout: {
+      title: "Fatti pagare",
+      below: "I pagamenti partono da {min}.",
+      method: "Dove te lo inviamo?",
+      paypalHint: "Email PayPal",
+      venmoHint: "@username",
+      cashappHint: "$cashtag",
+      usOnly: "Venmo e Cash App: solo account USA.",
+      request: "Richiedi {amount}",
+      sending: "Invio…",
+      requested: "Hai richiesto {amount} il giorno {date}, su {method} {handle}. I pagamenti vengono inviati a mano e richiedono da 3 a 5 giorni lavorativi.",
+      errHandle: "Non sembra un account {method}. Controlla e riprova.",
+      errMinimum: "I pagamenti partono da {min}.",
+      errOpen: "Hai già un pagamento in arrivo.",
+      errGeneric: "Non è andata a buon fine. Riprova tra un momento.",
+    },
+    rulesTitle: "Regole",
+    rules: [
+      "Solo nuovi clienti: l'account deve essere creato tramite il tuo link.",
+      "I tuoi account non rendono nulla.",
+      "Un pagamento rimborsato o contestato non rende nulla.",
+      "Contano solo i primi 30 giorni: il primo mese e un passaggio a un piano superiore fatto in quel mese.",
+    ],
+    terms: "Termini completi",
+    history: "Le tue ricompense",
+    state: { pending: "in attesa fino al giorno {date}", available: "pronta", requested: "pagamento richiesto", paid: "pagata", void: "annullata" },
+    close: "Chiudi",
+  } as ReferralStrings,
 
   plan: {
     title: "Piano",
@@ -82,7 +124,7 @@ export const account: Dict["account"] = {
     allZone: (stores: number, zone: string) => `Tutti i ${N(stores)} negozi (${zone})`,
     reportMarkBars: "Tratteggiate",
     reportMarkDots: "Punti vuoti",
-    sellTitle: "In quanto tempo si esauriscono i tuoi rifornimenti",
+    sellTitle: "In quanto tempo si esaurisce",
     sellMeta: (what: string, stores: number, days: number) => `${what} · ${pl(stores, "negozio", "negozi")} · ultimi ${N(days)} giorni`,
     sellLabel: (yours: string) => `per ${yours}`,
   },

@@ -44,6 +44,8 @@ const LAND: Record<CountryCode, { name: string; in: string }> = {
   be: { name: "Belgien", in: "in Belgien" },
   kr: { name: "Südkorea", in: "in Südkorea" },
   tw: { name: "Taiwan", in: "in Taiwan" },
+  mx: { name: "Mexiko", in: "in Mexiko" },
+  tr: { name: "Türkei", in: "in der Türkei" },
 };
 export const land = (cc: CountryCode): string => LAND[cc].name;
 export const inLand = (cc: CountryCode): string => LAND[cc].in;

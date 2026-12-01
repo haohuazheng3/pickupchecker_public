@@ -48,6 +48,10 @@ export const TAX_SOURCES: Record<Exclude<CountryCode, "us">, Source> = {
   ae: { label: "UAE Federal Tax Authority: Value Added Tax", url: "https://tax.gov.ae/en/taxes/vat.aspx" },
   ch: { label: "Swiss Federal Tax Administration: Swiss VAT rates", url: "https://www.estv.admin.ch/estv/en/home/value-added-tax/vat-rates-switzerland.html" },
   tw: { label: "Taxation Administration, Ministry of Finance (Taiwan)", url: "https://www.dot.gov.tw/en/" },
+  // Checked 2026-11-21: SAT, Ley del IVA art. 1 ("la tasa del 16%"); GİB "Güncel KDV Oranları" (20% since 2023-07-10). Apple's own pages say
+  // "Precios incluyen IVA (16%)" and "Fiyatlara KDV (%20) dahildir".
+  mx: { label: "Servicio de Administración Tributaria (Mexico): Ley del IVA, artículo 1 (16%)", url: "https://wwwmat.sat.gob.mx/articulo/19848/articulo-1" },
+  tr: { label: "Gelir İdaresi Başkanlığı (Turkish Revenue Administration): current VAT (KDV) rates", url: "https://cdn.gib.gov.tr/api/gibportal-file/file/getFileResources?objectKey=arsiv%2Fyardim-kaynaklar%2Fyararli-bilgiler%2Fkdv-oranlari.pdf" },
 };
 
 /** The VAT/GST/consumption-tax rate inside Apple's price (20 for "VAT (20%) included"); null where none (Hong Kong) or added on top (Canada). */

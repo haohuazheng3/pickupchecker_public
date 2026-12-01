@@ -380,7 +380,12 @@ export interface FastRoundSummary {
   exhausted: boolean;
 }
 
-/** One fast-lane round: every target store once, pending restocks confirmed at once, everything logged. */
+/**
+ * One fast-lane round: every target store once, everything logged. A first "available" starts its confirm at the
+ * sighting, as in the sweep, and the round waits for those confirms before it ends. Until 2026-11-22 they started
+ * after the last store answered, so the confirm's ~1 s was a median 2.7 s and grew with every slow round
+ * (tests/fast-confirm.test.ts).
+ */
 export async function runFastRound(opts: FastRoundOptions): Promise<FastRoundSummary> {
   const id = `fast:${randomUUID()}`;
   const started = Date.now();
@@ -390,8 +395,19 @@ export async function runFastRound(opts: FastRoundOptions): Promise<FastRoundSum
   const notified: NotifyStats = { matched: 0, sent: 0, failed: 0, skipped: 0 };
   const jobs: Promise<unknown>[] = [];
   const rows: LogRow[] = [];
-  const pending: PendingObs[] = [];
+  const concurrency = opts.concurrency ?? 8;
+  // A mass restock must not start one confirm per store at once.
+  const confirmGate = gate(concurrency);
+  const confirms: ReturnType<typeof confirmPendingRestocks>[] = [];
   let cursor = 0, failures = 0, throttled = 0, timeouts = 0, transitions = 0, held = 0, exhausted = false;
+  const confirmNow = (pending: PendingObs[]) => {
+    if (!pending.some((p) => p.status === "available")) return;
+    confirms.push(confirmPendingRestocks(pending, { egress: opts.egress, label: id, known, delayMs: opts.confirmDelayMs, timeoutMs: opts.timeoutMs, notified, gate: confirmGate }).catch(async (e) => {
+      // Caught where it starts: the round only awaits it at the end, and an unhandled rejection would stop the poller.
+      await recordError("poller", `fast lane confirm failed: ${errorMessage(e)}`, {}).catch(() => undefined);
+      return { rows: [], confirmed: 0, refuted: 0, requests: 0 };
+    }));
+  };
   const worker = async () => {
     while (cursor < tasks.length && !exhausted) {
       const task = tasks[cursor++];
@@ -401,12 +417,12 @@ export async function runFastRound(opts: FastRoundOptions): Promise<FastRoundSum
       if (!r.row.ok) failures++;
       if (r.row.httpStatus === 541 || r.row.httpStatus === 429 || r.row.httpStatus === 403) throttled++;
       if (r.err && /timed out/.test(r.err)) timeouts++;
-      if (r.ingested) { transitions += r.ingested.transitions.length; held += r.ingested.held; pending.push(...r.ingested.pending); }
+      if (r.ingested) { transitions += r.ingested.transitions.length; held += r.ingested.held; confirmNow(r.ingested.pending); }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(opts.concurrency ?? 8, Math.max(1, tasks.length)) }, worker));
-  const c = await confirmPendingRestocks(pending, { egress: opts.egress, label: id, known, delayMs: opts.confirmDelayMs, timeoutMs: opts.timeoutMs, notified });
-  rows.push(...c.rows);
+  await Promise.all(Array.from({ length: Math.min(concurrency, Math.max(1, tasks.length)) }, worker));
+  const c = { confirmed: 0, refuted: 0 };
+  for (const done of await Promise.all(confirms)) { rows.push(...done.rows); c.confirmed += done.confirmed; c.refuted += done.refuted; }
   const d = db();
   for (let i = 0; i < rows.length; i += 200) await d.insert(schema.pollLog).values(rows.slice(i, i + 200));
   // Alerts finish in the background; the next round must not wait on a slow push service.

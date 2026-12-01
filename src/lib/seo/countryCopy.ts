@@ -19,8 +19,15 @@ export const INTL_TRACKING_SINCE = "2026-11-02";
 
 /** "since tracking began on November 2" while the 30-day window still reaches back to the start, else "in the last 30 days". */
 export function sinceWhenIntl(now = Date.now()): string {
-  return now - Date.parse(`${INTL_TRACKING_SINCE}T00:00:00Z`) < 30 * 86400_000 ? "since tracking began on November 2" : "in the last 30 days";
+  return sinceWhenIn(undefined, now);
 }
+/** The same phrase for one country: Mexico and Turkey began on November 21, the others on November 2. */
+function sinceWhenIn(cc?: CountryCode, now = Date.now()): string {
+  const since = cc ? COUNTRIES[cc].trackingSince : INTL_TRACKING_SINCE;
+  return now - Date.parse(`${since}T00:00:00Z`) < 30 * 86400_000 ? `since tracking began on ${sinceDay(since)}` : "in the last 30 days";
+}
+/** "November 2" (Mexico and Turkey: "November 21"): the day a country's tracking began, without its year. */
+const sinceDay = (ymd: string): string => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric" }).format(new Date(`${ymd}T12:00:00Z`));
 
 const money = (c: Country, v: number) => formatPrice(c, v);
 
@@ -220,8 +227,8 @@ function duoLead(i: IntlPlaceInput): string {
   const have = duoStoresNow(i);
   const st = i.duo;
   if (have.length > 0) return `**${have.length} of ${n} stores** list an iPhone Duo right now: ${listWords(have.map((s) => appleName(s)), 4)}.`;
-  if (st.month > 0) return `**None of the ${n} stores** lists an iPhone Duo right now, but they have restocked it **${plural(st.month, "time")}** ${sinceWhenIntl()}.`;
-  return `**None of the ${n} stores** lists an iPhone Duo right now, and none has logged a Duo restock ${sinceWhenIntl()}.`;
+  if (st.month > 0) return `**None of the ${n} stores** lists an iPhone Duo right now, but they have restocked it **${plural(st.month, "time")}** ${sinceWhenIn(i.cc)}.`;
+  return `**None of the ${n} stores** lists an iPhone Duo right now, and none has logged a Duo restock ${sinceWhenIn(i.cc)}.`;
 }
 
 /** The Duo section's key points: the restock record, the last one, how long a listing lasted, and the alert. */
@@ -231,7 +238,7 @@ function duoPoints(i: IntlPlaceInput, w: string, alert: string): Block[] {
   const st = i.duo;
   const last = st.lastRestock ? i.stores.find((s) => s.storeNumber === st.lastRestock!.storeNumber) : undefined;
   const items: string[] = [];
-  if (have.length > 0 && st.month > 0) items.push(`**Logged ${sinceWhenIntl()}:** ${plural(st.month, "Duo restock")} at stores here`);
+  if (have.length > 0 && st.month > 0) items.push(`**Logged ${sinceWhenIn(i.cc)}:** ${plural(st.month, "Duo restock")} at stores here`);
   if (st.lastRestock && last) items.push(`**Last restock:** ${whenIn(i.cc, st.lastRestock.at)} at ${appleName(last)}`);
   if (st.medianMs != null) items.push(`**Typical listing:** a restocked Duo stayed listed about ${fmtDuration(st.medianMs)} (median)`);
   items.push(`**Fastest route:** [set an iPhone Duo alert in ${w}](${alert}) at the ${n <= 3 ? (n === 2 ? "two" : "three") : `${Math.min(n, 5)} closest`} stores you can reach`);
@@ -262,7 +269,7 @@ export function intlPlaceSections(i: IntlPlaceInput): KeywordSection[] {
       blocks: [{ t: "ul", items: [
         ...(scarce.length ? [`**Scarcest right now:** ${listWords(scarce.map((x) => `${x.label} (${x.stores} of ${n} stores)`))}`] : []),
         `**iPhone 18 Pro:** at ${i.stockNow["18-pro"]} of ${n} stores, ${pairsPct(i, "18-pro")}% of pairs in stock`,
-        `**Logged ${sinceWhenIntl()}:** ${i.max.month ? plural(i.max.month, "18 Pro Max restock") : "no 18 Pro Max restock yet"}`,
+        `**Logged ${sinceWhenIn(i.cc)}:** ${i.max.month ? plural(i.max.month, "18 Pro Max restock") : "no 18 Pro Max restock yet"}`,
         ...(i.max.medianMs != null ? [`**Typical listing:** a restocked Pro Max stayed listed about ${fmtDuration(i.max.medianMs)} (median)`] : []),
       ] }],
     },
@@ -326,7 +333,11 @@ export function modelIntro(cc: CountryCode, model: ModelKey, inStock: number): s
   const n = storesOf(cc).length;
   const r = priceRange(cc, model);
   const price = cc === "ca" ? `**${money(c, r.low)}** before tax` : `**${money(c, r.low)}**, ${c.taxNote}`;
-  return `${inStock === 0 ? `**None** of the ${n === 1 ? "one Apple Store" : `${n} Apple Stores`} ${c.inName} lists the ${m.name} for pickup now` : `**${inStock} of ${n}** Apple Stores ${c.inName} list the ${m.name} for pickup now`} (checked **every 15 seconds**); prices from ${price}.`;
+  // One store (Austria, Belgium): "None of the one Apple Store … lists" and "1 of 1 Apple Stores … list" are not English.
+  const lead = n === 1
+    ? `The one Apple Store ${c.inName} **${inStock === 0 ? "does not list" : "lists"}** the ${m.name} for pickup now`
+    : inStock === 0 ? `**None** of the ${n} Apple Stores ${c.inName} lists the ${m.name} for pickup now` : `**${inStock} of ${n}** Apple Stores ${c.inName} list the ${m.name} for pickup now`;
+  return `${lead} (checked **every 15 seconds**); prices from ${price}.`;
 }
 
 export function modelDescription(cc: CountryCode, model: ModelKey, inStock: number): string {
@@ -428,10 +439,10 @@ export function homeFaq(cc: CountryCode, rt: RestockTimesBrief): Faq[] {
   const n = storesOf(cc).length;
   const p = cc === "us" ? "" : `/${cc}`;
   const when = rt.n === 0
-    ? `None confirmed yet since tracking began on November 2. [When does Apple restock the iPhone Duo ${c.inName}?](${rt.path}) counts each one by local hour and day as they come.`
+    ? `None confirmed yet since tracking began on ${sinceDay(c.trackingSince)}. [When does Apple restock the iPhone Duo ${c.inName}?](${rt.path}) counts each one by local hour and day as they come.`
     : rt.peakHour != null
-      ? `Most land around **${hourLabel(rt.peakHour)} local time**: ${rt.n.toLocaleString("en-US")} confirmed restocks at ${rt.stores} of ${rt.storesTotal} stores since November 2. [Hour by hour and day by day](${rt.path}).`
-      : `${rt.n.toLocaleString("en-US")} confirmed restocks at ${rt.stores} of ${rt.storesTotal} stores since November 2, on too few days to name a usual hour yet. [Hour by hour and day by day](${rt.path}).`;
+      ? `Most land around **${hourLabel(rt.peakHour)} local time**: ${rt.n.toLocaleString("en-US")} confirmed restocks at ${rt.stores} of ${rt.storesTotal} stores since ${sinceDay(c.trackingSince)}. [Hour by hour and day by day](${rt.path}).`
+      : `${rt.n.toLocaleString("en-US")} confirmed restocks at ${rt.stores} of ${rt.storesTotal} stores since ${sinceDay(c.trackingSince)}, on too few days to name a usual hour yet. [Hour by hour and day by day](${rt.path}).`;
   // English country homes keep the FAQ they had (pages with search and AI traffic stay as they are); the native
   // versions answer the restock-times question too (their own place builders).
   void when;

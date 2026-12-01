@@ -6,6 +6,8 @@
  */
 import { useEffect, useState } from "react";
 import { Section } from "@/components/alerts/Section";
+import { GlobeIcon } from "./icons";
+import { DASHBOARD_GROUP } from "@/lib/dashboard";
 import { useLocale, useT } from "@/components/i18n/LangProvider";
 import { LANG_COOKIE, LANG_NAMES, NATIVE_LOCALES, nativeLocale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/format";
@@ -32,7 +34,7 @@ export function LanguageSection({ saved }: { saved: string | null }) {
   };
   const savedLang = nativeLocale(saved)?.lang ?? "en";
   return (
-    <Section id="language" title={d.title} summary={LANG_NAMES[loc.native ? loc.lang : "en"]} defaultOpen={false}>
+    <Section id="language" group={DASHBOARD_GROUP} icon={<GlobeIcon />} title={d.title} summary={LANG_NAMES[loc.native ? loc.lang : "en"]} defaultOpen={false}>
       <label className="block text-sm font-medium text-ink" htmlFor="pc-language">{d.label}</label>
       <select id="pc-language" className="mt-2 w-full max-w-sm rounded-xl border border-line-2 bg-[var(--pane-solid)] px-3 py-2 text-sm text-ink" value={current} disabled={busy} onChange={(e) => void pick(e.target.value)}>
         {OPTIONS.map((o) => <option key={o.id} value={o.id}>{LANG_NAMES[o.lang]}</option>)}

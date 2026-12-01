@@ -7,6 +7,8 @@ export const notifyEn = {
   pushTitle: (cfg: string) => cfg,
   /** Push body: `where` = "Apple SoHo · New York, NY"; `quote` = Apple's own pickup wording, when it is in the reader's language. */
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. Tap to reserve on apple.com.`,
+  /** Opens the body of a reminder, when an alerted configuration has not sold out (lib/stock/reminders.ts). */
+  stillInStock: "Still in stock",
   testTitle: "PickupChecker notifications are on",
   testBody: (time: string, device: string) => `Test sent ${time} to your ${device}. Restock alerts arrive the same way, within seconds.`,
   device: {
@@ -60,6 +62,16 @@ export const notifyEn = {
     reopenIos: 'Open PickupChecker from your Home Screen (not Safari) and tap "Turn on notifications" on the Account page.',
     reopenOther: 'Open PickupChecker, go to Account and tap "Turn on notifications".',
     causes: "Common causes: the app was removed from the Home Screen, notifications were switched off in Settings, or the phone was restored.",
+  },
+  /** After a member cancels on the dashboard: the written confirmation members kept asking for by email (2026-11-22). */
+  cancelled: {
+    subject: (plan: string) => `Your PickupChecker ${plan} plan is cancelled`,
+    intro: (plan: string) => `Your PickupChecker ${plan} subscription is cancelled: it won't renew, and you won't be charged again.`,
+    /** `date` = the end of the paid period, written out in the reader's language. */
+    until: (date: string) => `Your alerts keep working until ${date}, the end of the period you've already paid for. After that they stop on their own; there's nothing else to do.`,
+    /** `url` = the account page; the button is the plan's "Resume subscription". */
+    resume: (url: string) => `Changed your mind? Before then, open your account and tap "Resume subscription": ${url}`,
+    confirm: "Keep this email as your confirmation of the cancellation.",
   },
 };
 export type NotifyText = typeof notifyEn;

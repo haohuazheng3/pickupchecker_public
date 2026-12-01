@@ -68,8 +68,8 @@ export interface SendOptions {
 
 /**
  * Sends one payload to every row. Stock moves fast, so the TTL is short: a phone that was offline
- * for ten minutes should not buzz about stock that is long gone. The Topic header collapses queued
- * pushes for the same alert, so that phone sees one banner, not five.
+ * for ten minutes should not buzz about stock that is long gone. The Topic header comes from the tag (one per
+ * batch), so a retried send of the same alert collapses but two restocks never do (see PushPayload.tag).
  */
 export async function sendPushToRows(rows: PushRow[], payload: PushPayload, opts: SendOptions = {}): Promise<DeliveryResult> {
   const result: DeliveryResult = { sent: 0, failed: 0, disabled: 0, firstId: null, errors: [], disabledRows: [] };
@@ -85,7 +85,7 @@ export async function sendPushToRows(rows: PushRow[], payload: PushPayload, opts
   const sentAt = Date.now();
   const bodyFor = (row: PushRow) => JSON.stringify({ ...payload, r: receiptToken(row.id, opts.events ?? [], sentAt, env.vapidPrivateKey()) });
   const vapidDetails = { subject: env.vapidSubject(), publicKey: env.vapidPublicKey(), privateKey: env.vapidPrivateKey() };
-  const topic = pushTopic(payload.collapse ?? payload.tag);
+  const topic = pushTopic(payload.tag);
   const ttl = opts.ttlSec ?? 600;
   const started = Date.now();
   const now = new Date();

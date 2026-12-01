@@ -25,7 +25,9 @@ export const ATTRIBUTION = {
 
 export const HEADERS: Record<string, string> = {
   "content-type": "application/json; charset=utf-8",
-  "cache-control": `public, s-maxage=${CACHE_SEC}, stale-while-revalidate=${CACHE_SEC * 2}`,
+  // No stale-while-revalidate: it let the CDN keep serving an expired answer, so a reply could be up to 90 s old
+  // while the docs promise 30 s (an API user measured Age 51–59, 2026-11-14). Without it an expired entry is refetched.
+  "cache-control": `public, max-age=0, s-maxage=${CACHE_SEC}`,
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, OPTIONS",
   "access-control-allow-headers": "content-type",

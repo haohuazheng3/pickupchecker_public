@@ -7,6 +7,7 @@ import { db, schema } from "@/lib/db";
 import { syncSubscription } from "@/lib/billing";
 import { recordError, errorMessage } from "@/lib/errors";
 import { logOps } from "@/lib/ops";
+import { accrueFromInvoice, applyRefund, flagPlanEnded } from "@/lib/referral";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +41,17 @@ export async function POST(req: Request) {
   } catch (e) {
     return NextResponse.json({ error: `invalid signature: ${errorMessage(e)}` }, { status: 400 });
   }
+  // A refund voids the referral reward of that payment (lib/referral.ts). A charge carries no app tag: it is ours
+  // when its customer is one of this site's (applyRefund says). Idempotent: it works from the charge's totals.
+  if (event.type === "charge.refunded") {
+    try {
+      const ours = await applyRefund(event.data.object as Stripe.Charge);
+      return NextResponse.json(ours ? { received: true } : { ignored: "other app" });
+    } catch (e) {
+      await recordError("web", `stripe webhook ${event.type}: ${errorMessage(e)}`, { eventId: event.id });
+      return NextResponse.json({ error: "handler failed" }, { status: 500 });
+    }
+  }
   // The Stripe account is shared with sibling products: only objects tagged app=pickupchecker are
   // ours. Our sessions and subscriptions always carry that tag; invoices carry it on the subscription.
   const obj = event.data.object as { metadata?: Record<string, string>; parent?: { subscription_details?: { metadata?: Record<string, string> } } };
@@ -70,13 +82,21 @@ export async function POST(req: Request) {
       case "customer.subscription.created":
       case "customer.subscription.updated":
       case "customer.subscription.deleted": {
-        await syncSubscription(event.data.object as Stripe.Subscription);
+        const sub = event.data.object as Stripe.Subscription;
+        await syncSubscription(sub);
+        // A plan that ended: unpaid referral rewards from this account get a note for the owner (never a failure here).
+        if (event.type === "customer.subscription.deleted" && sub.metadata?.userId) await flagPlanEnded(sub.metadata.userId, new Date(event.created * 1000)).catch(() => undefined);
         break;
       }
       case "invoice.paid":
       case "invoice.payment_failed": {
         // Renewals: the invoice carries the new period; a retrieve is only a bonus (see above).
         const inv = event.data.object as Stripe.Invoice;
+        // Referral reward: half of a referred account's payment in its first 30 days (lib/referral.ts). Its own
+        // try: a fault there is recorded for the owner and never keeps the plan from being synced below.
+        if (event.type === "invoice.paid") {
+          try { await accrueFromInvoice(inv, event.created); } catch (e) { await recordError("web", `referral reward for invoice ${inv.id}: ${errorMessage(e)}`, { eventId: event.id }); }
+        }
         const subRef = inv.parent?.subscription_details?.subscription;
         const subId = typeof subRef === "string" ? subRef : subRef?.id;
         if (!subId) break;

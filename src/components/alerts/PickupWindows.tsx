@@ -32,13 +32,15 @@ const listedTime = (lang: Lang, min: number) => (min < 120 ? unit(lang, Math.max
 
 type Gain = WindowsResponse["gains"][number];
 
-export function PickupWindows({ set, catalog, names, onAddPhone, onAddStore }: {
+export function PickupWindows({ set, catalog, names, onAddPhone, onAddStore, quiet = false }: {
   set: AlertSet;
   catalog: PhoneCatalog;
   /** Store number → its name as the editor shows it. */
   names: Map<string, string>;
   onAddPhone: (p: Phone) => void;
   onAddStore: (storeNumber: string) => void;
+  /** The dashboard: say nothing while counting or when there are too few past windows to compare. */
+  quiet?: boolean;
 }) {
   const d = useT().alerts.windows;
   const lang = useLang();
@@ -85,7 +87,8 @@ export function PickupWindows({ set, catalog, names, onAddPhone, onAddStore }: {
   }, [selKey]);
 
   if (!usable) return null;
-  if (!data) return busy ? <p className="px-1 text-xs text-ink-3" aria-live="polite"><span className="spinner" /> {d.counting}</p> : null;
+  if (!data) return busy && !quiet ? <p className="px-1 text-xs text-ink-3" aria-live="polite"><span className="spinner" /> {d.counting}</p> : null;
+  if (quiet && data.tooFew) return null;
 
   const days = plural(lang, Math.max(1, Math.round(data.window.days)), d.daysN);
   const picked = new Set(set.phones.map(phoneKey));

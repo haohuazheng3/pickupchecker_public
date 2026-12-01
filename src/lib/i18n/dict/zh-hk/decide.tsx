@@ -5,6 +5,7 @@
  * 補貨, 售罄, 上架, 取貨, 款／配置, 電訊商, 零售商, 轉售, 保養, 退貨／換貨 (Apple Hong Kong takes no change-of-mind
  * returns: returnDays 0). Only 15 s and 5 s check intervals; the API cache is "快取 30 秒", never phrased as a 30-second check interval.
  */
+import { OTHER_COUNTRIES as OC, OTHER_COUNTRIES_BESIDES_US as OC1 } from "@/lib/i18n/counts";
 import type { Faq } from "@/lib/content/types";
 import type { Country } from "@/lib/apple/countries";
 import type { DuoSupply } from "@/lib/content/duoDecide";
@@ -177,7 +178,7 @@ const configs: DecideDict["configs"] = {
       { q: `${co.length > 1 ? x.colour(co[1].key) : "其中一種顏色"}是否比${co.length > 1 ? x.colour(co[0].key) : "另一種"}難找？`, a: co.length > 1 && d.n ? `略難：${x.colour(co[0].key)}佔 ${pct(co[0].share)} 的補貨，${x.colour(co[1].key)}佔 ${pct(co[1].share)}。容量之間的差距大得多，所以先揀容量，再為該容量的兩種顏色都設提醒。` : "有補貨後才會比較顏色。" },
       { q: `${inAt(x.c)}1TB 或 2TB 的 iPhone Duo 有過現貨嗎？`, a: (() => { const big = d.byPart.filter((r) => /^(1|2)TB$/.test(r.storage)); const bn = big.reduce((a, r) => a + r.restocks, 0); const most = big.some((r) => r.stores) ? Math.max(...big.map((r) => r.stores)) : 0; return bn ? `有，但很少：${n(d.n)} 次補貨中，1TB 及 2TB 只佔 ${n(bn)} 次（${pct(bn / d.n)}），${most ? `最多出現在 ${n(most)} 間分店` : "沒有分店"}。它們一出現會上架較久（想要的人少），所以即使很少觸發，為它設一個提醒也值得。` : `我們的數據暫未見：自${longYmd(d.since)}起${inAt(x.c)}未確認過任何 1TB 或 2TB 的補貨。`; })() },
       { q: "提醒應該設一款還是幾款？", a: `幾款，但分店要少：補貨最多的三款合計佔了${inAt(x.c)}${d.n ? ` ${pct(d.byPart.slice(0, 3).reduce((a, r) => a + r.restocks, 0) / d.n)} ` : "大部分"}的補貨。三款配置 × 三間附近分店 = 9 個提醒，Plus 方案剛好夠用；再把你真正想要的那一款加作第四個。` },
-      { q: "其他國家／地區的組合一樣嗎？", a: `不一定：每個國家／地區有自己的配貨，排名可以不同。「其他國家／地區」下的連結會打開 PickupChecker 追蹤的其餘 18 個國家／地區的同一頁；美國版的記錄最長（自${longYmd("2026-10-29")}起）。` },
+      { q: "其他國家／地區的組合一樣嗎？", a: `不一定：每個國家／地區有自己的配貨，排名可以不同。「其他國家／地區」下的連結會打開 PickupChecker 追蹤的其餘 ${OC} 個國家／地區的同一頁；美國版的記錄最長（自${longYmd("2026-10-29")}起）。` },
     ];
   },
   sources: { apple: "Apple – iPhone Duo 配置及價錢", pickup: "Apple – 店舖取貨", log: "PickupChecker – 本頁數據所依據的補貨記錄" },
@@ -415,7 +416,7 @@ const channels: DecideDict["channels"] = {
     "Apple 的保養跟機不跟單——但可能會被要求出示購買證明；私人買賣給不了 Apple 的那一張。",
     "超過一星期等候代價的溢價，是為不耐煩付的錢；想清楚再決定。",
   ],
-  abroadLead: (x: ChannelsView) => `多數可以，但要核對：在 Apple 買的 iPhone 在大部分國家／地區都不鎖台，Apple 的保養服務在國際間通用（有例外），機型要支援你本地電訊商的頻段——還有 eSIM，因為 Apple 每個國家／地區的購買頁都把 iPhone Duo 列為只支援 eSIM。真正的成本是稅：${x.c.pricesIncludeTax ? "你在外地付的價錢已包含當地稅項，未必能夠免除" : "銷售稅在付款時另加"}，回程時本地海關也可能徵收關稅。PickupChecker 追蹤${x.us ? "另外 18 個國家／地區" : "美國及另外 17 個國家／地區"}，所以「有沒有貨」這個問題本身，在各地頁面都找得到答案。`,
+  abroadLead: (x: ChannelsView) => `多數可以，但要核對：在 Apple 買的 iPhone 在大部分國家／地區都不鎖台，Apple 的保養服務在國際間通用（有例外），機型要支援你本地電訊商的頻段——還有 eSIM，因為 Apple 每個國家／地區的購買頁都把 iPhone Duo 列為只支援 eSIM。真正的成本是稅：${x.c.pricesIncludeTax ? "你在外地付的價錢已包含當地稅項，未必能夠免除" : "銷售稅在付款時另加"}，回程時本地海關也可能徵收關稅。PickupChecker 追蹤${x.us ? `另外 ${OC} 個國家／地區` : `美國及另外 ${OC1} 個國家／地區`}，所以「有沒有貨」這個問題本身，在各地頁面都找得到答案。`,
   abroadKeys: () => [
     "購買前：看 Apple 的保養頁有哪些地方提供服務、機型的頻段及 SIM 列表、你本地電訊商的 eSIM 支援。",
     "保留收據：維修及任何退貨都按購買地的規則處理。",
@@ -470,7 +471,7 @@ const api: DecideDict["api"] = {
   perMinute: "每個 IP 每分鐘的請求上限",
   keysNeeded: "需要的 API 金鑰",
   endpointsLead: (x: ApiView) => `三個 GET 端點，全部回傳 JSON，全部在 https://pickupchecker.com/api/v1 之下：\`stock\` 回傳${ofAt(x.c)}每間 Apple Store 現時可供取貨的配置及最後檢查時間；\`restocks\` 回傳過去 1–168 小時已確認的補貨，最新的排最前，並註明是否仍在上架；\`iphone-duo\` 是 \`stock?model=duo\` 的捷徑。國家／地區代碼放在路徑中（${x.c.cc}${x.c.cc === "uk" ? "，亦接受 gb" : ""}）；型號為 duo、18-pro 及 18-pro-max。`,
-  endpointsCaption: "端點（把 {country} 換成 us、ca、uk、au、de、fr、it、es、jp、kr、hk、sg、ae、ch、nl、se、tw、at 或 be）",
+  endpointsCaption: "端點（把 {country} 換成 us、ca、uk、au、de、fr、it、es、jp、kr、hk、sg、ae、ch、nl、se、tw、at、be、mx 或 tr）",
   endpointsHead: ["端點", "回傳", "參數"],
   endpointsRows: (x: ApiView) => [
     { path: `/api/v1/${x.c.cc}/stock`, returns: "每間分店：in_stock、現有配置、last_checked_at、last_in_stock_at；另有含 stores_in_stock 的摘要。", params: "model（duo | 18-pro | 18-pro-max）、storage（例如 512GB）、color（例如 night-sky）" },

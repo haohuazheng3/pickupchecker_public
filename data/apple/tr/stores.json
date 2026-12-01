@@ -1,0 +1,107 @@
+[
+ {
+  "storeNumber": "R588",
+  "slug": "akasya",
+  "name": "Akasya",
+  "city": "Istanbul",
+  "region": "Istanbul",
+  "regionCode": null,
+  "country": "TR",
+  "lat": 41.001,
+  "lng": 29.05479,
+  "street": "Akasya AVM Acıbadem Mahallesi, Derin Sok. No:8",
+  "postalCode": "34660",
+  "phone": "(0216) 250 71 00",
+  "image": "https://rtlimages.apple.com/cmc/dieter/store/16_9/R588.png?resize=2880:1612&output-format=jpg&output-quality=85&interpolation=progressive-bicubic",
+  "hours": [
+   {
+    "days": [
+     "Saturday",
+     "Sunday",
+     "Wednesday",
+     "Thursday",
+     "Friday",
+     "Monday",
+     "Tuesday"
+    ],
+    "opens": "10:00:00",
+    "closes": "22:00:00"
+   }
+  ],
+  "timezone": "Europe/Istanbul",
+  "url": "https://www.apple.com/tr/retail/akasya/",
+  "nativeName": "Apple Akasya"
+ },
+ {
+  "storeNumber": "R724",
+  "slug": "bagdatcaddesi",
+  "name": "Bağdat Caddesi",
+  "city": "Istanbul",
+  "region": "Istanbul",
+  "regionCode": null,
+  "country": "TR",
+  "lat": 40.9647222,
+  "lng": 29.071944,
+  "street": "Bağdat Caddesi, No: 342 Caddebostan",
+  "postalCode": "34728",
+  "phone": "(0216) 468 01 00",
+  "image": "https://rtlimages.apple.com/cmc/dieter/store/16_9/R724.png?resize=2880:1612&output-format=jpg&output-quality=85&interpolation=progressive-bicubic",
+  "hours": [
+   {
+    "days": [
+     "Tuesday",
+     "Thursday",
+     "Friday",
+     "Saturday",
+     "Monday",
+     "Wednesday"
+    ],
+    "opens": "10:00:00",
+    "closes": "21:00:00"
+   },
+   {
+    "days": [
+     "Sunday"
+    ],
+    "opens": "12:00:00",
+    "closes": "21:00:00"
+   }
+  ],
+  "timezone": "Europe/Istanbul",
+  "url": "https://www.apple.com/tr/retail/bagdatcaddesi/",
+  "nativeName": "Apple Bağdat Caddesi"
+ },
+ {
+  "storeNumber": "R583",
+  "slug": "zorlucenter",
+  "name": "Zorlu Center",
+  "city": "Istanbul",
+  "region": "Istanbul",
+  "regionCode": null,
+  "country": "TR",
+  "lat": 41.066336,
+  "lng": 29.017109,
+  "street": "Zorlu Center Koru Sok. No: 2",
+  "postalCode": "34340",
+  "phone": "(0212) 708 37 00",
+  "image": "https://rtlimages.apple.com/cmc/dieter/store/16_9/R583.png?resize=2880:1612&output-format=jpg&output-quality=85&interpolation=progressive-bicubic",
+  "hours": [
+   {
+    "days": [
+     "Monday",
+     "Wednesday",
+     "Friday",
+     "Saturday",
+     "Sunday",
+     "Tuesday",
+     "Thursday"
+    ],
+    "opens": "10:00:00",
+    "closes": "22:00:00"
+   }
+  ],
+  "timezone": "Europe/Istanbul",
+  "url": "https://www.apple.com/tr/retail/zorlucenter/",
+  "nativeName": "Apple Zorlu Center"
+ }
+]

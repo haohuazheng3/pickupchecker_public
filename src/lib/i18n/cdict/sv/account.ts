@@ -23,6 +23,7 @@ export const account: CDict["account"] = {
     lastAlert: " · senaste notis {when}",
     stopped: "stoppad – slå på igen på den enheten",
     remove: "Ta bort",
+    thisDevice: "Den här enheten",
   },
 
   push: {
@@ -118,5 +119,19 @@ export const account: CDict["account"] = {
     help: "Notiser, mejl om påfyllningar och Stripes kassa följer det här valet; priser visas i varje butiks valuta och tider i varje butiks egen tidszon.",
     alertsIn: "Språk för dina notiser just nu: {lang}.",
     saving: "Sparar…",
+  },
+  del: {
+    title: "Radera konto",
+    summary: "Ta bort ditt konto och dess data för gott",
+    lead: "Detta raderar ditt konto, dina notiser, enheterna som tar emot dem och din notishistorik. Det går inte att ångra.",
+    plan: "Din plan {plan} avslutas direkt och du debiteras inte igen. Återstående dagar återbetalas inte.",
+    planEnding: "Din plan {plan}, betald till och med {date}, avslutas direkt. Återstående dagar återbetalas inte.",
+    rewards: "Värvningsbelöningar som ännu inte har betalats ut ({amount}) går förlorade.",
+    kept: "Uppgifter om tidigare betalningar finns kvar hos Stripe, som skattelagstiftningen kräver.",
+    start: "Radera mitt konto",
+    confirmQ: "Radera {email} för gott?",
+    confirm: "Ja, radera",
+    keep: "Behåll mitt konto",
+    failed: "Ditt konto raderades inte. Försök igen om en minut eller skriv till hello@pickupchecker.com.",
   },
 };

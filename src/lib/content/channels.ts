@@ -267,6 +267,36 @@ export const CHANNELS: Record<CountryCode, CountryChannels> = {
       { label: "Coolblue België – iPhone Duo prijs", url: "https://www.coolblue.be/en/advice/what-is-the-iphone-duo-price.html" },
     ],
   },
+  // Mexico and Turkey: read 2026-11-21 (carriers: Apple's carrier-support pages; retailers: their own iPhone Duo pages;
+  // return window: Apple's returns page, "dentro de los 14 días" / "14 gün içinde"; unlocked: Apple's buy pages).
+  mx: {
+    carriers: ["Telcel", "AT&T", "Movistar"],
+    retailers: ["MacStore", "iShop Mixup"],
+    resale: ["Mercado Libre", "Facebook Marketplace"],
+    returnDays: 14,
+    carrierLock: "Apple sells the iPhone unlocked in Mexico; lock status of carrier-sold units not verified.",
+    sources: [
+      { label: "Apple – Comprar iPhone Duo (MX)", url: "https://www.apple.com/mx/shop/buy-iphone/iphone-duo" },
+      { label: "Apple – Devoluciones y reembolsos (MX)", url: "https://www.apple.com/mx/shop/help/returns_refund" },
+      { label: "Apple – Wireless carrier support (Latin America and the Caribbean)", url: "https://support.apple.com/en-us/109520" },
+      { label: "MacStore – iPhone Duo", url: "https://www.macstoreonline.com.mx/colecciones/iphone-duo" },
+      { label: "iShop Mixup – iPhone Duo", url: "https://www.ishopmixup.com/iphone-duo/p" },
+    ],
+  },
+  tr: {
+    carriers: ["Turkcell", "Vodafone", "Türk Telekom"],
+    retailers: ["Troy", "Teknosa"],
+    resale: ["sahibinden.com", "Letgo"],
+    returnDays: 14,
+    carrierLock: "Apple sells the iPhone unlocked in Turkey; lock status of carrier-sold units not verified.",
+    sources: [
+      { label: "Apple – iPhone Duo satın alın (TR)", url: "https://www.apple.com/tr/shop/buy-iphone/iphone-duo" },
+      { label: "Apple – İadeler ve Geri Ödemeler (TR)", url: "https://www.apple.com/tr/shop/help/returns_refund" },
+      { label: "Apple – Wireless carrier support (Europe)", url: "https://support.apple.com/en-us/108048" },
+      { label: "Troy – iPhone Duo", url: "https://www.troyestore.com/apple-iphone-duo" },
+      { label: "Teknosa – iPhone Duo", url: "https://www.teknosa.com/iphone-duo-lansman-c-6288" },
+    ],
+  },
 };
 
 export const channelsOf = (cc: CountryCode): CountryChannels => CHANNELS[cc];

@@ -129,6 +129,8 @@ export const alerts = {
     nearestYou: "Nearest to you",
     locatedNow: "Location updated: nearest stores first",
     locBlocked: "Location is blocked for this site. Allow it in your browser or phone settings, or type a place instead.",
+    /** The visitor is in another country this site covers. {country}: its name; {inCountry}: "in Canada", "in the UK" (English). */
+    elsewhere: "Are you {inCountry}? Show the stores there",
     zipNotFound: "ZIP not found — nearest to that area",
     /** {place}: a ZIP, a store ("Apple Fifth Avenue"), a city or a region. */
     nearestTo: "Nearest to {place}",
@@ -154,7 +156,7 @@ export const alerts = {
     /** What a country's regions are called (the store list's level between country and city). */
     regionNoun: {
       us: "state", ca: "province", au: "state", uk: "area", de: "state", fr: "department", it: "province", es: "province", jp: "prefecture",
-      sg: "area", hk: "area", ae: "emirate", ch: "canton", nl: "province", se: "county", at: "state", be: "region", kr: "province", tw: "city",
+      sg: "area", hk: "area", ae: "emirate", ch: "canton", nl: "province", se: "county", at: "state", be: "region", kr: "province", tw: "city", mx: "state", tr: "province",
     } satisfies Record<CountryCode, string>,
     storesLabel: "Stores",
     on: "on",
@@ -189,6 +191,8 @@ export const alerts = {
     codeSent: "Code sent to {email}",
     resend: "resend",
     changeEmail: "change email",
+    /** Under the code field once a second code was asked for: the first no longer works. */
+    newestCode: "Only the newest code works. The email can take a minute to arrive.",
     /** {terms}, {privacy}: termsLink and privacyLink as links. */
     terms: "Your email is the account: a 6-digit code, no password. By continuing you agree to the {terms} and {privacy}.",
     termsLink: "Terms",
@@ -270,6 +274,12 @@ export const alerts = {
     /** {date}: the end date, in bold. */
     cancelled: "Cancelled: {plan} ends on {date}. Alerts stop then, and you won't be charged again.",
     resume: "Resume subscription",
+    /** Under "Turn off" (a paying member, plan not cancelled): turning notifications off is not cancelling (2026-11-22). */
+    turnOffNote: "Notifications are off on this device. {plan} still renews on {date}: turning notifications off doesn't cancel it.",
+    /** Contact page, a paying member: the way out without writing in. */
+    contactCancel: "Want to cancel {plan}? You can do it yourself right now: renewal stops at once, and your alerts keep working until {date}.",
+    /** An account that never paid (dashboard Plan row, contact page): members signed in with another address wrote in. */
+    otherEmail: "Signed in as {email}, which has no plan. Paid with a different email? Sign out and sign in with that one to manage or cancel it.",
     savedOff: { one: "Your # alert is saved but off until a plan is active.", other: "Your # alerts are saved but off until a plan is active." } as Forms,
     startNow: "Alerts start the moment a plan is active.",
     /** After savedOff / startNow. */

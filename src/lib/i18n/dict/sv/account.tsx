@@ -5,6 +5,7 @@
  */
 import type { Dict } from "../en";
 import { n, pl } from "./util";
+import type { ReferralStrings } from "@/lib/referralLink";
 
 export const account: Dict["account"] = {
   loading: "Laddar",
@@ -22,6 +23,47 @@ export const account: Dict["account"] = {
     send: "Skicka",
     close: "Stäng",
   },
+
+  referral: {
+    chip: "Värva en vän · 50 % cashback",
+    chipReady: "{amount} redo",
+    title: "Värva en vän, få 50 % cashback",
+    lead: "Du får hälften av det en vän betalar under sina första 30 dagar, i pengar: {plus} för Plus, {pro} för Pro, {max} för Max.",
+    linkLabel: "Din länk",
+    copy: "Kopiera länk",
+    copied: "Kopierad",
+    share: "Dela",
+    shareText: "Jag använder PickupChecker för att få notiser när iPhone fylls på i Apple Store. Här är min länk:",
+    stats: { signups: "Registrerade", paying: "Betalat", pending: "Väntar", available: "Redo", paidOut: "Utbetalt" },
+    pendingNote: "En belöning blir klar {days} dagar efter betalningen den kommer från.",
+    payout: {
+      title: "Få betalt",
+      below: "Utbetalningar börjar vid {min}.",
+      method: "Vart ska vi skicka pengarna?",
+      paypalHint: "Mejladress för PayPal",
+      venmoHint: "@username",
+      cashappHint: "$cashtag",
+      usOnly: "Venmo och Cash App: bara amerikanska konton.",
+      request: "Begär {amount}",
+      sending: "Skickar…",
+      requested: "{amount} begärt den {date}, till {method} {handle}. Utbetalningar skickas för hand och tar 3–5 arbetsdagar.",
+      errHandle: "Det där ser inte ut som ett {method}-konto. Kolla och försök igen.",
+      errMinimum: "Utbetalningar börjar vid {min}.",
+      errOpen: "Du har redan en utbetalning på väg.",
+      errGeneric: "Det gick inte igenom. Försök igen om en stund.",
+    },
+    rulesTitle: "Regler",
+    rules: [
+      "Bara nya kunder: kontot måste skapas via din länk.",
+      "Dina egna konton ger ingenting.",
+      "En återbetald eller omtvistad betalning ger ingenting.",
+      "Bara de första 30 dagarna räknas: första månaden och en uppgradering som görs under den.",
+    ],
+    terms: "Fullständiga villkor",
+    history: "Dina belöningar",
+    state: { pending: "väntar till {date}", available: "redo", requested: "utbetalning begärd", paid: "utbetald", void: "annullerad" },
+    close: "Stäng",
+  } as ReferralStrings,
 
   plan: {
     title: "Plan",
@@ -83,7 +125,7 @@ export const account: Dict["account"] = {
     allZone: (stores: number, zone: string) => `Alla ${stores} butiker inom ${zone}`,
     reportMarkBars: "Streckade",
     reportMarkDots: "Ihåliga prickar",
-    sellTitle: "Hur snabbt dina påfyllningar tar slut",
+    sellTitle: "Hur snabbt det tar slut",
     sellMeta: (what: string, stores: number, days: number) => `${what} · ${pl(stores, "butik", "butiker")} · senaste ${days} dagarna`,
     sellLabel: (yours: string) => `i ${yours}`,
   },

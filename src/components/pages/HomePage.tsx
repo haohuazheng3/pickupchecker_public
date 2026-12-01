@@ -36,7 +36,7 @@ import { alertHref, itemListJsonLd } from "@/lib/seo/enrich";
 import { Last24Hours } from "@/components/restocks/Last24Hours";
 import { recentByConfig } from "@/lib/stock/recent";
 import type { Faq } from "@/lib/content/types";
-import { hreflangFor } from "./shared";
+import { hreflangFor, sinceLabel } from "./shared";
 import { englishLocale, pathInLocale, type Locale } from "@/lib/i18n/locales";
 import { dict } from "@/lib/i18n/dict";
 import { pageLocale, t } from "@/lib/i18n/server";
@@ -254,7 +254,7 @@ async function IntlHome({ c, sp }: { c: Country; sp: SearchParams }) {
           <div className="mt-3"><SellOutTimes data={sell} label={P.home.selloutLabel(cc)} showStore={n > 1} /></div>
         </section>
         <div className="mt-10"><RichFaq items={faq} facts={facts} title={H.questions} /></div>
-        <div className="mt-8"><SourceList sources={[P.sources(cc as Exclude<typeof cc, "us">).pickupHelp, P.sources(cc as Exclude<typeof cc, "us">).storeList, P.sources(cc as Exclude<typeof cc, "us">).tax, { label: P.home.newsroom, url: "https://www.apple.com/newsroom/2026/10/iphone-duo-arrives-at-apple-store-locations-worldwide/" }]} facts={facts} where={P.allStoresPhrase(cc)} since={t().pages.common.since} /></div>
+        <div className="mt-8"><SourceList sources={[P.sources(cc as Exclude<typeof cc, "us">).pickupHelp, P.sources(cc as Exclude<typeof cc, "us">).storeList, P.sources(cc as Exclude<typeof cc, "us">).tax, { label: P.home.newsroom, url: "https://www.apple.com/newsroom/2026/10/iphone-duo-arrives-at-apple-store-locations-worldwide/" }]} facts={facts} where={P.allStoresPhrase(cc)} since={sinceLabel(c, lang, t().pages.common.since)} /></div>
       </div>
     </div>
   );

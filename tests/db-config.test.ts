@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBusyError, poolConfig, waitOutBusy } from "@/lib/db";
+import { BUSY_BACKOFF_MS, isBusyError, poolConfig, waitOutBusy } from "@/lib/db";
 
 describe("database pool config", () => {
   it("talks plain to a database on loopback (the poller)", () => {
@@ -37,7 +37,16 @@ describe("out of connection slots (53300) is waited out", () => {
   it("recognises the refusal, and only it", () => {
     expect(isBusyError(busy)).toBe(true);
     expect(isBusyError(new Error("sorry, too many clients already"))).toBe(true);
+    // A role's own CONNECTION LIMIT, also when it reached the pool as "no database answers" (every probe refused).
+    expect(isBusyError(new Error('no database answers: primary too many connections for role "pickupchecker"; standby too many connections for role "pickupchecker"'))).toBe(true);
     expect(isBusyError({ code: "23505", message: "duplicate key" })).toBe(false);
+  });
+
+  it("waits about 8 s in all: the refusals come in bursts of up to ten seconds (2026-11-27; 3.5 s before)", () => {
+    const total = BUSY_BACKOFF_MS.reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThanOrEqual(7_000);
+    expect(total).toBeLessThanOrEqual(9_000); // a page must not hang for long either
+    expect(BUSY_BACKOFF_MS[0]).toBeLessThanOrEqual(250); // the first retry stays quick
   });
 
   it("retries after each backoff step, then succeeds", async () => {

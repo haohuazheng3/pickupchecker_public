@@ -5,6 +5,8 @@
 import { SPEED } from "@/lib/plans";
 import { num } from "@/lib/i18n/format";
 import type { Dict } from "../en";
+import { ALL_CODES } from "@/lib/apple/countries";
+import type { ReferralStrings } from "@/lib/referralLink";
 
 const L = "nl" as const;
 const n$ = (v: number) => num(L, v);
@@ -26,6 +28,47 @@ export const account: Dict["account"] = {
     send: "Versturen",
     close: "Sluiten",
   },
+
+  referral: {
+    chip: "Nodig een vriend uit · 50% cashback",
+    chipReady: "{amount} beschikbaar",
+    title: "Nodig een vriend uit, verdien 50% cashback",
+    lead: "Je krijgt de helft van wat een vriend in de eerste 30 dagen betaalt, in geld: {plus} bij Plus, {pro} bij Pro, {max} bij Max.",
+    linkLabel: "Jouw link",
+    copy: "Link kopiëren",
+    copied: "Gekopieerd",
+    share: "Delen",
+    shareText: "Ik gebruik PickupChecker voor iPhone-voorraadalerts bij Apple Stores. Dit is mijn link:",
+    stats: { signups: "Aangemeld", paying: "Betaald", pending: "In afwachting", available: "Beschikbaar", paidOut: "Uitbetaald" },
+    pendingNote: "Een beloning komt vrij {days} dagen na de betaling waar ze uit voortkomt.",
+    payout: {
+      title: "Laat je uitbetalen",
+      below: "Uitbetalen kan vanaf {min}.",
+      method: "Waar moeten we het naartoe sturen?",
+      paypalHint: "E-mailadres van PayPal",
+      venmoHint: "@username",
+      cashappHint: "$cashtag",
+      usOnly: "Venmo en Cash App: alleen Amerikaanse accounts.",
+      request: "{amount} aanvragen",
+      sending: "Versturen…",
+      requested: "{amount} aangevraagd op {date}, naar {method} {handle}. Uitbetalingen worden met de hand verstuurd en duren 3 tot 5 werkdagen.",
+      errHandle: "Dat lijkt geen account bij {method}. Controleer het en probeer het opnieuw.",
+      errMinimum: "Uitbetalen kan vanaf {min}.",
+      errOpen: "Er is al een uitbetaling naar je onderweg.",
+      errGeneric: "Dat is niet gelukt. Probeer het zo nog eens.",
+    },
+    rulesTitle: "Regels",
+    rules: [
+      "Alleen nieuwe klanten: het account moet via jouw link zijn aangemaakt.",
+      "Je eigen accounts leveren niets op.",
+      "Een terugbetaalde of betwiste betaling levert niets op.",
+      "Alleen de eerste 30 dagen tellen: de eerste maand, en een upgrade in die maand.",
+    ],
+    terms: "Volledige voorwaarden",
+    history: "Jouw beloningen",
+    state: { pending: "in afwachting tot {date}", available: "beschikbaar", requested: "uitbetaling aangevraagd", paid: "uitbetaald", void: "geannuleerd" },
+    close: "Sluiten",
+  } as ReferralStrings,
 
   plan: {
     title: "Abonnement",
@@ -87,7 +130,7 @@ export const account: Dict["account"] = {
     allZone: (stores: number, zone: string) => `Alle ${n$(stores)} winkels in dezelfde tijdzone (${zone})`,
     reportMarkBars: "Gestippeld",
     reportMarkDots: "Holle stippen",
-    sellTitle: "Hoe snel jouw aanvullingen uitverkocht zijn",
+    sellTitle: "Hoe snel ze uitverkocht zijn",
     sellMeta: (what: string, stores: number, days: number) => `${what} · ${cnt(stores, "winkel", "winkels")} · laatste ${n$(days)} dagen`,
     sellLabel: (yours: string) => `bij ${yours}`,
   },
@@ -117,7 +160,7 @@ export const account: Dict["account"] = {
     metaDescription: `Voorraadalerts voor iPhones om op te halen: je winkels elke ${SPEED.fastSec} seconden gecheckt, een push zo'n ${SPEED.alertSec} seconden na nieuwe voorraad. Plus $5 per maand voor 10 alerts, Pro $10 voor 20, Max $20 voor 50. Altijd opzegbaar.`,
     title: "Prijzen",
     lead: "**Eén alert = één winkel × één exacte iPhone.** Rondkijken is gratis.",
-    chips: ["Apple Stores in 19 landen", "Altijd opzegbaar", "Kaart of Link"],
+    chips: [`Apple Stores in ${ALL_CODES.length} landen`, "Altijd opzegbaar", "Kaart of Link"],
     speedTitle: "Hoe snel is het? Gepland, dan gemeten",
     speedAnswer: (v) => `Winkels waar je alerts naar wijzen worden volgens plan elke ${SPEED.fastSec} seconden gecheckt. Gemeten over de afgelopen 7 dagen in de VS was de tijd tussen twee antwoorden voor zo'n winkel **${v.p50}** als mediaan en ${v.p95} op het 95e percentiel. Elk abonnement krijgt hetzelfde tempo.`,
     speedPlanned: `Winkels waar je alerts naar wijzen worden volgens plan elke ${SPEED.fastSec} seconden gecheckt, alle andere elke ${SPEED.checkSec}. Gemeten cijfers verschijnen hier zodra er een week aan checks is vastgelegd. Elk abonnement krijgt hetzelfde tempo.`,

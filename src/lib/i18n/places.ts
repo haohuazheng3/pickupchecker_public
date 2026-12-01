@@ -41,6 +41,8 @@ const CITY: Partial<Record<string, Partial<Record<CountryCode, Record<string, st
   },
   nl: { nl: { "The Hague": "Den Haag" }, be: { Brussels: "Brussel" } },
   it: { it: { Florence: "Firenze", Milan: "Milano", Rome: "Roma", Turin: "Torino" } },
+  es: { mx: { "Mexico City": "Ciudad de México" } },
+  tr: { tr: { Istanbul: "İstanbul" } },
   ar: { ae: { Dubai: "دبي", "Abu Dhabi": "أبوظبي", "Al Ain": "العين" } },
 };
 
@@ -61,6 +63,8 @@ const REGION: Partial<Record<string, Partial<Record<CountryCode, Record<string, 
   },
   nl: { nl: { "North Holland": "Noord-Holland", "South Holland": "Zuid-Holland" }, be: { Brussels: "Brussels Hoofdstedelijk Gewest" } },
   it: { it: { Florence: "Firenze", Milan: "Milano", Rome: "Roma", Turin: "Torino", Venice: "Venezia" } },
+  es: { mx: { "Mexico City": "Ciudad de México" } },
+  tr: { tr: { Istanbul: "İstanbul" } },
   ar: { ae: { Dubai: "دبي", "Abu Dhabi": "أبوظبي" } },
 };
 
@@ -76,6 +80,9 @@ const COLOR: Partial<Record<Lang, Record<string, string>>> = {
   "fr-CA": { "Night Sky": "Ciel nocturne", "Star White": "Blanc stellaire", Black: "Noir", Burgundy: "Bordeaux", Glacier: "Glacier", Silver: "Argent" },
   it: { "Night Sky": "Cielo notturno", "Star White": "Bianco stellare", Black: "Nero", Burgundy: "Borgogna", Glacier: "Ghiacciaio", Silver: "Argento" },
   es: { "Night Sky": "Cielo nocturno", "Star White": "Blanco estelar", Black: "Negro", Burgundy: "Burdeos", Glacier: "Azul glacial", Silver: "Plata" },
+  // apple.com/mx and apple.com/tr buy pages, 2026-11-21.
+  "es-MX": { "Night Sky": "Cielo nocturno", "Star White": "Blanco estrella", Black: "Negro", Burgundy: "Borgoña", Glacier: "Glaciar", Silver: "Plata" },
+  tr: { "Night Sky": "Gece Rengi", "Star White": "Yıldız Rengi", Black: "Siyah", Burgundy: "Burgonya", Glacier: "Buzul Rengi", Silver: "Gümüş" },
   nl: { "Night Sky": "Nachthemel", "Star White": "Sterrenwit", Black: "Zwart", Burgundy: "Bordeauxrood", Glacier: "Gletsjer", Silver: "Zilver" },
   sv: { "Night Sky": "natthimmel", "Star White": "stjärnvit", Black: "svart", Burgundy: "bourgogne", Glacier: "glaciär", Silver: "silver" },
   // apple.com/ae-ar/iphone-duo/specs and /iphone-18-pro/specs.
@@ -119,8 +126,9 @@ const names = new Map<string, Intl.DisplayNames>();
 /** The country's name in the language (Intl), English: the site's own name ("United Kingdom"). */
 /** Where Intl's name is the long official one ("中國香港特別行政區", "Sonderverwaltungsregion Hongkong"): what people say. */
 const SHORT_NAME: Partial<Record<CountryCode, Record<string, string>>> = {
-  hk: { ja: "香港", ko: "홍콩", zh: "香港", de: "Hongkong", fr: "Hong Kong", it: "Hong Kong", es: "Hong Kong", nl: "Hongkong", sv: "Hongkong", ar: "هونغ كونغ" },
-  ae: { ar: "الإمارات" },
+  hk: { ja: "香港", ko: "홍콩", zh: "香港", de: "Hongkong", fr: "Hong Kong", it: "Hong Kong", es: "Hong Kong", nl: "Hongkong", sv: "Hongkong", ar: "هونغ كونغ", tr: "Hong Kong" },
+  ae: { ar: "الإمارات", tr: "BAE" },
+  us: { tr: "ABD" },
 };
 export function countryLabel(cc: CountryCode, lang: Lang): string {
   if (lang === "en") return COUNTRIES[cc].name;

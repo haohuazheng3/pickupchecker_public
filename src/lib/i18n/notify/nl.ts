@@ -7,6 +7,7 @@ import type { NotifyText } from "./en";
 export const notifyNl: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. Tik om te reserveren op apple.com.`,
+  stillInStock: "Nog op voorraad",
   testTitle: "Meldingen van PickupChecker staan aan",
   testBody: (time: string, device: string) => `Test verstuurd om ${time} naar je ${device}. Voorraadalerts komen op dezelfde manier binnen, binnen seconden.`,
   device: {
@@ -53,5 +54,12 @@ export const notifyNl: NotifyText = {
     stepsOther: "Op Android of een computer: open pickupchecker.com/account en tik op ‘Meldingen inschakelen’.",
     after: "Zolang geen apparaat aanstaat, blijven uw meldingen per e-mail komen; daarna komen ze als melding en stopt de e-mail.",
     cta: (url: string) => `Handleiding met afbeeldingen: ${url}`,
+  },
+  cancelled: {
+    subject: (plan: string) => `Je PickupChecker ${plan}-abonnement is opgezegd`,
+    intro: (plan: string) => `Je PickupChecker ${plan}-abonnement is opgezegd: het wordt niet verlengd en er wordt niets meer afgeschreven.`,
+    until: (date: string) => `Je alerts blijven werken tot ${date}, het einde van de periode die je al hebt betaald. Daarna stoppen ze vanzelf; je hoeft verder niets te doen.`,
+    resume: (url: string) => `Toch van gedachten veranderd? Open vóór die datum je account en tik op "Abonnement hervatten": ${url}`,
+    confirm: "Bewaar deze e-mail als bevestiging van de opzegging.",
   },
 };

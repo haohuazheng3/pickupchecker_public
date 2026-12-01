@@ -61,7 +61,7 @@ export async function RestocksPage({ country: c, searchParams: sp }: { country: 
     "@context": "https://schema.org", "@type": "Dataset", "@id": `${url}#dataset`, url,
     name: us ? "US Apple Store iPhone pickup restock log" : V.datasetName(c),
     description: V.datasetDescription(c),
-    creator: { "@id": ORG_ID }, isAccessibleForFree: true, temporalCoverage: `${us ? "2026-10-29" : "2026-11-02"}/..`,
+    creator: { "@id": ORG_ID }, isAccessibleForFree: true, temporalCoverage: `${c.trackingSince}/..`,
     spatialCoverage: us ? "United States" : countryLabel(cc, lang), variableMeasured: V.datasetMeasured,
     ...(loc.native ? { inLanguage: loc.tag } : {}),
   };

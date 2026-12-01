@@ -68,7 +68,7 @@ export function StoreInfo({ store, showMapLink = true, compact = false, now = ne
   return (
     <div className={compact ? "text-sm" : ""}>
       <address className="not-italic text-ink-2">
-        {us ? <>{(store.street ?? "").trim()}, {store.city}, {code} {store.postalCode}</> : fullAddress(store)}
+        {us ? <>{(store.street ?? "").trim()}, {store.city}, {code} {store.postalCode}</> : fullAddress(store, pageLocale().lang)}
         {store.phone && <> · {tel ? <a href={tel} className="underline decoration-line-2 hover:text-ink">{store.phone}</a> : store.phone}</>}
       </address>
       <p className="mt-1 text-ink-2">

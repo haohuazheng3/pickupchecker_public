@@ -3,8 +3,7 @@ import { unstable_cache } from "next/cache";
 import { sql } from "drizzle-orm";
 import { db, hasDatabase } from "@/lib/db";
 import { PART_INDEX, STORE_INDEX, catalogOf, countryOfStore, modelKeyFor, partNumbersFor, storesOf, type ModelKey } from "@/lib/apple/catalog";
-import type { CountryCode } from "@/lib/apple/countries";
-import { TRACKING_SINCE_INTL, TRACKING_SINCE_US } from "@/lib/content/siteFacts";
+import { COUNTRIES, type CountryCode } from "@/lib/apple/countries";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { recordError, errorMessage } from "@/lib/errors";
 import {
@@ -89,7 +88,7 @@ export async function POST(req: Request) {
   const parts = [...new Set(countries.flatMap((c) => models.flatMap((m) => partNumbersFor(m, [], [], c))))].sort();
 
   const now = Date.now();
-  const tracked = Math.min(...countries.map((c) => Date.parse(`${c === "us" ? TRACKING_SINCE_US : TRACKING_SINCE_INTL}T00:00:00Z`)));
+  const tracked = Math.min(...countries.map((c) => Date.parse(`${COUNTRIES[c].trackingSince}T00:00:00Z`)));
   const from = Math.max(now - WINDOW_DAYS * 86_400_000, Number.isFinite(tracked) ? tracked : 0);
 
   let rows: [string, string, number, number][] = [];

@@ -44,6 +44,14 @@ describe("opening hours", () => {
       expect(compressHours(week)).not.toContain("undefined");
     }
   });
+  // apple.com, 2026-11-22: "Apple Festival Place has now closed", every day listed Closed. The pages went on
+  // promising "opens tomorrow at 09:30" from the hours saved in the catalogue.
+  it("a closed store never promises an opening", () => {
+    const week = normalizeHours(STORE_INDEX.get("R482")!.hours);
+    expect(compressHours(week)).toBe("Closed");
+    expect(todayLabel(week, "Europe/London", new Date("2026-11-23T10:00:00Z"))).toMatchObject({ status: "closed", label: "Closed today" });
+    expect(openingHoursSpec(week)).toEqual([]);
+  });
   it("computes today's label in the store's zone, not the server's", () => {
     const week = normalizeHours([
       { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], opens: "10:00:00", closes: "21:00:00" },

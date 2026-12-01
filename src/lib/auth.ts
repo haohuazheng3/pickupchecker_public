@@ -6,6 +6,7 @@ import { db, schema } from "./db";
 import { env } from "./env";
 import { ADMIN_COOKIE, verifyAdminToken } from "./admin/session";
 import { LANG_COOKIE, nativeLocale } from "./i18n/locales";
+import { REFERRAL, attributeNewAccount } from "./referral";
 
 export interface SessionUser {
   id: string;
@@ -18,7 +19,15 @@ export interface SessionUser {
 export async function sessionUser(): Promise<SessionUser | null> {
   const { userId } = await auth();
   if (!userId) return null;
-  const u = await currentUser();
+  let u: Awaited<ReturnType<typeof currentUser>>;
+  try {
+    u = await currentUser();
+  } catch (e) {
+    // The account was just deleted (lib/account/delete.ts) and this browser's session token has up to a minute
+    // left: Clerk no longer knows the user. That is a signed-out reader, not an error.
+    if ((e as { status?: number }).status === 404) return null;
+    throw e;
+  }
   const email = u?.primaryEmailAddress?.emailAddress ?? u?.emailAddresses?.[0]?.emailAddress ?? "";
   return { id: userId, email: email.toLowerCase(), meta: (u?.publicMetadata ?? {}) as Record<string, unknown> };
 }
@@ -31,11 +40,19 @@ export async function sessionUser(): Promise<SessionUser | null> {
 export async function ensureUser(): Promise<SessionUser | null> {
   const u = await sessionUser();
   if (!u) return null;
-  const locale = nativeLocale((await cookies()).get(LANG_COOKIE)?.value)?.id ?? null;
+  const jar = await cookies();
+  const locale = nativeLocale(jar.get(LANG_COOKIE)?.value)?.id ?? null;
   await db()
     .insert(schema.users)
     .values({ id: u.id, email: u.email, lastSeenAt: new Date(), locale })
     .onConflictDoUpdate({ target: schema.users.id, set: { email: u.email, lastSeenAt: new Date() } });
+  // A referral link left its code in this browser: a new account is credited to that member (lib/referral.ts).
+  // Tried once: the cookie goes afterwards where the request allows it (route handlers; a page render cannot).
+  const ref = jar.get(REFERRAL.cookie)?.value;
+  if (ref) {
+    try { await attributeNewAccount(u.id, u.email, ref); } catch (e) { console.warn("[referral] attribution failed:", e instanceof Error ? e.message : String(e)); }
+    try { jar.delete(REFERRAL.cookie); } catch { /* rendering a page: the next API call clears it */ }
+  }
   return u;
 }
 

@@ -7,6 +7,7 @@
  * 機種名・容量・Apple Store・PickupChecker・URL・型番・HTTP用語は訳さない。チェック間隔は 15 秒と 5 秒のみ（APIのキャッシュは
  * 「30秒キャッシュ」「30秒以上の間隔」と書き、毎回型の言い方は使わない）。返金には触れない（Appleの制度は「返品・交換」）。
  */
+import { OTHER_COUNTRIES as OC, OTHER_COUNTRIES_BESIDES_US as OC1 } from "@/lib/i18n/counts";
 import type { Faq } from "@/lib/content/types";
 import type { Country } from "@/lib/apple/countries";
 import type { DuoSupply } from "@/lib/content/duoDecide";
@@ -187,7 +188,7 @@ const configs: D["configs"] = {
       { q: co.length > 1 ? `${x.colour(co[1].key)}は${x.colour(co[0].key)}より見つけにくい？` : "一方のカラーは、もう一方より見つけにくい？", a: co.length > 1 && d.n ? `わずかに。${x.colour(co[0].key)}が入荷の${pct(co[0].share)}、${x.colour(co[1].key)}が${pct(co[1].share)}でした。容量による差のほうがはるかに大きいので、まず容量を決め、そのカラー両方に通知を設定してください。` : "カラーの比較は、入荷が入ってからです。" },
       { q: `1TBや2TBのiPhone Duoは${inJa(x.c)}入荷することがある？`, a: (() => { const big = d.byPart.filter((r) => /^(1|2)TB$/.test(r.storage)); const bn = big.reduce((a, r) => a + r.restocks, 0); const maxStores = big.some((r) => r.stores) ? `最多でも${N(Math.max(...big.map((r) => r.stores)))}店舗` : "店舗数はゼロ"; return bn ? `あります、ただしまれです。1TBと2TBの入荷は${N(d.n)}回中${N(bn)}回（${pct(bn / d.n)}）で、${maxStores}です。出ると長く掲載される（欲しい人が少ない）ので、鳴る頻度は低くても通知1件を割く価値があります。` : `私たちのデータには、まだありません。${longDate(d.since)}以降、${inJa(x.c)}1TB・2TBの確認済み入荷はありません。`; })() },
       { q: "通知は1つの構成に絞る？ 複数に設定する？", a: `複数の構成を、少数の店舗に。上位3構成が${inJa(x.c)}入荷の${d.n ? pct(d.byPart.slice(0, 3).reduce((a, r) => a + r.restocks, 0) / d.n) : "大半"}を占めています。近くの3店舗×3構成で9件になり、Plusプランに収まります。4件目に、本当に欲しい構成を加えてください。` },
-      { q: "ほかの国でも内訳は同じ？", a: `必ずしも同じではありません。国ごとに割り当てが異なり、各国ページの順位も変わります。「ほかの国・地域」のリンクから、PickupCheckerが追跡する残り${N(18)}か国の同じページを開けます。記録が最も長いのは米国版（${longDate("2026-10-29")}から）です。` },
+      { q: "ほかの国でも内訳は同じ？", a: `必ずしも同じではありません。国ごとに割り当てが異なり、各国ページの順位も変わります。「ほかの国・地域」のリンクから、PickupCheckerが追跡する残り${N(OC)}か国の同じページを開けます。記録が最も長いのは米国版（${longDate("2026-10-29")}から）です。` },
     ];
   },
   sources: { apple: "Apple：iPhone Duoの構成と価格", pickup: "Apple：店頭受け取り（英語）", log: "PickupChecker：このページの計算元の入荷履歴" },
@@ -440,7 +441,7 @@ const channels: D["channels"] = {
     "Appleの保証は端末に付き、レシートには付きません——ただし購入証明を求められることはあり、個人売買ではAppleのものは得られません。",
     "1週間の待ち時間を超える上乗せは、待てないことへの対価です。それを承知で決めてください。",
   ],
-  abroadLead: (x: ChannelsView) => `多くの場合はい、ただし確認が必要です。Appleで買ったiPhoneはほとんどの国でSIMフリーで販売され、Appleの保証サービスは例外を除いて国際的に受けられ、モデルが国内キャリアの周波数帯——そしてeSIM——に対応している必要があります。Appleの購入ページは、すべての国でiPhone DuoをeSIM専用としているからです。本当のコストは税金です。${x.c.pricesIncludeTax ? "海外で払う価格には現地の税が含まれ、取り戻せないことがあります" : "売上税がレジで加算されます"}し、帰国時に自国の関税がかかることもあります。PickupCheckerは${x.us ? "ほかの18か国" : "米国とほかの17か国"}を追跡しているので、在庫の問いそのものには各国ページで答えられます。`,
+  abroadLead: (x: ChannelsView) => `多くの場合はい、ただし確認が必要です。Appleで買ったiPhoneはほとんどの国でSIMフリーで販売され、Appleの保証サービスは例外を除いて国際的に受けられ、モデルが国内キャリアの周波数帯——そしてeSIM——に対応している必要があります。Appleの購入ページは、すべての国でiPhone DuoをeSIM専用としているからです。本当のコストは税金です。${x.c.pricesIncludeTax ? "海外で払う価格には現地の税が含まれ、取り戻せないことがあります" : "売上税がレジで加算されます"}し、帰国時に自国の関税がかかることもあります。PickupCheckerは${x.us ? `ほかの${OC}か国` : `米国とほかの${OC1}か国`}を追跡しているので、在庫の問いそのものには各国ページで答えられます。`,
   abroadKeys: () => [
     "購入前に：Appleの保証ページでサービス提供国を、モデルの周波数帯とSIMの一覧を、国内キャリアのeSIM対応を確認する。",
     "レシートは保管する：サービスも返品も、購入した国のルールで進みます。",
@@ -505,7 +506,7 @@ const api: D["api"] = {
   perMinute: "1アドレスあたり・1分間のリクエスト上限",
   keysNeeded: "必要なAPIキー",
   endpointsLead: (x: ApiView) => `GETエンドポイントが3つ、すべてJSON、すべてhttps://pickupchecker.com/api/v1の下にあります。\`stock\`は${ofJa(x.c)}全アップルストアについて、いま店頭受け取りで掲載中の構成と最終チェック時刻を返します。\`restocks\`は過去1〜168時間の確認済み入荷を新しい順に、いまも掲載中かどうかとともに返します。\`iphone-duo\`は\`stock?model=duo\`へのショートカットです。国コードはパスに入れます（${x.c.cc}${x.c.cc === "uk" ? "、gbも可" : ""}）。モデルはduo、18-pro、18-pro-maxです。`,
-  endpointsCaption: "エンドポイント（{country}はus、ca、uk、au、de、fr、it、es、jp、kr、hk、sg、ae、ch、nl、se、tw、at、beのいずれか）",
+  endpointsCaption: "エンドポイント（{country}はus、ca、uk、au、de、fr、it、es、jp、kr、hk、sg、ae、ch、nl、se、tw、at、be、mx、trのいずれか）",
   endpointsHead: ["エンドポイント", "返すもの", "パラメータ"],
   endpointsRows: (x: ApiView) => [
     { path: `/api/v1/${x.c.cc}/stock`, returns: "全店舗：in_stock、掲載中の構成、last_checked_at、last_in_stock_at。summaryにstores_in_stock。", params: "model（duo | 18-pro | 18-pro-max）、storage（例：512GB）、color（例：night-sky）" },

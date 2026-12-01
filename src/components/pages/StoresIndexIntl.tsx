@@ -25,6 +25,7 @@ import { INTL_PLACE_PHOTOS } from "@/content/place-photos-intl";
 import type { IntlPlaceInput } from "@/lib/seo/countryCopy";
 import { topRegions } from "@/lib/seo/countryLinks";
 import { AlertPanelFor } from "@/components/alerts/AlertPanelServer";
+import { sinceLabel } from "./shared";
 import { pageLocale, t as dictT } from "@/lib/i18n/server";
 import { pathInLocale } from "@/lib/i18n/locales";
 import { appleStoreLabel, cityLabel, countryLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
@@ -147,7 +148,7 @@ async function IntlStoresIndex({ c }: { c: Country }) {
         <Faq items={questions} title={V.faqTitle(c)} />
         <div className="space-y-4">
           <Figure id="phone-map" className="my-0" />
-          <div className="pane p-5"><SourceList sources={[dictT().place.sources(cc as Exclude<typeof cc, "us">).storeList, dictT().place.sources(cc as Exclude<typeof cc, "us">).pickupHelp, dictT().place.sources(cc as Exclude<typeof cc, "us">).tax]} facts={facts} where={C.sourcesWhere(stores.length, c)} since={C.since} /></div>
+          <div className="pane p-5"><SourceList sources={[dictT().place.sources(cc as Exclude<typeof cc, "us">).storeList, dictT().place.sources(cc as Exclude<typeof cc, "us">).pickupHelp, dictT().place.sources(cc as Exclude<typeof cc, "us">).tax]} facts={facts} where={C.sourcesWhere(stores.length, c)} since={sinceLabel(c, lang, C.since)} /></div>
         </div>
       </div>
 

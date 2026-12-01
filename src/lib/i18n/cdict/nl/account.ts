@@ -22,6 +22,7 @@ export const account: CDict["account"] = {
     lastAlert: " · laatste alert {when}",
     stopped: "gestopt — zet het op dat apparaat weer aan",
     remove: "Verwijderen",
+    thisDevice: "Dit apparaat",
   },
 
   push: {
@@ -116,5 +117,19 @@ export const account: CDict["account"] = {
     help: "Pushes, alert-e-mails en het afrekenen bij Stripe volgen deze keuze; prijzen blijven in de valuta van elke winkel, tijden in de eigen tijdzone van elke winkel.",
     alertsIn: "Je alerts gaan nu uit in deze taal: {lang}.",
     saving: "Opslaan…",
+  },
+  del: {
+    title: "Account verwijderen",
+    summary: "Verwijder je account en de gegevens voorgoed",
+    lead: "Hiermee verwijder je je account, je alerts, de apparaten die je meldingen krijgen en je alertgeschiedenis. Dit kan niet ongedaan worden gemaakt.",
+    plan: "Je {plan}-abonnement stopt meteen en je betaalt niets meer. De resterende dagen worden niet terugbetaald.",
+    planEnding: "Je {plan}-abonnement, betaald tot en met {date}, stopt meteen. De resterende dagen worden niet terugbetaald.",
+    rewards: "Nog niet uitbetaalde beloningen voor aanbevelingen ({amount}) vervallen.",
+    kept: "Gegevens over eerdere betalingen blijven bij Stripe bewaard, zoals de belastingwet vereist.",
+    start: "Mijn account verwijderen",
+    confirmQ: "{email} voorgoed verwijderen?",
+    confirm: "Ja, verwijderen",
+    keep: "Account houden",
+    failed: "Je account is niet verwijderd. Probeer het over een minuut opnieuw of mail naar hello@pickupchecker.com.",
   },
 };

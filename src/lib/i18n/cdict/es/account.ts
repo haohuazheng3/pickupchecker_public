@@ -20,6 +20,7 @@ export const account: CDict["account"] = {
     lastAlert: " · última alerta {when}",
     stopped: "detenido: vuelve a activarlo en ese dispositivo",
     remove: "Quitar",
+    thisDevice: "Este dispositivo",
   },
 
   push: {
@@ -114,5 +115,19 @@ export const account: CDict["account"] = {
     help: "Los avisos, los correos de alerta y el pago de Stripe siguen esta elección; los precios se mantienen en la moneda de cada tienda, y las horas, en la zona horaria de cada tienda.",
     alertsIn: "Ahora tus alertas se envían en {lang}.",
     saving: "Guardando…",
+  },
+  del: {
+    title: "Eliminar cuenta",
+    summary: "Elimina tu cuenta y sus datos para siempre",
+    lead: "Se eliminan tu cuenta, tus alertas, los dispositivos que reciben tus avisos y el historial de alertas. No se puede deshacer.",
+    plan: "Tu plan {plan} termina de inmediato y no se te volverá a cobrar. Los días restantes no se reembolsan.",
+    planEnding: "Tu plan {plan}, pagado hasta el {date}, termina de inmediato. Los días restantes no se reembolsan.",
+    rewards: "Las recompensas por recomendación que aún no se han pagado ({amount}) se pierden.",
+    kept: "Los registros de pagos anteriores se conservan en Stripe, como exige la normativa fiscal.",
+    start: "Eliminar mi cuenta",
+    confirmQ: "¿Eliminar {email} para siempre?",
+    confirm: "Sí, eliminar",
+    keep: "Conservar mi cuenta",
+    failed: "No se eliminó tu cuenta. Inténtalo de nuevo en un minuto o escribe a hello@pickupchecker.com.",
   },
 };

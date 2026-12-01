@@ -10,6 +10,8 @@
  *    cleared, app re-added): subscribe again without a gesture.
  *  - reconcileSubscription: tells the server about this endpoint when it is unknown, disabled
  *    (410 earlier) or last reported more than a day ago.
+ *  - turnOffPush / finishTurnOff: "Turn off" is remembered on the device, and none of the repairs
+ *    above runs again until "Turn on" is tapped.
  */
 import { urlBase64ToBytes } from "./payload";
 import { platformFromUA, isInAppBrowser, type Platform } from "./platform";
@@ -17,6 +19,11 @@ import { bytesToUrlBase64, RESYNC_AFTER_MS, resyncDecision, subscriptionNeedsRen
 
 export const SW_URL = "/sw.js";
 const SYNC_KEY = "pc:push:sync"; // JSON { endpoint, at }
+const OFF_KEY = "pc:push:off"; // JSON { at, pending }: "Turn off" was tapped on this device
+/** The service worker cannot read localStorage: this cache existing is the same mark for sw.js (keep the name in step). */
+export const OFF_CACHE = "pc-push-off";
+/** Fired on window when this device's notifications were changed outside the card (the device list's "Remove"): usePush re-reads its state. */
+export const PUSH_CHANGED = "pc:push:changed";
 
 export function isStandalone(): boolean {
   if (typeof window === "undefined") return false;
@@ -111,8 +118,11 @@ let replacedEndpoint: string | null = null;
 
 /** The message subscribePush throws without a service worker (usePush shows it in the reader's language). */
 export const SW_UNAVAILABLE = "Service worker unavailable";
+/** What subscribePush throws on a device that was turned off: only turnOn (which clears the record first) may subscribe it. */
+export const TURNED_OFF = "Notifications are turned off on this device";
 
 export async function subscribePush(vapidPublicKey: string, opts: { fresh?: boolean } = {}): Promise<PushSubscription> {
+  if (turnedOffHere()) throw new Error(TURNED_OFF);
   const reg = await registerSw();
   if (!reg) throw new Error(SW_UNAVAILABLE);
   const existing = await reg.pushManager.getSubscription();
@@ -136,7 +146,8 @@ export async function subscribePush(vapidPublicKey: string, opts: { fresh?: bool
  * re-added to the Home Screen): subscribe silently, no gesture required. Null when nothing to do.
  */
 export async function repairSubscription(vapidPublicKey?: string | null): Promise<PushSubscription | null> {
-  if (!pushSupported() || permissionState() !== "granted") return null;
+  // Turned off here: the missing subscription is the user's choice, not something to repair.
+  if (!pushSupported() || permissionState() !== "granted" || turnedOffHere()) return null;
   const key = vapidPublicKey || (await fetchVapidKey());
   if (!key) return null;
   try {
@@ -146,17 +157,106 @@ export async function repairSubscription(vapidPublicKey?: string | null): Promis
   }
 }
 
-export async function unsubscribePush(): Promise<string | null> {
-  const sub = await currentSubscription();
-  if (!sub) return null;
-  const endpoint = sub.endpoint;
+/* ------------------------------------------------------------------ "Turn off" is remembered */
+
+/**
+ * "Turn off" on this device (2026-11-25). An unsubscribe leaves the notification permission granted and no script can
+ * take it back, so a device the user turned off looks exactly like one that lost its subscription: the repairs above
+ * subscribed it again on the next page load or return to the app, the server stored the new endpoint, and the card
+ * read "On" again. This record tells the two apart. Only a tap on "Turn on" clears it.
+ * `pending`: endpoints the server has not confirmed removing yet (offline at the tap); later page loads retry them.
+ */
+interface OffRecord { at: number; pending: string[] }
+/** Set only when localStorage refused the write: the choice then holds at least for this page's lifetime. */
+let offMemory: OffRecord | null = null;
+
+function readOff(): OffRecord | null {
   try {
-    await sub.unsubscribe();
+    const raw = localStorage.getItem(OFF_KEY);
+    if (raw == null) return offMemory;
+    try {
+      const j = JSON.parse(raw) as { at?: unknown; pending?: unknown };
+      return { at: typeof j.at === "number" ? j.at : 0, pending: Array.isArray(j.pending) ? j.pending.filter((x): x is string => typeof x === "string") : [] };
+    } catch {
+      return { at: 0, pending: [] }; // unreadable, but it is there: off
+    }
   } catch {
-    /* the server row is removed anyway */
+    return offMemory;
   }
+}
+function writeOff(rec: OffRecord) {
+  try { localStorage.setItem(OFF_KEY, JSON.stringify(rec)); offMemory = null; } catch { offMemory = rec; }
+}
+function mirrorOff(off: boolean) {
+  try {
+    if (typeof caches === "undefined") return;
+    void (off ? caches.open(OFF_CACHE) : caches.delete(OFF_CACHE)).catch(() => undefined);
+  } catch { /* not a secure context */ }
+}
+
+/** "Turn off" was tapped on this device and "Turn on" has not been tapped since. */
+export function turnedOffHere(): boolean {
+  return typeof window !== "undefined" && readOff() !== null;
+}
+
+/** "Turn on" was tapped: the one thing that lets this device subscribe again. */
+export function clearTurnedOff() {
+  offMemory = null;
+  try { localStorage.removeItem(OFF_KEY); } catch { /* ignore */ }
+  mirrorOff(false);
+}
+
+/** Every "Turn off" still talking to the server or the push service (turnOn waits for it before it subscribes). */
+let turningOff: Promise<void> = Promise.resolve();
+
+/**
+ * Carries "Turn off" through, and finishes one that a closed app or a dropped connection cut short. The server row
+ * goes first: from that request on no alert is sent to this device, whatever the push service does next. Then the
+ * browser's own subscription, including one a repair made while the tap was in flight. An endpoint the server did not
+ * confirm stays in the record for the next page load. Stops as soon as "Turn on" is tapped. Safe to run twice at once:
+ * removing a row and unsubscribing are both idempotent.
+ */
+export function finishTurnOff(): Promise<void> {
+  const run = (async () => {
+    const sub = await currentSubscription();
+    const rec = readOff();
+    if (!rec) return;
+    const pending = new Set(rec.pending);
+    if (sub) pending.add(sub.endpoint);
+    // Before the request: an app closed right after the tap still knows what to remove next time.
+    if (pending.size !== rec.pending.length) writeOff({ at: rec.at, pending: [...pending] });
+    for (const endpoint of [...pending]) {
+      if (!turnedOffHere()) return;
+      if (await forgetSubscription(endpoint)) pending.delete(endpoint);
+    }
+    if (!turnedOffHere()) return;
+    writeOff({ at: rec.at, pending: [...pending] });
+    if (sub) {
+      try {
+        await sub.unsubscribe();
+      } catch {
+        /* the server row is removed anyway */
+      }
+    }
+  })().catch(() => undefined);
+  turningOff = Promise.all([turningOff, run]).then(() => undefined);
+  return run;
+}
+
+export function turnOffSettled(): Promise<void> {
+  return turningOff;
+}
+
+/** "Turn off": remembered first, so nothing subscribes this device again behind the user's back, then carried out. */
+export function turnOffPush(): Promise<void> {
+  // The endpoint last stored on the server is removed there even if the service worker cannot be reached right now.
+  const known = syncRecord()?.endpoint;
+  const pending = new Set(readOff()?.pending ?? []);
+  if (known) pending.add(known);
+  writeOff({ at: Date.now(), pending: [...pending] });
   clearSyncRecord();
-  return endpoint;
+  mirrorOff(true);
+  return finishTurnOff();
 }
 
 export interface DeviceInfo {
@@ -180,7 +280,7 @@ function syncRecord(): { endpoint: string; at: number } | null {
   }
 }
 function writeSyncRecord(endpoint: string) {
-  try { localStorage.setItem(SYNC_KEY, JSON.stringify({ endpoint, at: Date.now() })); } catch { /* private mode */ }
+  try { localStorage.setItem(SYNC_KEY, JSON.stringify({ endpoint, at: Date.now() })); localStorage.removeItem("pc:push:blocked"); } catch { /* private mode */ }
 }
 export function clearSyncRecord() {
   try { localStorage.removeItem(SYNC_KEY); } catch { /* ignore */ }
@@ -190,12 +290,14 @@ export interface SyncResult {
   ok: boolean;
   status: number;
   id?: string;
-  /** "owned": the endpoint belongs to another account (409). */
+  /** "owned": the endpoint belongs to another account (409). "off": turned off on this device, nothing was sent. */
   code?: string;
 }
 
 /** Stores the subscription for the signed-in user. 401 = sign in first, 409 = another account's device. */
 export async function syncSubscription(sub: PushSubscription, extra: { oldEndpoint?: string } = {}): Promise<SyncResult> {
+  // A check that was already running when "Turn off" was tapped must not hand the endpoint back to the server.
+  if (turnedOffHere()) return { ok: false, status: 0, code: "off" };
   const json = sub.toJSON();
   const opts = sub.options as PushSubscriptionOptions | undefined;
   const body = {
@@ -263,8 +365,41 @@ export async function resolveConflict(vapidPublicKey?: string | null): Promise<{
   return { sub, result };
 }
 
-export async function forgetSubscription(endpoint: string): Promise<void> {
-  await fetch("/api/push/subscribe", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint }) }).catch(() => undefined);
+/**
+ * Removes this device's row on the server. True when the server gave a final answer (removed, or a 4xx that a retry
+ * would not change: with the session gone the push service's 410 disables the row on the next send); false when the
+ * request never arrived or the server was down, so the caller tries again later. `keepalive`: it outlives the page.
+ */
+export async function forgetSubscription(endpoint: string): Promise<boolean> {
+  try {
+    const res = await fetch("/api/push/subscribe", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ endpoint }), keepalive: true });
+    return res.ok || (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429);
+  } catch {
+    return false;
+  }
+}
+
+const FORGOT_KEY = "pc:push:blocked"; // the endpoint whose server row was removed because notifications are blocked here
+
+/**
+ * Notifications are blocked for this site (the browser's site settings, or the system's settings for the Home Screen
+ * app). The push service goes on accepting pushes for the old subscription and shows nothing, so the server row would
+ * keep the member's email paused while nothing reaches them: remove the row, and alerts go by email as they do for
+ * anyone without a device (2026-11-25). Once per endpoint. When notifications are allowed again, the next visit
+ * registers the device by itself (repairSubscription), unless "Turn off" was tapped.
+ */
+export async function forgetBlockedDevice(): Promise<void> {
+  if (permissionState() !== "denied") return;
+  const known = syncRecord()?.endpoint ?? null;
+  const sub = await currentSubscription();
+  let done: string | null = null;
+  try { done = localStorage.getItem(FORGOT_KEY); } catch { /* private mode */ }
+  for (const endpoint of new Set([known, sub?.endpoint ?? null])) {
+    if (!endpoint || endpoint === done) continue;
+    if (!(await forgetSubscription(endpoint))) continue; // offline or the server is down: the next visit tries again
+    try { localStorage.setItem(FORGOT_KEY, endpoint); } catch { /* private mode: asked again next time, which is harmless */ }
+    if (endpoint === known) clearSyncRecord();
+  }
 }
 
 /** Android/desktop Chrome hands us the install prompt; PwaBoot parks it here. */

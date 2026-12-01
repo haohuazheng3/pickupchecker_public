@@ -22,6 +22,10 @@ import type { Lang } from "@/lib/i18n/locales";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { alertMarks } from "@/lib/alertMarks";
+import { Section } from "@/components/alerts/Section";
+import { ClockIcon, HourglassIcon } from "./icons";
+import { DASHBOARD_GROUP } from "@/lib/dashboard";
+import { num } from "@/lib/i18n/format";
 
 type Rule = { userId: string; createdAt: Date | string; active: boolean; model: string; storages: string[]; colors: string[]; storeNumbers: string[] };
 /** Rows in the "Restock by restock" list (each marked against the member's alerts). */
@@ -115,13 +119,19 @@ export async function RestockTimes({ watches }: { watches: Rule[] }) {
   ];
   rows.sort((a, b) => a.min - b.min || Number(b.mine) - Number(a.mine));
 
+  // The folded rows' one line each: the number a member would open the module for.
+  const lang = pageLocale().lang;
+  const timesLine = patterned ? `${w.hour(topMine[0])} · ${d.busiest(yours, null)}`
+    : area && area.total >= PATTERN ? `${w.hour(top[0])} · ${d.busiestArea(zoneStores.length, zone)}`
+    // "no restocks at your store yet · last 30 days": the row keeps the first part (the window is inside).
+    : `${mine.total > 0 ? `${num(lang, mine.total)} ` : ""}${d.count(yours, mine.days, mine.total, false).split(/\s*[·・]\s*/)[0]}`;
+  const typical = sell.summary.medianSec != null && sell.summary.n >= 3 ? sell.summary.medianSec : null;
+  const sellLine = typical != null ? `${num(lang, typical < 120 ? typical : Math.round(typical / 60))} ${typical < 120 ? u.s : u.min} · ${d.typical}` : d.sellMeta(what, own.length, sell.summary.days);
+
   return (
     <>
-      <section className="pane p-5 sm:p-6" aria-labelledby="restock-times">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 id="restock-times" className="text-xl font-semibold">{d.title}</h2>
-          <span className="text-xs text-ink-3">{d.meta(what, own.length, mine.days, zone)}</span>
-        </div>
+      <Section id="restock-times" group={DASHBOARD_GROUP} icon={<ClockIcon />} title={d.title} summary={timesLine} defaultOpen={false}>
+        <div className="text-xs text-ink-3">{d.meta(what, own.length, mine.days, zone)}</div>
         {/* The numbers that used to be a sentence: busiest hour, next window, how long one lasts, how many. */}
         <StatGrid cols={4} className="mt-3">
           {patterned
@@ -181,34 +191,26 @@ export async function RestockTimes({ watches }: { watches: Rule[] }) {
           </div>
         )}
         {rep && <ReportsNote reports={rep} mark={patterned ? d.reportMarkBars : d.reportMarkDots} />}
-      </section>
+      </Section>
       <RestockTimeline rows={rows} nowMin={nowMin} clocks={Object.fromEntries([nowMin, ...rows.map((r) => r.min)].map((m) => [m, clockIn(pageLocale().lang, m)]))} tz={tz} zone={zone} days={mine.days} hidden={ownLine.hidden} yours={yours} Yours={d.Yours(own.length)} mixed={Boolean(areaLine && areaLine.points.length)} />
-      <section className="pane p-5 sm:p-6" aria-labelledby="sellout-times">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 id="sellout-times" className="text-xl font-semibold">{d.sellTitle}</h2>
-          <span className="text-xs text-ink-3">{d.sellMeta(what, own.length, sell.summary.days)}</span>
-        </div>
+      <Section id="sellout-times" group={DASHBOARD_GROUP} icon={<HourglassIcon />} title={d.sellTitle} summary={sellLine} defaultOpen={false}>
+        <div className="text-xs text-ink-3">{d.sellMeta(what, own.length, sell.summary.days)}</div>
         <div className="mt-3"><SellOutTimes data={sell} label={d.sellLabel(yours)} showStore={own.length > 1} limit={LIST} marks={marks} markLabels={d.mark} /></div>
-      </section>
+      </Section>
     </>
   );
 }
 
-/** Same footprint while the numbers load, so nothing below jumps. */
+/** Three folded rows while the numbers load, so nothing below jumps. */
 export function RestockTimesSkeleton() {
   return (
     <>
-      <section className="pane p-5 sm:p-6" aria-hidden>
-        <div className="skeleton h-6 w-56" />
-        <div className="skeleton mt-3 h-4 w-full max-w-xl" />
-        <div className="mt-4 flex h-32 items-end gap-[3px]">{Array.from({ length: 24 }, (_, i) => <div key={i} className="skeleton flex-1" style={{ height: `${20 + ((i * 37) % 60)}%` }} />)}</div>
-        <div className="skeleton mt-6 h-16 w-full" />
-      </section>
-      <section className="pane p-5 sm:p-6" aria-hidden>
-        <div className="skeleton h-6 w-44" />
-        <div className="skeleton mt-3 h-4 w-full max-w-lg" />
-        <div className="mt-5 space-y-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton h-6 w-full" />)}</div>
-      </section>
+      {[0, 1, 2].map((i) => (
+        <section key={i} className="pane flex items-center gap-3 px-4 py-3.5 sm:px-5" aria-hidden>
+          <div className="skeleton h-9 w-9 shrink-0 rounded-xl" />
+          <div className="min-w-0 flex-1"><div className="skeleton h-5 w-44" /><div className="skeleton mt-1.5 h-4 w-56 max-w-full" /></div>
+        </section>
+      ))}
     </>
   );
 }

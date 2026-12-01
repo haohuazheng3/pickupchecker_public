@@ -24,7 +24,9 @@ export function db(): NodePgDatabase<typeof schema> {
   const pools = targets.map((t) => {
     const pool = new Pool(poolConfig(t.url));
     // An idle connection the server closed (idle_session_timeout, a restart): the pool drops it and dials anew.
-    pool.on("error", (e) => console.error(`[db] ${t.name}: idle connection closed: ${e.message}`));
+    // A warning, not an error: it is how a frozen Vercel instance's connections end (about 4,600 a day on 11-26),
+    // and at error level it was the whole of the runtime error list, with the real ones underneath.
+    pool.on("error", (e) => console.warn(`[db] ${t.name}: idle connection closed: ${e.message}`));
     if (process.env.VERCEL) attachDatabasePool(pool);
     return { name: t.name, pool };
   });
@@ -159,16 +161,23 @@ export function isFailoverError(e: unknown): boolean {
 }
 
 /**
- * The server is out of connection slots (53300: max_connections, or only the slots reserved for the poller role
- * are left). It passes in seconds as other instances' idle connections close, so it is waited out, not failed.
+ * The server is out of connection slots (53300: max_connections, a role's own CONNECTION LIMIT, or only the slots
+ * reserved for the poller role are left). When every probe was refused this way the pool throws "no database
+ * answers: … too many connections for role …", which matches too, so the wait covers a refused probe as well as a
+ * refused query. It passes in seconds as other instances' idle connections close, so it is waited out, not failed.
  */
 export function isBusyError(e: unknown): boolean {
   const err = e as { code?: string; message?: string };
-  return err?.code === "53300" || /too many clients|remaining connection slots are reserved/i.test(err?.message ?? "");
+  return err?.code === "53300" || /too many clients|too many connections for role|remaining connection slots are reserved/i.test(err?.message ?? "");
 }
 
-/** Waits before each retry of a query refused for want of a slot: about 3.5 s in all, then the error stands. */
-export const BUSY_BACKOFF_MS = [250, 750, 1_000, 1_500];
+/**
+ * Waits before each retry of a query refused for want of a slot: about 8 s in all, then the error stands. It was
+ * 3.5 s until 2026-11-27: the refusals come in bursts of up to ten seconds when a crawler wakes many instances at
+ * once (Postgres's log, 11-15 to 11-27: every burst inside one 10 s span), and the ones that outlasted 3.5 s failed
+ * page renders that a few more seconds would have served.
+ */
+export const BUSY_BACKOFF_MS = [250, 500, 1_000, 1_500, 2_000, 2_500];
 
 /** Runs `run`, retrying a busy refusal after each BUSY_BACKOFF_MS wait (exported for the test). */
 export async function waitOutBusy<T>(run: () => Promise<T>, backoff: number[] = BUSY_BACKOFF_MS, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))): Promise<T> {

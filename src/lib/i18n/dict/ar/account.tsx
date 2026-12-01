@@ -5,6 +5,7 @@
 import { SPEED } from "@/lib/plans";
 import type { Dict } from "../en";
 import { ALERTS, ALERTS_G, DAYS, HOURS, N, SECONDS, STORES, TIMES, count, forms } from "./util";
+import type { ReferralStrings } from "@/lib/referralLink";
 
 const secs = (n: number) => count(n, SECONDS);
 /** The pricing table's rows: "iPhone واحد", "جهازا iPhone", "3 أجهزة iPhone". */
@@ -28,6 +29,47 @@ export const account: Dict["account"] = {
     send: "إرسال",
     close: "إغلاق",
   },
+
+  referral: {
+    chip: "ادعُ صديقًا · مكافأة نقدية 50%",
+    chipReady: "جاهز: {amount}",
+    title: "ادعُ صديقًا واحصل على مكافأة نقدية 50%",
+    lead: "تحصل على نصف ما يدفعه صديقك في أول 30 يومًا، نقدًا: {plus} مع Plus، {pro} مع Pro، {max} مع Max.",
+    linkLabel: "رابطك",
+    copy: "نسخ الرابط",
+    copied: "تم النسخ",
+    share: "مشاركة",
+    shareText: "أستخدم PickupChecker لتنبيهات توفر iPhone في متاجر Apple Store. هذا رابطي:",
+    stats: { signups: "سجّلوا", paying: "دفعوا", pending: "قيد الانتظار", available: "جاهز", paidOut: "تم صرفه" },
+    pendingNote: "مدة اعتماد المكافأة بعد الدفعة التي نتجت عنها (بالأيام): {days}.",
+    payout: {
+      title: "استلم مكافأتك",
+      below: "الحد الأدنى للصرف: {min}.",
+      method: "إلى أين نرسل المبلغ؟",
+      paypalHint: "بريد PayPal الإلكتروني",
+      venmoHint: "@username",
+      cashappHint: "$cashtag",
+      usOnly: "Venmo وCash App: للحسابات الأمريكية فقط.",
+      request: "اطلب صرف {amount}",
+      sending: "جارٍ الإرسال…",
+      requested: "طلبتَ صرف {amount} في {date}، إلى {method} {handle}. تُرسَل المبالغ يدويًا وتستغرق من 3 إلى 5 أيام عمل.",
+      errHandle: "لا يبدو هذا حسابًا في {method}. تحقق منه وحاول مجددًا.",
+      errMinimum: "الحد الأدنى للصرف: {min}.",
+      errOpen: "لديك مبلغ في طريقه إليك بالفعل.",
+      errGeneric: "لم تتم العملية. حاول مجددًا بعد لحظات.",
+    },
+    rulesTitle: "القواعد",
+    rules: [
+      "للعملاء الجدد فقط: يجب إنشاء الحساب عبر رابطك.",
+      "لا مكافأة عن حساباتك أنت.",
+      "لا مكافأة عن دفعة مستردة أو معترض عليها.",
+      "تُحتسب أول 30 يومًا فقط: الشهر الأول وأي ترقية تتم خلاله.",
+    ],
+    terms: "الشروط الكاملة",
+    history: "مكافآتك",
+    state: { pending: "قيد الانتظار حتى {date}", available: "جاهزة", requested: "طُلب الصرف", paid: "صُرفت", void: "ملغاة" },
+    close: "إغلاق",
+  } as ReferralStrings,
 
   plan: {
     title: "الباقة",
@@ -89,7 +131,7 @@ export const account: Dict["account"] = {
     allZone: (stores: number, zone: string) => `كل المتاجر الـ${N(stores)} على ${zone}`,
     reportMarkBars: "الأعمدة المتقطعة",
     reportMarkDots: "النقاط المفرغة",
-    sellTitle: "كم يصمد التوفر في متاجرك",
+    sellTitle: "كم يصمد التوفر",
     sellMeta: (what: string, stores: number, days: number) => `${what} · ${count(stores, STORES)} · آخر ${count(days, DAYS)}`,
     sellLabel: (y: string) => `في ${y}`,
   },

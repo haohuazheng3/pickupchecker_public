@@ -7,6 +7,7 @@ import type { NotifyText } from "./en";
 export const notifyDe: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` – ${quote}` : ""}. Tippen, um auf apple.com zu reservieren.`,
+  stillInStock: "Noch verfügbar",
   testTitle: "PickupChecker-Mitteilungen sind an",
   testBody: (time: string, device: string) => `Test um ${time} gesendet an: ${device}. Restock-Alarme kommen genauso, in Sekunden.`,
   device: {
@@ -53,5 +54,12 @@ export const notifyDe: NotifyText = {
     stepsOther: "Auf Android oder am Computer: pickupchecker.com/account öffnen und auf „Mitteilungen einschalten“ tippen.",
     after: "Bis ein Gerät eingeschaltet ist, kommen Ihre Alarme weiter per E-Mail; danach kommen sie als Mitteilung, und die E-Mail hört auf.",
     cta: (url: string) => `Anleitung mit Bildern: ${url}`,
+  },
+  cancelled: {
+    subject: (plan: string) => `Ihr PickupChecker-Abo ${plan} ist gekündigt`,
+    intro: (plan: string) => `Ihr PickupChecker-Abo ${plan} ist gekündigt: Es verlängert sich nicht, und Ihnen wird nichts mehr berechnet.`,
+    until: (date: string) => `Ihre Alarme laufen bis zum ${date} weiter, dem Ende des bereits bezahlten Zeitraums. Danach enden sie von selbst; Sie müssen nichts weiter tun.`,
+    resume: (url: string) => `Doch anders entschieden? Öffnen Sie bis dahin Ihr Konto und tippen Sie auf „Abo fortsetzen“: ${url}`,
+    confirm: "Bewahren Sie diese E-Mail als Bestätigung der Kündigung auf.",
   },
 };

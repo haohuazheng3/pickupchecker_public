@@ -5,6 +5,7 @@
 import { SPEED } from "@/lib/plans";
 import { num } from "@/lib/i18n/format";
 import type { Dict } from "../en";
+import type { ReferralStrings } from "@/lib/referralLink";
 
 const n = (x: number) => num("ko", x);
 
@@ -24,6 +25,47 @@ export const account: Dict["account"] = {
     send: "보내기",
     close: "닫기",
   },
+
+  referral: {
+    chip: "친구 추천 · 50% 캐시백",
+    chipReady: "{amount} 지급 가능",
+    title: "친구를 추천하고 50% 캐시백을 받으세요",
+    lead: "친구가 첫 30일 동안 결제한 금액의 절반을 현금으로 드려요. Plus: {plus}, Pro: {pro}, Max: {max}.",
+    linkLabel: "내 링크",
+    copy: "링크 복사",
+    copied: "복사됨",
+    share: "공유",
+    shareText: "저는 Apple Store iPhone 재입고 알림을 PickupChecker로 받고 있어요. 제 링크예요:",
+    stats: { signups: "가입", paying: "결제", pending: "대기 중", available: "지급 가능", paidOut: "지급 완료" },
+    pendingNote: "보상은 해당 결제일로부터 {days}일 뒤에 확정돼요.",
+    payout: {
+      title: "보상 받기",
+      below: "최소 지급 금액: {min}.",
+      method: "어디로 보내 드릴까요?",
+      paypalHint: "PayPal 이메일",
+      venmoHint: "@username",
+      cashappHint: "$cashtag",
+      usOnly: "Venmo와 Cash App은 미국 계정만 가능해요.",
+      request: "{amount} 지급 요청",
+      sending: "보내는 중…",
+      requested: "{date}에 {amount} 지급을 요청했어요. 받는 곳: {method} {handle}. 지급은 수작업으로 보내며, 영업일 기준 3~5일이 걸려요.",
+      errHandle: "올바른 {method} 계정이 아닌 것 같아요. 확인하고 다시 시도해 주세요.",
+      errMinimum: "최소 지급 금액: {min}.",
+      errOpen: "이미 보내는 중인 지급이 있어요.",
+      errGeneric: "처리되지 않았어요. 잠시 후 다시 시도해 주세요.",
+    },
+    rulesTitle: "규칙",
+    rules: [
+      "신규 고객만 해당돼요: 계정이 내 링크를 통해 만들어져야 해요.",
+      "본인 계정은 보상이 없어요.",
+      "환불되거나 이의가 제기된 결제는 보상이 없어요.",
+      "첫 30일만 인정돼요: 첫 달, 그리고 그 기간 안에 한 업그레이드.",
+    ],
+    terms: "전체 약관",
+    history: "내 보상",
+    state: { pending: "{date}까지 대기", available: "지급 가능", requested: "지급 요청됨", paid: "지급 완료", void: "취소됨" },
+    close: "닫기",
+  } as ReferralStrings,
 
   plan: {
     title: "요금제",
@@ -85,7 +127,7 @@ export const account: Dict["account"] = {
     allZone: (stores: number, zone: string) => `${zone} 전체 매장 ${n(stores)}곳`,
     reportMarkBars: "점선",
     reportMarkDots: "빈 점",
-    sellTitle: "내 매장 재입고는 얼마나 빨리 품절되나",
+    sellTitle: "얼마나 빨리 품절되나",
     sellMeta: (what: string, stores: number, days: number) => `${what} · 매장 ${n(stores)}곳 · 최근 ${n(days)}일`,
     sellLabel: (yours: string) => yours,
   },

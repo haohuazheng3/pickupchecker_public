@@ -1,10 +1,19 @@
 /** Small pieces every country's page template shares. */
 import { MODELS, placeTarget, storesIndexPath } from "@/lib/apple/catalog";
-import { ALL_CODES, COUNTRIES, prefixOf, type CountryCode } from "@/lib/apple/countries";
-import { NATIVE_LOCALES, englishPath, localeFromSegment, localesOf, pathInLocale, type Locale } from "@/lib/i18n/locales";
+import { ALL_CODES, COUNTRIES, prefixOf, type Country, type CountryCode } from "@/lib/apple/countries";
+import { longDay } from "@/lib/i18n/format";
+import { NATIVE_LOCALES, englishPath, localeFromSegment, localesOf, pathInLocale, type Lang, type Locale } from "@/lib/i18n/locales";
 
 /** When other countries' stores began to be tracked (the sources line of their pages). */
 export const INTL_TRACKING_LABEL = "November 2, 2026";
+/**
+ * The "live data since" date of a country's pages: the dictionary's own wording for the countries tracked from
+ * 2026-11-02 (their pages keep the text they had), the country's own first day for one that joined later
+ * (Mexico and Turkey, 2026-11-21).
+ */
+export function sinceLabel(c: Country, lang: Lang, fromDict: string): string {
+  return c.trackingSince === "2026-11-02" ? fromDict : longDay(lang, c.trackingSince);
+}
 
 export type EquivalentPage = "home" | "stores" | "restock-times" | "configs" | "api" | { model: string };
 

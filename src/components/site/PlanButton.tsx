@@ -27,13 +27,14 @@ export function PlanButton({ plan, label, primary }: { plan: PaidPlanKey; label:
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [current, setCurrent] = useState<PlanKey | null>(null);
+  const [cancelled, setCancelled] = useState(false);
   const [used, setUsed] = useState(0);
   const [reviewing, setReviewing] = useState(false);
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;
     let gone = false;
-    void fetchMe().then((me) => { if (!gone && me?.plan) { setCurrent(me.plan.key); setUsed(me.plan.used); } });
+    void fetchMe().then((me) => { if (!gone && me?.plan) { setCurrent(me.plan.key); setUsed(me.plan.used); setCancelled(Boolean(me.plan.cancelAtPeriodEnd)); } });
     return () => { gone = true; };
   }, [isLoaded, isSignedIn]);
   const subscribed = current != null && isPaidPlan(current);
@@ -50,7 +51,13 @@ export function PlanButton({ plan, label, primary }: { plan: PaidPlanKey; label:
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setBusy(false); }
   };
   if (current === plan || done) {
-    return <a href="/account#plan" className="btn btn-ghost mt-6 w-full">{done ? fill(t.button.onPlan, { plan: PLANS[plan].name }) : t.button.yourPlan}</a>;
+    // The way out next to it (2026-11-22): members looked for cancelling on this page, then wrote in.
+    return (
+      <>
+        <a href="/account#plan" className="btn btn-ghost mt-6 w-full">{done ? fill(t.button.onPlan, { plan: PLANS[plan].name }) : t.button.yourPlan}</a>
+        {!done && !cancelled && <a href="/account/cancel" className="mt-3 block text-center text-sm text-ink-2 underline decoration-ink-3/50 underline-offset-4 hover:text-ink" onClick={() => track("cancel_shortcut", { from: "pricing", plan })}>{t.plan.cancelSub}</a>}
+      </>
+    );
   }
   const up = subscribed && comparePlans(plan, current!) > 0;
   const text = subscribed ? fill(up ? t.plan.upgradeTo : t.plan.switchTo, { plan: PLANS[plan].name }) : label;

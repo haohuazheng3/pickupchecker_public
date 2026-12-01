@@ -5,6 +5,7 @@
 import type { Dict } from "../en";
 import { SPEED } from "@/lib/plans";
 import { n } from "./common";
+import type { ReferralStrings } from "@/lib/referralLink";
 
 export const account: Dict["account"] = {
   loading: "載入中",
@@ -22,6 +23,47 @@ export const account: Dict["account"] = {
     send: "提交",
     close: "關閉",
   },
+
+  referral: {
+    chip: "推薦朋友 · 50% 現金回贈",
+    chipReady: "{amount} 可提取",
+    title: "推薦朋友，賺取 50% 現金回贈",
+    lead: "朋友首 30 天所付金額的一半歸你，以現金（美元）發放：Plus {plus}、Pro {pro}、Max {max}。",
+    linkLabel: "你的連結",
+    copy: "複製連結",
+    copied: "已複製",
+    share: "分享",
+    shareText: "我用 PickupChecker 接收 Apple Store 的 iPhone 補貨提醒。這是我的連結：",
+    stats: { signups: "已註冊", paying: "已付費", pending: "待確認", available: "可提取", paidOut: "已發放" },
+    pendingNote: "每筆獎賞會在相關付款的 {days} 天後確認。",
+    payout: {
+      title: "提取獎賞",
+      below: "滿 {min} 即可申請提取。",
+      method: "要轉到哪裡？",
+      paypalHint: "PayPal 電郵地址",
+      venmoHint: "@username",
+      cashappHint: "$cashtag",
+      usOnly: "Venmo 和 Cash App 只適用於美國帳戶。",
+      request: "申請提取 {amount}",
+      sending: "提交中…",
+      requested: "已於 {date} 申請提取 {amount}，轉至 {method} {handle}。款項由人手轉出，需時 3 至 5 個工作天。",
+      errHandle: "這看來不是 {method} 帳戶。請檢查後再試一次。",
+      errMinimum: "滿 {min} 才可申請提取。",
+      errOpen: "你已有一筆款項正在轉出。",
+      errGeneric: "未能完成。請稍後再試。",
+    },
+    rulesTitle: "規則",
+    rules: [
+      "只限新客戶：對方必須經你的連結開立帳戶。",
+      "你自己的帳戶沒有獎賞。",
+      "已退款或有爭議的付款沒有獎賞。",
+      "只計算首 30 天：首月費用，以及期間內的升級。",
+    ],
+    terms: "完整條款",
+    history: "你的獎賞",
+    state: { pending: "{date} 前待確認", available: "可提取", requested: "已申請提取", paid: "已發放", void: "已取消" },
+    close: "關閉",
+  } as ReferralStrings,
 
   plan: {
     title: "方案",
@@ -83,7 +125,7 @@ export const account: Dict["account"] = {
     allZone: (stores: number, zone: string) => `同一時區（${zone}）全部 ${n(stores)} 間分店`,
     reportMarkBars: "虛線",
     reportMarkDots: "空心點",
-    sellTitle: "你的補貨幾快售罄",
+    sellTitle: "補貨幾快售罄",
     sellMeta: (what: string, stores: number, days: number) => `${what} · ${n(stores)} 間分店 · 過去 ${n(days)} 日`,
     sellLabel: (yours: string) => yours,
   },

@@ -4,6 +4,7 @@
  */
 import type { Dict } from "../en";
 import { n, plural } from "./util";
+import type { ReferralStrings } from "@/lib/referralLink";
 
 const stores = (k: number) => plural(k, "Store", "Stores");
 
@@ -23,6 +24,47 @@ export const account: Dict["account"] = {
     send: "Senden",
     close: "Schließen",
   },
+
+  referral: {
+    chip: "Freunde werben · 50 % Cashback",
+    chipReady: "{amount} bereit",
+    title: "Freunde werben, 50 % Cashback erhalten",
+    lead: "Sie erhalten die Hälfte dessen, was geworbene Freunde in ihren ersten 30 Tagen zahlen, als Geld ausgezahlt: {plus} bei Plus, {pro} bei Pro, {max} bei Max.",
+    linkLabel: "Ihr Link",
+    copy: "Link kopieren",
+    copied: "Kopiert",
+    share: "Teilen",
+    shareText: "Ich nutze PickupChecker für iPhone-Restock-Alarme in Apple Stores. Hier ist mein Link:",
+    stats: { signups: "Registriert", paying: "Bezahlt", pending: "Ausstehend", available: "Auszahlbar", paidOut: "Ausgezahlt" },
+    pendingNote: "Eine Prämie wird {days} Tage nach der Zahlung freigegeben, aus der sie stammt.",
+    payout: {
+      title: "Auszahlen lassen",
+      below: "Auszahlungen gibt es ab {min}.",
+      method: "Wohin sollen wir das Geld senden?",
+      paypalHint: "PayPal-E-Mail-Adresse",
+      venmoHint: "@username",
+      cashappHint: "$cashtag",
+      usOnly: "Venmo und Cash App: nur US-Konten.",
+      request: "{amount} anfordern",
+      sending: "Wird gesendet…",
+      requested: "{amount} angefordert am {date}, an {method} {handle}. Auszahlungen werden von Hand gesendet und dauern 3 bis 5 Werktage.",
+      errHandle: "Das sieht nicht nach einem Konto bei {method} aus. Bitte prüfen Sie es und versuchen Sie es erneut.",
+      errMinimum: "Auszahlungen gibt es ab {min}.",
+      errOpen: "Eine Auszahlung an Sie ist bereits unterwegs.",
+      errGeneric: "Das hat nicht geklappt. Bitte versuchen Sie es gleich noch einmal.",
+    },
+    rulesTitle: "Regeln",
+    rules: [
+      "Nur Neukunden: Das Konto muss über Ihren Link erstellt werden.",
+      "Ihre eigenen Konten bringen nichts ein.",
+      "Eine erstattete oder angefochtene Zahlung bringt nichts ein.",
+      "Es zählen nur die ersten 30 Tage: der erste Monat und ein Upgrade in dieser Zeit.",
+    ],
+    terms: "Vollständige Bedingungen",
+    history: "Ihre Prämien",
+    state: { pending: "ausstehend bis {date}", available: "bereit", requested: "Auszahlung angefordert", paid: "ausgezahlt", void: "storniert" },
+    close: "Schließen",
+  } as ReferralStrings,
 
   plan: {
     title: "Tarif",
@@ -84,7 +126,7 @@ export const account: Dict["account"] = {
     allZone: (k: number, zone: string) => `Alle ${n(k)} Stores (${zone})`,
     reportMarkBars: "Gestrichelt",
     reportMarkDots: "Hohle Punkte",
-    sellTitle: "Wie schnell Ihre Restocks ausverkauft sind",
+    sellTitle: "Wie schnell sie ausverkauft sind",
     sellMeta: (what: string, k: number, days: number) => `${what} · ${stores(k)} · letzte ${days} Tage`,
     sellLabel: (yours: string) => `in ${yours}`,
   },

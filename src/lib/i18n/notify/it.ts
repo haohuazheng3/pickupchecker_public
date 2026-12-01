@@ -4,6 +4,7 @@ import type { NotifyText } from "./en";
 export const notifyIt: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. Tocca per prenotarlo su apple.com.`,
+  stillInStock: "Ancora disponibile",
   testTitle: "Le notifiche di PickupChecker sono attive",
   testBody: (time: string, device: string) => `Prova inviata alle ${time} al tuo ${device}. Gli avvisi di rifornimento arrivano allo stesso modo, in pochi secondi.`,
   device: {
@@ -50,5 +51,12 @@ export const notifyIt: NotifyText = {
     stepsOther: "Su Android o computer: apra pickupchecker.com/account e tocchi «Attiva le notifiche».",
     after: "Finché nessun dispositivo è attivo, gli avvisi continuano ad arrivare per e-mail; da quel momento arrivano come notifiche e l’e-mail si ferma.",
     cta: (url: string) => `Guida con immagini: ${url}`,
+  },
+  cancelled: {
+    subject: (plan: string) => `Il tuo piano PickupChecker ${plan} è stato disdetto`,
+    intro: (plan: string) => `Il tuo abbonamento PickupChecker ${plan} è stato disdetto: non si rinnoverà e non ti verrà addebitato altro.`,
+    until: (date: string) => `I tuoi avvisi continuano fino al ${date}, la fine del periodo già pagato. Dopo si fermano da soli; non devi fare nient'altro.`,
+    resume: (url: string) => `Hai cambiato idea? Prima di allora apri il tuo account e tocca "Riattiva l'abbonamento": ${url}`,
+    confirm: "Conserva questa email come conferma della disdetta.",
   },
 };

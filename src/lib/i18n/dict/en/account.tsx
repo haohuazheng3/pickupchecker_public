@@ -3,6 +3,7 @@
  * these functions raw and print as the site always has; another language may format them (format.num …). Strings
  * with **bold** / [label](href) render through <Md>.
  */
+import type { ReferralStrings } from "@/lib/referralLink";
 import { SPEED, SPEED_PERKS } from "@/lib/plans";
 import type { SourceStrings } from "@/lib/survey/sources";
 
@@ -28,6 +29,51 @@ export const account = {
     send: "Send",
     close: "Close",
   } as SourceStrings,
+
+  /**
+   * The referral box (ReferralChip, lib/referral.ts): a member's link, what it has earned and the payout request.
+   * Money is always US dollars; the brand names PayPal, Venmo and Cash App stay as written.
+   */
+  referral: {
+    chip: "Refer a friend · 50% cash back",
+    chipReady: "{amount} ready",
+    title: "Refer a friend, get 50% cash back",
+    lead: "You get half of what a friend pays in their first 30 days, in cash: {plus} on Plus, {pro} on Pro, {max} on Max.",
+    linkLabel: "Your link",
+    copy: "Copy link",
+    copied: "Copied",
+    share: "Share",
+    shareText: "I use PickupChecker for iPhone restock alerts at Apple Stores. Here is my link:",
+    stats: { signups: "Signed up", paying: "Paid", pending: "Pending", available: "Ready", paidOut: "Paid out" },
+    pendingNote: "A reward clears {days} days after the payment it comes from.",
+    payout: {
+      title: "Get paid",
+      below: "Payouts start at {min}.",
+      method: "Where should we send it?",
+      paypalHint: "PayPal email",
+      venmoHint: "@username",
+      cashappHint: "$cashtag",
+      usOnly: "Venmo and Cash App: US accounts only.",
+      request: "Request {amount}",
+      sending: "Sending…",
+      requested: "{amount} requested on {date}, to {method} {handle}. Payouts are sent by hand and take 3 to 5 business days.",
+      errHandle: "That does not look like a {method} account. Check it and try again.",
+      errMinimum: "Payouts start at {min}.",
+      errOpen: "You already have a payout on its way.",
+      errGeneric: "That did not go through. Try again in a moment.",
+    },
+    rulesTitle: "Rules",
+    rules: [
+      "New customers only: the account must be created through your link.",
+      "Your own accounts earn nothing.",
+      "A refunded or disputed payment earns nothing.",
+      "Only the first 30 days count: the first month, and an upgrade made in it.",
+    ],
+    terms: "Full terms",
+    history: "Your rewards",
+    state: { pending: "pending until {date}", available: "ready", requested: "payout requested", paid: "paid", void: "cancelled" },
+    close: "Close",
+  } as ReferralStrings,
 
   plan: {
     title: "Plan",
@@ -100,7 +146,7 @@ export const account = {
     /** Starts the other trackers' footnote under the charts. */
     reportMarkBars: "Dashed",
     reportMarkDots: "Hollow dots",
-    sellTitle: "How fast your restocks sell out",
+    sellTitle: "How fast they sell out",
     sellMeta: (what: string, stores: number, days: number) => `${what} · ${s(stores, "store")} · last ${days} days`,
     /** Completes "A typical iPhone Duo restock … sold out in about 60–80 seconds". */
     sellLabel: (yours: string) => `at ${yours}`,

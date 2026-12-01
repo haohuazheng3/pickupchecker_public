@@ -3,7 +3,10 @@
  * names and dollar amounts stay as they are (billing is in USD everywhere).
  */
 import type { Dict } from "../en";
+import { ALL_STORES } from "@/lib/apple/catalog";
+import { ALL_CODES } from "@/lib/apple/countries";
 import { n, tiendas, reposiciones } from "./words";
+import type { ReferralStrings } from "@/lib/referralLink";
 
 const s = (k: number, one: string, many: string) => `${n(k)} ${k === 1 ? one : many}`;
 
@@ -23,6 +26,47 @@ export const account: Dict["account"] = {
     send: "Enviar",
     close: "Cerrar",
   },
+
+  referral: {
+    chip: "Invita a un amigo · 50 % de cashback",
+    chipReady: "{amount} por cobrar",
+    title: "Invita a un amigo y gana un 50 % de cashback",
+    lead: "La mitad de lo que un amigo pague en sus primeros 30 días es para ti, en dinero: {plus} con Plus, {pro} con Pro, {max} con Max.",
+    linkLabel: "Tu enlace",
+    copy: "Copiar enlace",
+    copied: "Copiado",
+    share: "Compartir",
+    shareText: "Uso PickupChecker para recibir alertas de reposición de iPhone en las Apple Store. Este es mi enlace:",
+    stats: { signups: "Registrados", paying: "Pagaron", pending: "Pendiente", available: "Listo", paidOut: "Pagado" },
+    pendingNote: "Una recompensa se libera {days} días después del pago del que procede.",
+    payout: {
+      title: "Cobrar",
+      below: "Los pagos empiezan en {min}.",
+      method: "¿Adónde te lo enviamos?",
+      paypalHint: "Correo de PayPal",
+      venmoHint: "@username",
+      cashappHint: "$cashtag",
+      usOnly: "Venmo y Cash App: solo cuentas de EE. UU.",
+      request: "Solicitar {amount}",
+      sending: "Enviando…",
+      requested: "Solicitaste {amount} el {date}, a {method} {handle}. Los pagos se envían a mano y tardan de 3 a 5 días hábiles.",
+      errHandle: "Eso no parece una cuenta de {method}. Revísala e inténtalo de nuevo.",
+      errMinimum: "Los pagos empiezan en {min}.",
+      errOpen: "Ya tienes un pago en camino.",
+      errGeneric: "No se ha podido completar. Inténtalo de nuevo en un momento.",
+    },
+    rulesTitle: "Reglas",
+    rules: [
+      "Solo clientes nuevos: la cuenta debe crearse a través de tu enlace.",
+      "Tus propias cuentas no generan nada.",
+      "Un pago reembolsado o disputado no genera nada.",
+      "Solo cuentan los primeros 30 días: el primer mes y una mejora de plan hecha en ese mes.",
+    ],
+    terms: "Condiciones completas",
+    history: "Tus recompensas",
+    state: { pending: "pendiente hasta el {date}", available: "lista", requested: "pago solicitado", paid: "pagada", void: "cancelada" },
+    close: "Cerrar",
+  } as ReferralStrings,
 
   plan: {
     title: "Plan",
@@ -84,7 +128,7 @@ export const account: Dict["account"] = {
     allZone: (stores: number, zone: string) => `Las ${n(stores)} tiendas con ${zone}`,
     reportMarkBars: "En discontinua",
     reportMarkDots: "Puntos huecos",
-    sellTitle: "Cuánto tardan en agotarse tus reposiciones",
+    sellTitle: "Cuánto tardan en agotarse",
     sellMeta: (what: string, stores: number, days: number) => `${what} · ${tiendas(stores)} · últimos ${n(days)} días`,
     sellLabel: (yours: string) => `en ${yours}`,
   },
@@ -114,7 +158,7 @@ export const account: Dict["account"] = {
     metaDescription: "Alertas de stock para recogida de iPhone: tus tiendas comprobadas cada 5 segundos y un aviso unos 3 segundos después de una reposición. Plus, $5 al mes por 10 alertas; Pro, $10 por 20; Max, $20 por 50. Cancela cuando quieras.",
     title: "Precios",
     lead: "**Una alerta = una tienda × un iPhone exacto.** Consultar es gratis.",
-    chips: ["468 Apple Store en 19 países", "Cancela cuando quieras", "Tarjeta o Link"],
+    chips: [`${n(ALL_STORES.length)} Apple Store en ${ALL_CODES.length} países`, "Cancela cuando quieras", "Tarjeta o Link"],
     speedTitle: "¿Qué tan rápido es? Lo previsto y lo medido",
     speedAnswer: (v) => `Las tiendas a las que apuntan tus alertas se comprueban, según lo previsto, cada 5 segundos. Medido en los últimos 7 días en EE. UU., el intervalo entre dos respuestas para una de esas tiendas fue de **${v.p50}** en la mediana y de ${v.p95} en el percentil 95. Todos los planes tienen el mismo ritmo.`,
     speedPlanned: "Las tiendas a las que apuntan tus alertas se comprueban, según lo previsto, cada 5 segundos, y las demás cada 15 segundos. Las cifras medidas aparecerán aquí cuando haya una semana de comprobaciones registrada. Todos los planes tienen el mismo ritmo.",

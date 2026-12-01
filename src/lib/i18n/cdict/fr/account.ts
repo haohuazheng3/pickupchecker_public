@@ -19,6 +19,7 @@ export const account: CDict["account"] = {
     lastAlert: " · dernière alerte {when}",
     stopped: "arrêté : réactivez-le sur cet appareil",
     remove: "Supprimer",
+    thisDevice: "Cet appareil",
   },
 
   push: {
@@ -113,5 +114,19 @@ export const account: CDict["account"] = {
     help: "Les notifications, les e-mails d’alerte et le paiement Stripe suivent ce choix ; les prix restent dans la devise de chaque magasin, les heures dans le fuseau horaire de chaque magasin.",
     alertsIn: "Langue actuelle de vos alertes : {lang}.",
     saving: "Enregistrement…",
+  },
+  del: {
+    title: "Supprimer le compte",
+    summary: "Supprimer définitivement votre compte et ses données",
+    lead: "Cette action supprime votre compte, vos alertes, les appareils qui reçoivent vos notifications et l’historique de vos alertes. Elle est irréversible.",
+    plan: "Votre formule {plan} prend fin immédiatement et vous ne serez plus prélevé. Les jours restants ne sont pas remboursés.",
+    planEnding: "Votre formule {plan}, payée jusqu’au {date}, prend fin immédiatement. Les jours restants ne sont pas remboursés.",
+    rewards: "Les récompenses de parrainage non encore versées ({amount}) sont perdues.",
+    kept: "Les justificatifs de vos paiements passés restent chez Stripe, comme l’exige la législation fiscale.",
+    start: "Supprimer mon compte",
+    confirmQ: "Supprimer définitivement {email} ?",
+    confirm: "Oui, supprimer",
+    keep: "Garder mon compte",
+    failed: "Votre compte n’a pas été supprimé. Réessayez dans une minute ou écrivez à hello@pickupchecker.com.",
   },
 };

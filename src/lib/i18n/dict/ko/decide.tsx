@@ -5,6 +5,7 @@
  * x.storeName), 나라 이름은 places.countryLabel로 써요(한국 페이지에서는 views.tsx처럼 "국내").
  * 확인 주기는 15초(전체)와 5초(알림 매장)뿐이고, API 캐시 30초는 "간격"으로 써요. 모델 이름·용량·브랜드·URL은 번역하지 않아요.
  */
+import { OTHER_COUNTRIES as OC, OTHER_COUNTRIES_BESIDES_US as OC1 } from "@/lib/i18n/counts";
 import type { Faq } from "@/lib/content/types";
 import type { Country } from "@/lib/apple/countries";
 import type { DuoSupply } from "@/lib/content/duoDecide";
@@ -194,7 +195,7 @@ const configs: DecideDict["configs"] = {
       { q: co.length > 1 ? `${iGa(x.colour(co[1].key))} ${x.colour(co[0].key)}보다 구하기 어렵나요?` : "한 색상이 다른 색상보다 구하기 어렵나요?", a: co.length > 1 && d.n ? `조금요: ${iGa(x.colour(co[0].key))} 재입고의 ${pct(co[0].share)}, ${iGa(x.colour(co[1].key))} ${pct(co[1].share)}였어요. 용량 간 차이가 훨씬 크니, 용량을 먼저 정하고 그 용량의 두 색상 모두에 알림을 걸어 두세요.` : "색상 비교는 재입고가 쌓이면 표시돼요." },
       { q: `${at(x.c)} 1TB나 2TB iPhone Duo 재고가 뜨기도 하나요?`, a: (() => { const big = d.byPart.filter((r) => /^(1|2)TB$/.test(r.storage)); const bn = big.reduce((a, r) => a + r.restocks, 0); const most = big.length ? Math.max(...big.map((r) => r.stores)) : 0; return bn ? `네, 하지만 드물어요: 전체 ${n(d.n)}회 중 1TB·2TB 모델 재입고는 ${n(bn)}회(${pct(bn / d.n)}), 많아야 매장 ${n(most)}곳에서였어요. 한 번 뜨면 더 오래 남아 있어서(원하는 사람이 적어요) 드물게 울려도 알림 한 자리를 쓸 가치가 있어요.` : `아직 저희 데이터에는 없어요: ${longDate(d.since)} 이후 ${at(x.c)} 1TB·2TB 모델의 확인된 재입고가 없어요.`; })() },
       { q: "알림은 한 구성에만 걸까요, 여러 구성에 걸까요?", a: `여러 구성, 적은 매장에요: 상위 3개 구성이 ${at(x.c)} 재입고의 ${d.n ? pct(d.byPart.slice(0, 3).reduce((a, r) => a + r.restocks, 0) / d.n) : "대부분"}을 차지했어요. 가까운 매장 3곳 × 구성 3개면 알림 9개로 Plus 요금제에 들어가고, 정확히 원하는 구성은 네 번째로 추가하세요.` },
-      { q: "다른 나라도 구성 비율이 같나요?", a: `항상 같지는 않아요: 나라마다 배정 물량이 따로 있어서 그 나라 페이지의 순위는 다를 수 있어요. ‘다른 나라’ 아래 링크로 PickupChecker가 추적하는 나머지 18개국의 같은 페이지를 열 수 있고, 기록이 가장 긴 건 미국 페이지(${longDate("2026-10-29")}부터)예요.` },
+      { q: "다른 나라도 구성 비율이 같나요?", a: `항상 같지는 않아요: 나라마다 배정 물량이 따로 있어서 그 나라 페이지의 순위는 다를 수 있어요. ‘다른 나라’ 아래 링크로 PickupChecker가 추적하는 나머지 ${OC}개국의 같은 페이지를 열 수 있고, 기록이 가장 긴 건 미국 페이지(${longDate("2026-10-29")}부터)예요.` },
     ];
   },
   sources: { apple: "Apple: iPhone Duo 구성과 가격", pickup: "Apple: 매장 픽업", log: "PickupChecker: 이 페이지의 계산에 쓴 재입고 기록" },
@@ -449,7 +450,7 @@ const channels: DecideDict["channels"] = {
     "Apple 보증은 영수증이 아니라 기기를 따라가요. 다만 구매 증명을 요구받을 수 있고, 개인 거래는 Apple의 구매 증명을 줄 수 없어요.",
     "일주일 기다림보다 큰 웃돈은 조급함에 내는 값이에요. 그걸 알고 결정하세요.",
   ],
-  abroadLead: (x: ChannelsView) => `대부분 가능하지만 확인할 게 있어요: Apple에서 산 iPhone은 대부분 나라에서 언락 상태로 팔리고, Apple 보증 서비스는 예외를 두고 국제적으로 제공되며, 모델이 집에서 쓰는 통신사의 주파수 대역을 지원해야 해요. eSIM도요. Apple 구매 페이지는 모든 나라에서 iPhone Duo를 eSIM 전용으로 안내해요. 진짜 비용은 세금이에요: ${x.c.pricesIncludeTax ? "해외에서 내는 가격에는 돌려받지 못할 수도 있는 현지 세금이 들어 있고" : "판매세가 계산대에서 더해지고"}, 돌아올 때 세관에서 관세가 붙을 수 있어요. PickupChecker는 ${x.us ? "다른 18개국" : "미국과 다른 17개국"}을 추적하니, 재고 자체는 각 나라 페이지에서 확인할 수 있어요.`,
+  abroadLead: (x: ChannelsView) => `대부분 가능하지만 확인할 게 있어요: Apple에서 산 iPhone은 대부분 나라에서 언락 상태로 팔리고, Apple 보증 서비스는 예외를 두고 국제적으로 제공되며, 모델이 집에서 쓰는 통신사의 주파수 대역을 지원해야 해요. eSIM도요. Apple 구매 페이지는 모든 나라에서 iPhone Duo를 eSIM 전용으로 안내해요. 진짜 비용은 세금이에요: ${x.c.pricesIncludeTax ? "해외에서 내는 가격에는 돌려받지 못할 수도 있는 현지 세금이 들어 있고" : "판매세가 계산대에서 더해지고"}, 돌아올 때 세관에서 관세가 붙을 수 있어요. PickupChecker는 ${x.us ? `다른 ${OC}개국` : `미국과 다른 ${OC1}개국`}을 추적하니, 재고 자체는 각 나라 페이지에서 확인할 수 있어요.`,
   abroadKeys: () => [
     "구입 전: 서비스 제공 지역이 적힌 Apple 보증 페이지, 모델의 주파수 대역·SIM 목록, 내 통신사의 eSIM 지원.",
     "영수증을 보관하세요. 서비스와 반품은 구입한 나라의 규정을 따라요.",
@@ -514,7 +515,7 @@ const api: DecideDict["api"] = {
   perMinute: "주소당 분당 요청 수",
   keysNeeded: "필요한 API 키",
   endpointsLead: (x: ApiView) => `GET 엔드포인트 세 개, 전부 JSON, 전부 https://pickupchecker.com/api/v1 아래에 있어요: \`stock\`은 ${dom(x.c)} 모든 Apple Store와 지금 픽업 가능한 구성, 마지막 확인 시각을, \`restocks\`는 최근 1~168시간의 확인된 재입고를 최신순으로 각각 아직 재고가 있는지와 함께, \`iphone-duo\`는 \`stock?model=duo\`의 단축 경로예요. 나라 코드는 경로에 들어가고(${x.c.cc}${x.c.cc === "uk" ? ", gb도 허용" : ""}), 모델은 duo, 18-pro, 18-pro-max예요.`,
-  endpointsCaption: "엔드포인트({country}는 us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at, be 중 하나)",
+  endpointsCaption: "엔드포인트({country}는 us, ca, uk, au, de, fr, it, es, jp, kr, hk, sg, ae, ch, nl, se, tw, at, be, mx, tr 중 하나)",
   endpointsHead: ["엔드포인트", "돌려주는 것", "매개변수"],
   endpointsRows: (x: ApiView) => [
     { path: `/api/v1/${x.c.cc}/stock`, returns: "모든 매장: in_stock, 재고 있는 구성, last_checked_at, last_in_stock_at. 요약에 stores_in_stock.", params: "model(duo | 18-pro | 18-pro-max), storage(예: 512GB), color(예: night-sky)" },

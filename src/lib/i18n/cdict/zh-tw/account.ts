@@ -22,6 +22,7 @@ export const account: CDict["account"] = {
     lastAlert: " · 上次通知 {when}",
     stopped: "已停止——請在那台裝置上重新開啟",
     remove: "移除",
+    thisDevice: "這台裝置",
   },
 
   push: {
@@ -117,5 +118,19 @@ export const account: CDict["account"] = {
     help: "推播、通知 Email 與 Stripe 結帳頁都會依照這個設定；價格維持各門市的幣別，時間用各門市當地的時區。",
     alertsIn: "你的通知目前使用的語言：{lang}。",
     saving: "儲存中…",
+  },
+  del: {
+    title: "刪除帳號",
+    summary: "永久移除你的帳號與資料",
+    lead: "這會刪除你的帳號、通知設定、接收通知的裝置，以及通知紀錄，而且無法復原。",
+    plan: "你的 {plan} 方案會立即終止，不會再向你收費；剩餘天數不予退款。",
+    planEnding: "你已付費到 {date} 的 {plan} 方案也會立即終止；剩餘天數不予退款。",
+    rewards: "尚未發放的推薦獎勵（{amount}）將一併放棄。",
+    kept: "過去的付款紀錄依稅法規定仍會保留在 Stripe。",
+    start: "刪除我的帳號",
+    confirmQ: "確定要永久刪除 {email} 嗎？",
+    confirm: "是，刪除",
+    keep: "保留我的帳號",
+    failed: "帳號沒有刪除成功。請稍後再試，或來信 hello@pickupchecker.com。",
   },
 };

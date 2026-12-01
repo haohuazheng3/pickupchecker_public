@@ -200,6 +200,20 @@ a:active { opacity: .7; }
 .chip:active { transform: scale(.96); }
 .chip[aria-pressed="true"], .chip[data-on="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 .chip-sm { padding: .4rem .75rem; font-size: .8125rem; }
+/* The referral label on the dashboard (owner 2026-11-21: the logo's green, easy to spot): the logo's own two colours,
+   mint #35e38c and ink #0d1411, the same in both themes. */
+.refer-pill {
+  display: inline-flex; align-items: center; gap: .5rem; max-width: 100%;
+  padding: .55rem 1rem; border-radius: 999px; border: 0;
+  background: #35e38c; color: #0d1411; font-weight: 700; font-size: .875rem; line-height: 1.25;
+  box-shadow: 0 10px 26px -12px rgba(53, 227, 140, .9), inset 0 0 0 1px rgba(13, 20, 17, .08);
+  transition: transform .12s ease, background .2s ease, box-shadow .2s ease;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.refer-pill:hover { background: #5cf0a5; transform: translateY(-1px); }
+.refer-pill:active { transform: scale(.97); }
+.refer-pill-badge { flex-shrink: 0; white-space: nowrap; border-radius: 999px; background: #0d1411; color: #35e38c; padding: .15rem .55rem; font-size: .75rem; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .refer-pill { transition: none; } }
 
 /* inputs */
 .input {

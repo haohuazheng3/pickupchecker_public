@@ -19,6 +19,7 @@ export const account: CDict["account"] = {
     lastAlert: " · letzter Alarm {when}",
     stopped: "gestoppt – auf dem Gerät wieder einschalten",
     remove: "Entfernen",
+    thisDevice: "Dieses Gerät",
   },
 
   push: {
@@ -113,5 +114,19 @@ export const account: CDict["account"] = {
     help: "Pushes, Alarm-E-Mails und der Checkout von Stripe folgen dieser Wahl; Preise bleiben in der Währung des jeweiligen Stores, Uhrzeiten in seiner Zeitzone.",
     alertsIn: "Ihre Alarme werden derzeit auf {lang} gesendet.",
     saving: "Wird gespeichert…",
+  },
+  del: {
+    title: "Konto löschen",
+    summary: "Ihr Konto und seine Daten endgültig entfernen",
+    lead: "Damit werden Ihr Konto, Ihre Alarme, die Geräte, die Ihre Benachrichtigungen erhalten, und Ihr Alarmverlauf gelöscht. Das lässt sich nicht rückgängig machen.",
+    plan: "Ihr Tarif {plan} endet sofort und wird nicht erneut berechnet. Die verbleibenden Tage werden nicht erstattet.",
+    planEnding: "Ihr Tarif {plan}, bezahlt bis {date}, endet sofort. Die verbleibenden Tage werden nicht erstattet.",
+    rewards: "Noch nicht ausgezahlte Prämien für geworbene Freunde ({amount}) verfallen.",
+    kept: "Belege früherer Zahlungen bleiben bei Stripe, wie es das Steuerrecht verlangt.",
+    start: "Mein Konto löschen",
+    confirmQ: "{email} endgültig löschen?",
+    confirm: "Ja, löschen",
+    keep: "Konto behalten",
+    failed: "Ihr Konto wurde nicht gelöscht. Bitte versuchen Sie es in einer Minute erneut oder schreiben Sie an hello@pickupchecker.com.",
   },
 };

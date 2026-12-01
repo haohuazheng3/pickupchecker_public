@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "./db";
 import { stripe } from "./stripe";
 import { env } from "./env";
+import { logOps } from "./ops";
 import { notifyText } from "./i18n/notify";
 import type { Lang } from "./i18n/locales";
 import { SPEED, PLANS, comparePlans, planFromPrice, planInForce, priceIdFor, effectivePlan, type PaidPlanKey } from "./plans";
@@ -39,39 +40,35 @@ export async function syncSubscription(sub: Stripe.Subscription): Promise<void> 
   const { plan, nextPlan } = planInForce(pricePlan, sub.metadata, item?.current_period_end);
   const alertLimit = PLANS[plan].limit;
   const periodEnd = item?.current_period_end ? new Date(item.current_period_end * 1000) : null;
-  await db()
-    .insert(schema.subscriptions)
-    .values({
-      id: sub.id,
-      userId,
-      model: "all",
-      plan,
-      alertLimit,
-      status: sub.status,
-      priceId: price?.id ?? null,
-      currentPeriodEnd: periodEnd,
-      cancelAtPeriodEnd: endsScheduled(sub),
-      nextPlan,
-      updatedAt: new Date(),
-    })
-    .onConflictDoUpdate({
-      target: schema.subscriptions.id,
-      set: {
-        plan,
-        alertLimit,
-        status: sub.status,
-        priceId: price?.id ?? null,
-        currentPeriodEnd: periodEnd,
-        cancelAtPeriodEnd: endsScheduled(sub),
-        nextPlan,
-        updatedAt: new Date(),
-      },
-    });
+  // An account its member deleted (lib/account/delete.ts): the deletion ended this subscription at Stripe, and the
+  // event that says so arrives after the rows are gone. Nothing to mirror, and not an error for Stripe to retry.
+  const [owner] = await db().select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+  if (!owner) {
+    await logOps("web", "info", "stripe: subscription event for an account that no longer exists, nothing mirrored", { subscriptionId: sub.id, status: sub.status });
+    return;
+  }
+  const fields = { plan, alertLimit, status: sub.status, priceId: price?.id ?? null, currentPeriodEnd: periodEnd, cancelAtPeriodEnd: endsScheduled(sub), nextPlan, updatedAt: new Date() };
+  try {
+    await db()
+      .insert(schema.subscriptions)
+      .values({ id: sub.id, userId, model: "all", ...fields })
+      .onConflictDoUpdate({ target: schema.subscriptions.id, set: fields });
+  } catch (e) {
+    // The account went between the check above and this write (the foreign key on user_id): the same case.
+    if (isForeignKeyViolation(e)) return;
+    throw e;
+  }
   // Link the customer id to the user for the billing portal.
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
   await db().update(schema.users).set({ stripeCustomerId: customerId }).where(eq(schema.users.id, userId));
   // Every rule of this user hangs off the current subscription (informational; coverage is computed).
   await db().update(schema.watches).set({ subscriptionId: sub.id, updatedAt: new Date() }).where(eq(schema.watches.userId, userId));
+}
+
+/** Postgres 23503, as the driver reports it or wrapped by drizzle ("Failed query", the reason in .cause). */
+export function isForeignKeyViolation(e: unknown): boolean {
+  const err = e as { code?: string; cause?: { code?: string } } | null;
+  return err?.code === "23503" || err?.cause?.code === "23503";
 }
 
 export async function activeSubscriptionsFor(userId: string) {
@@ -89,7 +86,7 @@ export async function userPlan(userId: string) {
  * payment method configuration named in STRIPE_PMC_ID.
  */
 /** Stripe's own locales for ours (Checkout, the billing portal). English: Stripe picks from the browser, as before. */
-const STRIPE_LOCALE: Partial<Record<Lang, string>> = { ja: "ja", ko: "ko", "zh-TW": "zh-TW", "zh-HK": "zh-HK", de: "de", "de-CH": "de", fr: "fr", "fr-CA": "fr-CA", it: "it", es: "es", nl: "nl", sv: "sv" };
+const STRIPE_LOCALE: Partial<Record<Lang, string>> = { ja: "ja", ko: "ko", "zh-TW": "zh-TW", "zh-HK": "zh-HK", de: "de", "de-CH": "de", fr: "fr", "fr-CA": "fr-CA", it: "it", es: "es", "es-MX": "es-419", nl: "nl", sv: "sv", tr: "tr" };
 
 export async function createCheckout(userId: string, email: string, plan: PaidPlanKey, watchId?: string | null, lang: Lang = "en"): Promise<string> {
   const existing = await db().select().from(schema.users).where(eq(schema.users.id, userId)).limit(1);

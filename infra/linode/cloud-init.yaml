@@ -156,11 +156,24 @@ write_files:
       APP=/opt/pickupchecker/app; GATE_SEC=${GATE_SEC:-150}
       cd "$APP"
       prev=$(git rev-parse HEAD 2>/dev/null || true)
+      # An update must not slow the poller it is about to replace (2026-11-22 17:17:34-17:19:00 UTC: npm ci took
+      # half the single CPU, US fast-lane checks fell about 45 % for 90 s, every release). systemd shares CPU per
+      # unit here, so nice cannot help: the heavy steps get a unit of their own with the lowest weight.
+      background() {
+        systemd-run --quiet --wait --pipe --collect -p CPUWeight=1 -p Nice=19 -p Environment=HOME=/root -p WorkingDirectory="$APP" "$@"
+      }
       install() {
         git fetch -q origin main && git reset -q --hard "$1"
-        /usr/local/bin/npm ci --no-audit --no-fund --omit=dev --ignore-scripts >/dev/null
-        /usr/local/bin/npm install --no-save --no-audit --no-fund tsx >/dev/null
-        chown -R poller:poller "$APP"
+        # Dependencies are installed only when they changed (most releases change code or data alone). The mark
+        # lives in node_modules: npm ci deletes it first, so a failed install is never taken for a finished one.
+        local deps mark="$APP/node_modules/.poller-deps"
+        deps=$(echo $(git rev-parse HEAD:package.json HEAD:package-lock.json) $(/usr/local/bin/node -v))
+        if [ "$(cat "$mark" 2>/dev/null || true)" != "$deps" ]; then
+          background /usr/local/bin/npm ci --no-audit --no-fund --omit=dev --ignore-scripts >/dev/null
+          background /usr/local/bin/npm install --no-save --no-audit --no-fund tsx >/dev/null
+          echo "$deps" > "$mark"
+        fi
+        background /usr/bin/chown -R poller:poller "$APP"
         systemctl restart pickupchecker-poller
       }
       # The label the poller writes into sweeps/poller_state. systemd strips the quotes around EnvironmentFile

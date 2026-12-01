@@ -10,6 +10,7 @@ const yourDevice = (d: string): string => `你的${/^[A-Za-z]/.test(d) ? " " : "
 export const notifyZhHK: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? `——${quote}` : ""}。按此在 apple.com 預訂。`,
+  stillInStock: "仍然有貨",
   testTitle: "PickupChecker 通知已開啟",
   testBody: (time: string, device: string) => `已於 ${time} 發送測試到${yourDevice(device).trimEnd()}。補貨提醒會以同樣方式，在幾秒內送到。`,
   device: {
@@ -56,5 +57,12 @@ export const notifyZhHK: NotifyText = {
     stepsOther: "Android 或電腦：開啟 pickupchecker.com/account，按「開啟通知」。",
     after: "在有裝置開啟通知之前，提醒會繼續以郵件寄送；之後改以通知送達，郵件即停止。",
     cta: (url: string) => `圖文設定教學：${url}`,
+  },
+  cancelled: {
+    subject: (plan: string) => `PickupChecker ${plan} 方案已取消`,
+    intro: (plan: string) => `你的 PickupChecker ${plan} 訂閱已取消：不會再續期，亦不會再向你收費。`,
+    until: (date: string) => `提醒會照常送到 ${date}，即你已付費期間完結時；之後會自動停止，毋須再做任何操作。`,
+    resume: (url: string) => `改變主意？請在此之前打開你的帳戶，按「恢復訂閱」：${url}`,
+    confirm: "請保留這封電郵，作為取消訂閱的確認。",
   },
 };

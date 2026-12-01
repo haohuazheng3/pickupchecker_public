@@ -26,13 +26,13 @@ describe("data/apple/intl-coverage-plan.json", () => {
     expect(gaps).toEqual({ au: ["R384"] });
     expect(STORE_INDEX.get("R384")?.name).toMatch(/Chermside/);
   });
-  it("is 47 anchors, 94 requests a round, against 398 store by store", () => {
+  it("is 49 anchors, 98 requests a round, against 408 store by store", () => {
     const anchors = Object.values(INTL_COVERAGE).reduce((n, a) => n + a!.length, 0);
-    expect(anchors).toBe(47);
+    expect(anchors).toBe(49); // 47 + Mexico 1 + Turkey 1 (2026-11-21)
     const tasks = buildIntlTasks([...INTL_CODES]);
-    expect(tasks.filter((t) => !t.store)).toHaveLength(94);
+    expect(tasks.filter((t) => !t.store)).toHaveLength(98);
     expect(tasks.filter((t) => t.store).map((t) => t.store)).toEqual(["R384", "R384"]);
-    expect(buildIntlTasks([...INTL_CODES], { anchors: {} })).toHaveLength(398);
+    expect(buildIntlTasks([...INTL_CODES], { anchors: {} })).toHaveLength(408);
   });
 });
 

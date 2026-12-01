@@ -14,6 +14,9 @@ import { clockIn, gapLabel, minuteIn, placeNow } from "@/lib/restockTimes";
 import { useLang, useT } from "@/components/i18n/LangProvider";
 import { fill, plural, secs } from "@/lib/i18n/format";
 import type { Lang } from "@/lib/i18n/locales";
+import { Section } from "@/components/alerts/Section";
+import { TimelineIcon } from "./icons";
+import { DASHBOARD_GROUP } from "@/lib/dashboard";
 
 export interface TimelineRow { min: number; drops: number; mine: boolean; where: string; whereAll: string }
 /**
@@ -98,12 +101,8 @@ export function RestockTimeline({ rows, nowMin, tz, zone, days, hidden, yours, Y
   if (rows.length > 0 && at.before === rows.length) items.push(nowLine(gapPx(now - rows[rows.length - 1].min)));
 
   return (
-    <section className="pane p-5 sm:p-6" aria-labelledby="restock-timeline">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <h2 id="restock-timeline" className="text-xl font-semibold">{d.title}</h2>
-        <span className="rounded-full border border-line-2 px-2.5 py-0.5 text-[11px] font-medium text-ink-2">{d.badge}</span>
-      </div>
-      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-3">
+    <Section id="restock-timeline" group={DASHBOARD_GROUP} icon={<TimelineIcon />} title={d.title} summary={d.badge} defaultOpen={false}>
+      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-3">
         <span>{fill(d.window, { yours: Yours, days })}</span><span>{fill(d.order, { zone })}</span><span>{d.bars}</span>
         {mixed && <span>{anyMine ? d.mixedSome : d.mixedNone}</span>}
       </div>
@@ -125,6 +124,6 @@ export function RestockTimeline({ rows, nowMin, tz, zone, days, hidden, yours, Y
           {hidden > 0 && <p className="mt-3 text-xs text-ink-3">{fill(plural(lang, hidden, d.hidden), { n: hidden })}</p>}
         </>
       )}
-    </section>
+    </Section>
   );
 }

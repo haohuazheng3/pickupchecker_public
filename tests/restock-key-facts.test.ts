@@ -15,7 +15,7 @@ import type { RestockTimesView } from "@/lib/i18n/dict/en/views";
 import type { ConfigsView } from "@/lib/i18n/dict/en/decide";
 
 const LANG_COUNTRY: Record<Lang, CountryCode> = {
-  en: "uk", ja: "jp", ko: "kr", "zh-TW": "tw", "zh-HK": "hk", de: "de", "de-CH": "ch", fr: "fr", "fr-CA": "ca", it: "it", es: "es", nl: "nl", sv: "se", ar: "ae",
+  en: "uk", ja: "jp", ko: "kr", "zh-TW": "tw", "zh-HK": "hk", de: "de", "de-CH": "ch", fr: "fr", "fr-CA": "ca", it: "it", es: "es", "es-MX": "mx", nl: "nl", sv: "se", ar: "ae", tr: "tr",
 };
 const NOW = new Date("2026-11-08T12:00:00Z");
 

@@ -6,6 +6,7 @@
  * 事實口徑不變：檢查間隔只寫 15 秒與 5 秒（SPEED）；API 快取 30 秒一律寫成「間隔 30 秒」；機型名、容量、品牌、
  * 電信商與經銷商名稱、URL、欄位名不翻譯；不提退款（Apple 的是「退換貨期限」）。
  */
+import { OTHER_COUNTRIES as OC, OTHER_COUNTRIES_BESIDES_US as OC1 } from "@/lib/i18n/counts";
 import type { Faq } from "@/lib/content/types";
 import type { Country } from "@/lib/apple/countries";
 import type { DuoSupply } from "@/lib/content/duoDecide";
@@ -200,7 +201,7 @@ const configs: DecideDict["configs"] = {
       { q: co.length > 1 ? `${x.colour(co[1].key)}比${x.colour(co[0].key)}難找嗎？` : "某個顏色比另一個難找嗎？", a: co.length > 1 && d.n ? zs(`稍微：${x.colour(co[0].key)}佔 ${pct(co[0].share)} 的補貨，${x.colour(co[1].key)}佔 ${pct(co[1].share)}。容量之間的差距大得多，所以先選容量，再把它的兩個顏色都設通知。`) : "有補貨進來後才會比較顏色。" },
       { q: zs(`${w}的 1TB 或 2TB iPhone Duo 有過現貨嗎？`), a: bn ? zs(`有，但很少：${n(d.n)} 次補貨中，1TB 與 2TB 機型佔 ${n(bn)} 次（${pct(bn / d.n)}），單一規格最多出現在 ${maxStores ? `${n(maxStores)} 家門市` : "零家門市"}。它們一出現會留得比較久（要的人少），所以就算很少觸發，為它設一則通知也值得佔一個名額。`) : zs(`我們的資料裡還沒有：自 ${longYmdZh(d.since)}起，${w}沒有任何 1TB 或 2TB 機型經確認的補貨。`) },
       { q: "通知該設一個規格還是好幾個？", a: zs(`好幾個，但門市少一點：前三名規格佔了${w}${d.n ? ` ${pct(d.byPart.slice(0, 3).reduce((a, r) => a + r.restocks, 0) / d.n)} ` : "大部分"}的補貨。三個規格 × 三家附近門市 = 9 則通知，Plus 方案放得下；再把你真正想要的那個加成第四則。`) },
-      { q: "其他國家的組合也一樣嗎？", a: zs(`不一定：每個國家有自己的配貨，各國頁面的排名可能不同。「其他國家／地區」下方的連結會打開 PickupChecker 追蹤的另外 18 個國家的同一頁；美國頁面的紀錄最長（自 ${longYmdZh("2026-10-29")}起）。`) },
+      { q: "其他國家的組合也一樣嗎？", a: zs(`不一定：每個國家有自己的配貨，各國頁面的排名可能不同。「其他國家／地區」下方的連結會打開 PickupChecker 追蹤的另外 ${OC} 個國家的同一頁；美國頁面的紀錄最長（自 ${longYmdZh("2026-10-29")}起）。`) },
     ];
   },
   sources: { apple: "Apple：iPhone Duo 規格與價格", pickup: "Apple：門市取貨", log: "PickupChecker：本頁據以計算的補貨紀錄" },
@@ -442,7 +443,7 @@ const channels: DecideDict["channels"] = {
     "Apple 的保固跟著機器，不跟著收據——但可能被要求出示購買證明；私人交易給不了 Apple 的那份。",
     "加價超過一週等待的價值，就是在為沒耐心付錢；想清楚再決定。",
   ],
-  abroadLead: (x) => zs(`通常可以，但要查幾件事：Apple 賣的 iPhone 在多數國家都是無鎖版，Apple 的保固服務跨國可用但有例外，而機型必須支援你家電信商的頻段——還有 eSIM，因為 Apple 各國購買頁都把 iPhone Duo 列為只支援 eSIM。真正的成本是稅：${x.c.pricesIncludeTax ? "你在國外付的價格含當地稅，可能退不回來" : "銷售稅在結帳時另加"}，回國時海關還可能課稅。PickupChecker 追蹤${x.us ? "另外 18 個國家" : "美國與另外 17 個國家"}，所以「有沒有貨」這個問題本身，各國頁面就能回答。`),
+  abroadLead: (x) => zs(`通常可以，但要查幾件事：Apple 賣的 iPhone 在多數國家都是無鎖版，Apple 的保固服務跨國可用但有例外，而機型必須支援你家電信商的頻段——還有 eSIM，因為 Apple 各國購買頁都把 iPhone Duo 列為只支援 eSIM。真正的成本是稅：${x.c.pricesIncludeTax ? "你在國外付的價格含當地稅，可能退不回來" : "銷售稅在結帳時另加"}，回國時海關還可能課稅。PickupChecker 追蹤${x.us ? `另外 ${OC} 個國家` : `美國與另外 ${OC1} 個國家`}，所以「有沒有貨」這個問題本身，各國頁面就能回答。`),
   abroadKeys: () => [
     "買之前：查 Apple 保固頁的服務地區、機型的頻段與 SIM 清單、你家電信商的 eSIM 支援。",
     "收據留好：維修與任何退換貨都依購買國的規定走。",
@@ -504,7 +505,7 @@ const api: DecideDict["api"] = {
   perMinute: "每個位址每分鐘的請求上限",
   keysNeeded: "需要的 API 金鑰數",
   endpointsLead: (x) => zs(`三個 GET 端點，全部回 JSON，全部在 https://pickupchecker.com/api/v1 之下：\`stock\` 回傳${C(x.c)}每家 ${AS(x.c)} 目前可取貨的規格與上次檢查時間；\`restocks\` 回傳最近 1–168 小時經確認的補貨，最新的在前，並註明是否仍在架上；\`iphone-duo\` 是 \`stock?model=duo\` 的捷徑。國家代碼放在路徑裡（${x.c.cc}${x.c.cc === "uk" ? "，也接受 gb" : ""}）；機型是 duo、18-pro 與 18-pro-max。`),
-  endpointsCaption: "端點（把 {country} 換成 us、ca、uk、au、de、fr、it、es、jp、kr、hk、sg、ae、ch、nl、se、tw、at 或 be）",
+  endpointsCaption: "端點（把 {country} 換成 us、ca、uk、au、de、fr、it、es、jp、kr、hk、sg、ae、ch、nl、se、tw、at、be、mx 或 tr）",
   endpointsHead: ["端點", "回傳", "參數"],
   endpointsRows: (x) => [
     { path: `/api/v1/${x.c.cc}/stock`, returns: "每家門市：in_stock、可取貨的規格、last_checked_at、last_in_stock_at；另有含 stores_in_stock 的摘要。", params: "model（duo | 18-pro | 18-pro-max）、storage（例如 512GB）、color（例如 night-sky）" },
