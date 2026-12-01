@@ -1,5 +1,6 @@
 import { REFERRAL, adminPayouts, adminReferralTotals, adminRewards, usd } from "@/lib/referral";
 import { Table, timeAgo, Stat } from "@/components/admin/Bits";
+import { PayoutTable } from "@/components/admin/Payouts";
 import { Section } from "@/components/admin/Status";
 
 /**
@@ -22,19 +23,7 @@ export default async function AdminReferrals() {
 
       <Section title="Payout requests">
         <p className="mb-2 text-xs text-ink-3">Send the money yourself (PayPal, Venmo, Cash App), then press “Mark paid”. Look at the flags and at the rewards below first; “Reject” puts the rewards back to “ready” (void them one by one if they should not be paid at all).</p>
-        <Table head={["Requested", "Member", "Amount", "Send to", "Rewards", "Flags", "Status", ""]} rows={payouts.map((p) => [
-          timeAgo(p.requestedAt), p.email ?? p.userId, <b key="a">{usd(p.amountCents)}</b>, <span key="h"><span className="text-ink-3">{p.method}</span> <code className="text-xs">{p.handle}</code></span>, p.rewards,
-          p.flags ? <span key="f" className="text-warn">{p.flags}</span> : "",
-          p.status === "requested" ? <span key="s" className="text-warn">requested</span> : `${p.status}${p.settledAt ? ` · ${timeAgo(p.settledAt)}` : ""}${p.note ? ` · ${p.note}` : ""}`,
-          p.status === "requested" ? (
-            <form key="b" method="post" action="/api/admin/referrals" className="flex flex-wrap items-center gap-1.5">
-              <input type="hidden" name="id" value={p.id} />
-              <input name="note" placeholder="note (optional)" className="w-32 rounded-lg border border-line bg-transparent px-2 py-1 text-xs" />
-              <button name="action" value="paid" className={`${btn} text-accent`}>Mark paid</button>
-              <button name="action" value="rejected" className={`${btn} text-bad`}>Reject</button>
-            </form>
-          ) : "",
-        ])} />
+        <PayoutTable payouts={payouts} />
       </Section>
 
       <Section title="Rewards">

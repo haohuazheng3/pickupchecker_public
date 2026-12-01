@@ -6,10 +6,12 @@ import { NodeCard, HealthStrip, Section, StatePill } from "@/components/admin/St
 import { StackedBars, LineChart } from "@/components/admin/Charts";
 import { PALETTE } from "@/lib/admin/palette";
 import { Table, timeAgo } from "@/components/admin/Bits";
+import { PayoutTable } from "@/components/admin/Payouts";
+import { REFERRAL, openPayouts, usd } from "@/lib/referral";
 
 export default async function AdminHome() {
-  const [snap, req6, sweeps6, req24, sweeps24, events24, alerts24, alerts24h, cron24, o, lastSweeps] = await Promise.all([
-    healthSnapshot(), requestBuckets(6, 300), sweepBuckets(6, 300), requestBuckets(24, 300), sweepBuckets(24, 300), eventBuckets(24, 3600), alertBuckets(24, 3600), alertBuckets(24, 300), cronBuckets(24, 300), adminOverview(), sweepRows({ limit: 12 }),
+  const [snap, req6, sweeps6, req24, sweeps24, events24, alerts24, alerts24h, cron24, o, lastSweeps, payouts] = await Promise.all([
+    healthSnapshot(), requestBuckets(6, 300), sweepBuckets(6, 300), requestBuckets(24, 300), sweepBuckets(24, 300), eventBuckets(24, 3600), alertBuckets(24, 3600), alertBuckets(24, 300), cronBuckets(24, 300), adminOverview(), sweepRows({ limit: 12 }), openPayouts(),
   ]);
   const nodes = computeNodes(snap);
   const overall = overallState(nodes);
@@ -18,6 +20,17 @@ export default async function AdminHome() {
   const problems = nodes.filter((n) => n.state === "bad" || n.state === "warn");
   return (
     <>
+      {/* Owner, 2026-12-01: a member's payout request is the one thing here that waits on the owner by a date, so
+          it goes above the system board, and only while one is open. The same table as /admin/referrals. */}
+      {payouts.length > 0 && (
+        <Section id="payouts" tone="warn" title={`Referral payouts to send · ${payouts.length}`} aside={<a href="/admin/referrals" className="underline">all referrals →</a>}>
+          <p className="mb-2 text-sm text-ink-2">
+            {payouts.length === 1 ? "A member is" : `${payouts.length} members are`} waiting for <b>{usd(payouts.reduce((n, p) => n + p.amountCents, 0))}</b>. They were told {REFERRAL.payoutBusinessDays - 2} to {REFERRAL.payoutBusinessDays} business days: send the money yourself (PayPal, Venmo, Cash App) to the account shown, then press “Mark paid”.
+          </p>
+          <PayoutTable payouts={payouts} />
+        </Section>
+      )}
+
       <Section title="System status" aside={<span className="flex items-center gap-2"><StatePill state={overall} label={overall === "ok" ? "All systems healthy" : overall === "warn" ? `${problems.length} need attention` : `${nodes.filter((n) => n.state === "bad").length} down`} /><span>snapshot {new Date(snap.now).toLocaleTimeString()}</span></span>}>
         {problems.length > 0 && (
           <ul className="mb-3 space-y-1 text-sm">

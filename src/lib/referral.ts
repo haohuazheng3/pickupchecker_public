@@ -19,7 +19,7 @@
  * transactions (db/schema.ts).
  */
 import { randomBytes } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, type SQL } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db, schema } from "./db";
 import { logOps } from "./ops";
@@ -34,6 +34,8 @@ export const REFERRAL = {
   holdDays: 14,
   /** The least a payout request can ask for, in cents. */
   minPayoutCents: 1000,
+  /** A request is paid within this many business days: the upper end of the "3 to 5" the member reads in the box. */
+  payoutBusinessDays: 5,
   /** A refunded charge belongs to the reward whose payment was made within this many minutes of it (rewardOfCharge). */
   refundMatchMinutes: 60,
   /** The cookie the link leaves, and how long it lasts (lib/referralLink.ts, shared with the browser). */
@@ -130,6 +132,20 @@ export function totalsOf(rows: RewardRow[], now: Date): ReferralTotals {
   }
   return t;
 }
+/**
+ * The day a payout request is to be paid by: REFERRAL.payoutBusinessDays weekdays after it was made. Counted in UTC
+ * and without public holidays: it is the owner's reminder in /admin, not a promise worded to the hour.
+ */
+export function payBy(requestedAt: Date, days: number = REFERRAL.payoutBusinessDays): Date {
+  const d = new Date(requestedAt.getTime());
+  for (let left = days; left > 0; ) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    const weekday = d.getUTCDay();
+    if (weekday !== 0 && weekday !== 6) left--;
+  }
+  return d;
+}
+
 /** "$2.50": rewards are always US dollars. */
 export const usd = (cents: number): string => `$${(cents / 100).toFixed(2)}`;
 
@@ -321,17 +337,27 @@ export async function requestPayout(userId: string, method: PayoutMethod, rawHan
 /* ------------------------------------------------------------------ the owner's view (/admin/referrals) */
 
 export interface AdminPayout { id: number; userId: string; email: string | null; amountCents: number; method: string; handle: string; status: string; requestedAt: Date; settledAt: Date | null; note: string | null; rewards: number; flags: string | null }
-export async function adminPayouts(limit = 100): Promise<AdminPayout[]> {
+async function payoutRows(tail: SQL, limit: number): Promise<AdminPayout[]> {
   const r = await db().execute(sql`
     select p.id, p.user_id, u.email, p.amount_cents, p.method, p.handle, p.status, p.requested_at, p.settled_at, p.note,
            (select count(*)::int from referral_rewards r where r.payout_id = p.id and r.status <> 'void') as rewards,
            (select string_agg(distinct r.flag, '; ') from referral_rewards r where r.payout_id = p.id and r.flag is not null) as flags
       from referral_payouts p left join users u on u.id = p.user_id
-     order by (p.status = 'requested') desc, p.requested_at desc limit ${limit}`);
+     ${tail} limit ${limit}`);
   return (r.rows as Record<string, unknown>[]).map((x) => ({
     id: Number(x.id), userId: String(x.user_id), email: (x.email as string | null) ?? null, amountCents: Number(x.amount_cents), method: String(x.method), handle: String(x.handle), status: String(x.status),
     requestedAt: new Date(x.requested_at as string), settledAt: x.settled_at ? new Date(x.settled_at as string) : null, note: (x.note as string | null) ?? null, rewards: Number(x.rewards), flags: (x.flags as string | null) ?? null,
   }));
+}
+
+/** Every request, the open ones first: /admin/referrals. */
+export const adminPayouts = (limit = 100): Promise<AdminPayout[]> => payoutRows(sql`order by (p.status = 'requested') desc, p.requested_at desc`, limit);
+/** The requests still waiting for the owner, the oldest (the next one due) first: the box at the top of /admin. */
+export const openPayouts = (limit = 50): Promise<AdminPayout[]> => payoutRows(sql`where p.status = 'requested' order by p.requested_at asc`, limit);
+/** How many requests wait for the owner: the number on the admin's "Referrals" tab. */
+export async function openPayoutCount(): Promise<number> {
+  const r = await db().execute(sql`select count(*)::int as n from referral_payouts where status = 'requested'`);
+  return Number((r.rows[0] as { n: number | string } | undefined)?.n ?? 0);
 }
 
 export interface AdminReward { state: RewardState; id: number; referrerEmail: string | null; referredEmail: string | null; referredJoined: Date | null; referredPlan: string | null; referredStatus: string | null; amountPaidCents: number; rewardCents: number; reason: string; paidAt: Date; availableAt: Date; status: string; voidReason: string | null; flag: string | null; payoutId: number | null }
