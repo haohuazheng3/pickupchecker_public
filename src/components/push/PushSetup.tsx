@@ -4,6 +4,10 @@
  * allowed?) and offers the one action that moves them forward. `account` is what the server knows:
  * when another device (or the Home Screen app, while this is Safari) already gets the alerts, the
  * card says so instead of walking the user through a setup they already did.
+ *
+ * On the dashboard it is the row "Notifications & email" (owner 2026-12-02): the device part as ever, and under it
+ * the email part (`mail`, components/account/EmailAlerts.tsx), each with its own heading and On/Off; the folded row
+ * shows both states. The card no longer says anything about email itself: the email part does.
  */
 import { Fragment, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -37,19 +41,15 @@ export function B({ text, vars = {} }: { text: string; vars?: Record<string, Rea
   return <>{out}</>;
 }
 
-/**
- * What the account's email does while notifications are on (from the server, which sees every device):
- * "pause" = a phone or tablet has them on, so alerts don't also go by email; "too" = only computers, so every alert
- * also goes by email; "always" = a phone has them on and we set email_with_push by hand. Unset (no account data):
- * the card says only what this device knows.
- */
-export type EmailMode = "pause" | "too" | "always";
-
 /** A paying member's plan while it still renews: after "Turn off", the card says turning notifications off is not cancelling. */
 export interface RenewingPlan { plan: string; renewsAt: string }
 
-export function PushSetup({ vapidPublicKey, title, compact = false, account, email, row = false, renewing = null, children }: {
-  vapidPublicKey: string; title?: string; compact?: boolean; account?: DeviceSummary | null; email?: EmailMode;
+export function PushSetup({ vapidPublicKey, title, compact = false, account, hasPhone = false, row = false, renewing = null, mail, mailOn = false, children }: {
+  vapidPublicKey: string; title?: string; compact?: boolean; account?: DeviceSummary | null;
+  /** The server knows a phone or tablet of the account has notifications on: a computer's card then skips "turn them on on your phone too". */
+  hasPhone?: boolean;
+  /** On the dashboard: the email part under the device part (EmailAlerts), and whether email is on, for the folded row. */
+  mail?: ReactNode; mailOn?: boolean;
   /** The dashboard: the plan renews (paid, not cancelled). Members turned notifications off and then wrote in to cancel (2026-11-22). */
   renewing?: RenewingPlan | null;
   /** On the dashboard: a folded row of its accordion (status pill and one line), the rest inside. */
@@ -59,6 +59,7 @@ export function PushSetup({ vapidPublicKey, title, compact = false, account, ema
 }) {
   const push = usePush(vapidPublicKey);
   const d = useT().account.push;
+  const ch = useT().account.channels;
   const router = useRouter();
   const [turnedOff, setTurnedOff] = useState(false);
   // The account summary as the server rendered it before "Turn off" was tapped here: it still counts this device, so
@@ -88,10 +89,24 @@ export function PushSetup({ vapidPublicKey, title, compact = false, account, ema
   // it still names the devices the alerts go to.
   const pill = onElsewhere && !p.offHere ? "on" : p.status;
   if (row) {
-    const explain = onElsewhere ? <Elsewhere p={p} label={elsewhere!} d={d} /> : <Explain p={p} d={d} email={email} />;
+    const explain = onElsewhere ? <Elsewhere p={p} label={elsewhere!} d={d} /> : <Explain p={p} d={d} hasPhone={hasPhone} />;
+    // With the email part: one pill per way an alert arrives, each with its picture (the words are the same On / Off).
+    const state = mail == null ? <StatusPill status={pill} d={d} /> : (
+      <span className="flex items-center gap-1.5">
+        <StatusPill status={pill} d={d} label={ch.device} mark={<PillMark><path d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15z" /><path d="M10 21h4" /></PillMark>} />
+        <span title={ch.email} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${mailOn ? "bg-accent/15 text-accent" : "bg-ink/6 text-ink-2"}`}>
+          <PillMark><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="m4 7.5 8 6 8-6" /></PillMark><span className="sr-only">{ch.email}: </span>{mailOn ? d.pill.on : d.pill.ready}
+        </span>
+      </span>
+    );
     return (
-      <Section id="notifications" group={DASHBOARD_GROUP} icon={<BellIcon />} title={title ?? d.title} status={<StatusPill status={pill} d={d} />} summary={explain} summaryFolded defaultOpen={false}>
+      <Section id="notifications" group={DASHBOARD_GROUP} icon={<BellIcon />} title={title ?? (mail == null ? d.title : ch.title)} status={state} summary={explain} summaryFolded defaultOpen={false}>
         <div aria-live="polite">
+          {mail != null && (
+            <h3 className="mb-1.5 flex flex-wrap items-center gap-2 text-sm font-semibold">
+              <span aria-hidden className="text-ink-2"><BellIcon /></span>{ch.device}<StatusPill status={pill} d={d} />
+            </h3>
+          )}
           <p className="max-w-xl text-sm text-ink-2">{explain}</p>
           <div className="mt-3">{onElsewhere ? <ElsewhereActions p={p} d={d} /> : <Actions p={p} d={d} />}</div>
           {p.status === "needs-install" && !onElsewhere && <IosMiniSteps d={d} />}
@@ -100,6 +115,7 @@ export function PushSetup({ vapidPublicKey, title, compact = false, account, ema
           {offNote}
           {children}
         </div>
+        {mail != null && <div className="mt-5 border-t border-line pt-4">{mail}</div>}
       </Section>
     );
   }
@@ -111,7 +127,7 @@ export function PushSetup({ vapidPublicKey, title, compact = false, account, ema
             <h2 className={compact ? "text-lg font-semibold" : "text-xl font-semibold"}>{title ?? d.title}</h2>
             <StatusPill status={pill} d={d} />
           </div>
-          <p className="mt-1 max-w-xl text-sm text-ink-2">{onElsewhere ? <Elsewhere p={p} label={elsewhere!} d={d} /> : <Explain p={p} d={d} email={email} />}</p>
+          <p className="mt-1 max-w-xl text-sm text-ink-2">{onElsewhere ? <Elsewhere p={p} label={elsewhere!} d={d} /> : <Explain p={p} d={d} hasPhone={hasPhone} />}</p>
         </div>
         {onElsewhere ? <ElsewhereActions p={p} d={d} /> : <Actions p={p} d={d} />}
       </div>
@@ -135,7 +151,12 @@ export function TurnOffNote({ renewing }: { renewing: RenewingPlan }) {
   );
 }
 
-function StatusPill({ status, d }: { status: PushState["status"]; d: T }) {
+/** The 12 px picture that starts a pill on the folded dashboard row (the bell, the envelope). */
+function PillMark({ children }: { children: ReactNode }) {
+  return <svg viewBox="0 0 24 24" className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{children}</svg>;
+}
+
+function StatusPill({ status, d, mark, label }: { status: PushState["status"]; d: T; /** A picture before the word, and what it stands for (read out, and the tooltip). */ mark?: ReactNode; label?: string }) {
   const map: Record<PushState["status"], string> = {
     checking: "bg-ink/6 text-ink-3",
     "in-app-browser": "bg-warn/15 text-warn",
@@ -146,11 +167,12 @@ function StatusPill({ status, d }: { status: PushState["status"]; d: T }) {
     ready: "bg-ink/6 text-ink-2",
     on: "bg-accent/15 text-accent",
   };
-  const label = d.pill[status], cls = map[status];
-  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>{label}</span>;
+  const word = d.pill[status], cls = map[status];
+  if (mark == null) return <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>{word}</span>;
+  return <span title={label} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>{mark}{label && <span className="sr-only">{label}: </span>}{word}</span>;
 }
 
-function Explain({ p, d, email }: { p: PushState; d: T; email?: EmailMode }) {
+function Explain({ p, d, hasPhone }: { p: PushState; d: T; hasPhone: boolean }) {
   const e = d.explain;
   switch (p.status) {
     case "checking": return <>{e.checking}</>;
@@ -162,15 +184,10 @@ function Explain({ p, d, email }: { p: PushState; d: T; email?: EmailMode }) {
     // "Off" must read as off: "you're in the app, restocks land here in seconds" over an Off pill left a paying
     // user believing they were set while every alert went to their email (FlowGlance, 2026-11-02).
     case "ready": return <B text={p.platform === "ios" ? e.readyIos : p.standalone ? e.readyDevice : e.readyBrowser} />;
-    // "On" also says where the alerts stop going: a desktop member read the email going quiet as a broken account
-    // (2026-11-18), and a computer only shows a push while it is awake. Email pauses only once a phone or tablet has
-    // them on; with computers only, every alert also goes by email (src/lib/push/platform.ts hasMobileDevice).
-    case "on": {
-      const mode = email ?? (p.platform === "ios" || p.platform === "android" ? "pause" : undefined);
-      const computer = p.platform === "desktop" && mode !== "pause" && mode !== "always" ? e.onComputer : "";
-      const mail = mode === "pause" ? e.onEmail : mode === "too" ? e.onEmailToo : "";
-      return <>{[e.on, computer, mail].filter(Boolean).reduce(joinSentences)}</>;
-    }
+    // A computer only shows a push while it is awake: its "On" says so unless a phone has them on too (a desktop
+    // member read a quiet night as a broken account, 2026-11-18). What email does is said by the email part of the
+    // dashboard row (EmailAlerts), no longer here.
+    case "on": return <>{p.platform === "desktop" && !hasPhone ? joinSentences(e.on, e.onComputer) : e.on}</>;
   }
 }
 

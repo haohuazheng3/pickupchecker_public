@@ -39,8 +39,6 @@ export const account: CDict["account"] = {
       readyBrowser: "Desactivadas en este navegador, así que por ahora tus alertas te llegan por correo. Toca **Activar notificaciones** para recibirlas aquí en segundos.",
       on: "Los resurtidos llegan aquí en segundos, aunque la app esté cerrada.",
       onComputer: "Una computadora solo las muestra mientras está encendida y activa, así que actívalas también en tu celular.",
-      onEmail: "Mientras un celular o una tablet las reciba, las alertas no te llegan también por correo.",
-      onEmailToo: "Hasta que las actives en un celular o una tablet, cada alerta te llega también por correo.",
     },
     elsewhere: {
       needsInstall: "Las alertas llegan a {label}. Safari no puede mostrarlas en el iPhone; la app de la pantalla de inicio sí.",
@@ -108,6 +106,16 @@ export const account: CDict["account"] = {
     oftenReported: { one: "{n} resurtido según otros rastreadores hacia esta hora en los últimos {days} días", other: "{n} resurtidos según otros rastreadores hacia esta hora en los últimos {days} días" },
     hidden: { one: "Tus horas con más resurtidos; no se muestra {n} resurtido en horas más tranquilas.", other: "Tus horas con más resurtidos; no se muestran {n} resurtidos en horas más tranquilas." },
     reportMark: "Anillos discontinuos",
+  },
+  channels: {
+    title: "Notificaciones y correo",
+    device: "Notificaciones en el dispositivo",
+    email: "Alertas por correo",
+    offer: "¿Las quieres también en tu bandeja de entrada? Actívalo y cada alerta de resurtido se envía además a {email}.",
+    on: "Cada alerta de resurtido se envía además a {email}.",
+    only: "Tus alertas de resurtido se envían a {email} mientras ningún dispositivo tenga las notificaciones activadas.",
+    computer: "Una computadora solo muestra las notificaciones mientras está activa, así que cada alerta de resurtido se envía además a {email}.",
+    failed: "No se guardó. Inténtalo de nuevo.",
   },
   language: {
     title: "Idioma",

@@ -38,8 +38,6 @@ export const account: CDict["account"] = {
       readyBrowser: "這個瀏覽器的通知已關閉，所以提醒暫時會寄到你的電郵。按**開啟通知**，提醒便會在幾秒內送到這裏。",
       on: "補貨會在幾秒內送到這裏，即使 App 已關閉。",
       onComputer: "電腦只會在開機、未進入睡眠時顯示提醒，建議手機也一併開啟。",
-      onEmail: "只要有手機或平板開啟了通知，提醒便不會另外寄到你的電郵。",
-      onEmailToo: "在手機或平板開啟通知之前，每條提醒都會同時寄到你的電郵。",
     },
     elsewhere: {
       needsInstall: "提醒會發送到你的{label}。iPhone 上的 Safari 無法顯示通知，主畫面 App 可以。",
@@ -107,6 +105,16 @@ export const account: CDict["account"] = {
     oftenReported: { one: "過去 {days} 日，其他追蹤網站在這個時間前後報告補貨 {n} 次", other: "過去 {days} 日，其他追蹤網站在這個時間前後報告補貨 {n} 次" },
     hidden: { one: "只列出你最多補貨的時間；較少補貨的時段還有 {n} 次未列出。", other: "只列出你最多補貨的時間；較少補貨的時段還有 {n} 次未列出。" },
     reportMark: "虛線圓圈",
+  },
+  channels: {
+    title: "通知與電郵",
+    device: "裝置通知",
+    email: "電郵提醒",
+    offer: "想在收件箱也收到一份？開啟後，每條補貨提醒都會同時寄到 {email}。",
+    on: "每條補貨提醒都會同時寄到 {email}。",
+    only: "未有裝置開啟通知期間，補貨提醒會寄到 {email}。",
+    computer: "電腦只會在未進入睡眠時顯示通知，所以每條補貨提醒都會同時寄到 {email}。",
+    failed: "未能儲存，請再試一次。",
   },
   language: {
     title: "語言",

@@ -41,8 +41,6 @@ export const account: CDict["account"] = {
       readyBrowser: "這個瀏覽器還沒開啟，所以目前通知會寄到你的 Email。點 **開啟通知**，通知就會在幾秒內送到這裡。",
       on: "就算 App 沒開，補貨通知也會在幾秒內送到這裡。",
       onComputer: "電腦只有在開機、沒有休眠時才會顯示通知，建議手機也一起開啟。",
-      onEmail: "只要有手機或平板開著通知，提醒就不會另外寄到 Email。",
-      onEmailToo: "在手機或平板開啟通知之前，每則提醒都會同時寄到 Email。",
     },
     elsewhere: {
       needsInstall: "通知會送到：{label}。iPhone 上的 Safari 無法顯示通知，主畫面 App 才可以。",
@@ -112,6 +110,16 @@ export const account: CDict["account"] = {
     reportMark: "虛線圓圈",
   },
 
+  channels: {
+    title: "通知與 Email",
+    device: "裝置通知",
+    email: "Email 提醒",
+    offer: "想在信箱也收到一份嗎？開啟後，每則補貨提醒都會同時寄到 {email}。",
+    on: "每則補貨提醒都會同時寄到 {email}。",
+    only: "還沒有裝置開啟通知時，補貨提醒會寄到 {email}。",
+    computer: "電腦只有在沒進入睡眠時才會顯示通知，所以每則補貨提醒都會同時寄到 {email}。",
+    failed: "沒有儲存成功，請再試一次。",
+  },
   language: {
     title: "語言",
     label: "這個頁面、你的通知與 Email 使用的語言",

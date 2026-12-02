@@ -38,8 +38,6 @@ export const account: CDict["account"] = {
       readyBrowser: "Désactivées sur ce navigateur : vos alertes arrivent donc par e-mail pour l’instant. Touchez **Activer les notifications** pour les recevoir ici en quelques secondes.",
       on: "Les retours en stock arrivent ici en quelques secondes, même app fermée.",
       onComputer: "Un ordinateur ne les affiche que s’il est allumé et sorti de veille : activez-les aussi sur votre téléphone.",
-      onEmail: "Tant qu’un téléphone ou une tablette les reçoit, les alertes n’arrivent plus aussi par e-mail.",
-      onEmailToo: "Tant qu’aucun téléphone ni aucune tablette ne les reçoit, chaque alerte arrive aussi par e-mail.",
     },
     elsewhere: {
       needsInstall: "Les alertes arrivent sur : {label}. Safari ne peut pas les afficher sur iPhone ; l’app de l’écran d’accueil, si.",
@@ -107,6 +105,16 @@ export const account: CDict["account"] = {
     oftenReported: { one: "{n} retour en stock signalé par d’autres sites de suivi vers cette heure sur les {days} derniers jours", other: "{n} retours en stock signalés par d’autres sites de suivi vers cette heure sur les {days} derniers jours" },
     hidden: { one: "Vos heures les plus actives ; {n} retour en stock à des heures plus calmes n’est pas affiché.", other: "Vos heures les plus actives ; {n} retours en stock à des heures plus calmes ne sont pas affichés." },
     reportMark: "Cercles en pointillés",
+  },
+  channels: {
+    title: "Notifications et e-mail",
+    device: "Notifications sur l’appareil",
+    email: "Alertes par e-mail",
+    offer: "Vous les voulez aussi dans votre boîte mail ? Activez cette option et chaque alerte de retour en stock est aussi envoyée à {email}.",
+    on: "Chaque alerte de retour en stock est aussi envoyée à {email}.",
+    only: "Vos alertes de retour en stock sont envoyées à {email} tant qu’aucun appareil n’a les notifications activées.",
+    computer: "Un ordinateur n’affiche les notifications que lorsqu’il n’est pas en veille : chaque alerte de retour en stock est donc aussi envoyée à {email}.",
+    failed: "L’enregistrement a échoué. Réessayez.",
   },
   language: {
     title: "Langue",

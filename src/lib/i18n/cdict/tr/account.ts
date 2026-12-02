@@ -44,8 +44,6 @@ export const account: CDict["account"] = {
       readyBrowser: "Bu tarayıcıda kapalı; bu yüzden stok bildirimleriniz şimdilik e-postanıza geliyor. Saniyeler içinde burada almak için **Bildirimleri açın** düğmesine dokunun.",
       on: "Stok yenilemeleri, uygulama kapalıyken bile saniyeler içinde buraya ulaşır.",
       onComputer: "Bilgisayar bunları yalnızca uyku modunda değilken gösterir; bu yüzden telefonunuzda da açın.",
-      onEmail: "Bir telefonda veya tablette açık olduğu sürece stok bildirimleri ayrıca e-postayla gönderilmez.",
-      onEmailToo: "Bir telefonda veya tablette açılana kadar her stok bildirimi e-postanıza da gönderilir.",
     },
     elsewhere: {
       needsInstall: "Bildirimlerin gittiği yer: {label}. iPhone'da Safari bunları gösteremez; Ana Ekran uygulaması gösterir.",
@@ -117,6 +115,16 @@ export const account: CDict["account"] = {
     oftenReported: { one: "Son {days} günde bu saat civarında diğer takip sitelerine göre {n} stok yenilemesi", other: "Son {days} günde bu saat civarında diğer takip sitelerine göre {n} stok yenilemesi" },
     hidden: { one: "En yoğun saatleriniz; daha sakin saatlerdeki {n} stok yenilemesi listelenmiyor.", other: "En yoğun saatleriniz; daha sakin saatlerdeki {n} stok yenilemesi listelenmiyor." },
     reportMark: "Kesikli halkalar",
+  },
+  channels: {
+    title: "Bildirimler ve e-posta",
+    device: "Cihaz bildirimleri",
+    email: "E-postayla stok bildirimleri",
+    offer: "Gelen kutunuza da düşsün ister misiniz? Bunu açın; her stok bildirimi şu adrese de gönderilir: {email}",
+    on: "Her stok bildirimi şu adrese de gönderilir: {email}",
+    only: "Hiçbir cihazda bildirimler açık değilken stok bildirimleriniz şu adrese gönderilir: {email}",
+    computer: "Bilgisayar bildirimleri yalnızca uyku modunda değilken gösterir; bu yüzden her stok bildirimi şu adrese de gönderilir: {email}",
+    failed: "Kaydedilemedi. Tekrar deneyin.",
   },
   language: {
     title: "Dil",

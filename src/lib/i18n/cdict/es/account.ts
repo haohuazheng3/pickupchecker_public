@@ -39,8 +39,6 @@ export const account: CDict["account"] = {
       readyBrowser: "Desactivadas en este navegador, así que de momento tus alertas te llegan por correo. Toca **Activar notificaciones** para recibirlas aquí en segundos.",
       on: "Las reposiciones llegan aquí en segundos, aunque la app esté cerrada.",
       onComputer: "Un ordenador solo las muestra mientras está encendido y activo, así que actívalas también en tu móvil.",
-      onEmail: "Mientras un móvil o una tablet las reciba, las alertas no te llegan también por correo.",
-      onEmailToo: "Hasta que las actives en un móvil o una tablet, cada alerta te llega también por correo.",
     },
     elsewhere: {
       needsInstall: "Las alertas llegan a {label}. Safari no puede mostrarlas en el iPhone; la app de la pantalla de inicio sí.",
@@ -108,6 +106,16 @@ export const account: CDict["account"] = {
     oftenReported: { one: "{n} reposición según otros rastreadores hacia esta hora en los últimos {days} días", other: "{n} reposiciones según otros rastreadores hacia esta hora en los últimos {days} días" },
     hidden: { one: "Tus horas con más reposiciones; no se muestra {n} reposición en horas más tranquilas.", other: "Tus horas con más reposiciones; no se muestran {n} reposiciones en horas más tranquilas." },
     reportMark: "Anillos discontinuos",
+  },
+  channels: {
+    title: "Notificaciones y correo",
+    device: "Notificaciones en el dispositivo",
+    email: "Alertas por correo",
+    offer: "¿Las quieres también en tu bandeja de entrada? Actívalo y cada alerta de reposición se envía además a {email}.",
+    on: "Cada alerta de reposición se envía además a {email}.",
+    only: "Tus alertas de reposición se envían a {email} mientras ningún dispositivo tenga las notificaciones activadas.",
+    computer: "Un ordenador solo muestra las notificaciones mientras está activo, así que cada alerta de reposición se envía además a {email}.",
+    failed: "No se ha guardado. Inténtalo de nuevo.",
   },
   language: {
     title: "Idioma",

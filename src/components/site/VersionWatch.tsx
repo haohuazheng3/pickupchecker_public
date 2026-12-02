@@ -5,8 +5,8 @@
  * and every link keep answering from the old build until the document itself is loaded again, which a Home Screen
  * app that is only ever sent to the background may not do for days.
  *
- * When the page comes back after a minute away (and every 15 minutes while it stays open) it asks /api/version
- * which deployment is live. If that is not the one this page was rendered by (`id`, from the layout), the page
+ * When the page comes back after 20 seconds away (and every 5 minutes while it stays open) it asks /api/version
+ * which build is live. If that is not the one this page was rendered by (`id`, from the layout), the page
  * reloads once it will not cost the reader anything: on screen, no dialog open, no field being typed in. One reload
  * per new deployment at most (sessionStorage), so a mismatch that a reload does not cure can never loop.
  *
@@ -16,11 +16,17 @@
  *
  * The id comes from the server as a prop: Next.js writes it on <html data-dpl-id> too, but takes that attribute
  * away again once the page has started (seen in Chrome on production, 2026-11-21), so the DOM cannot be asked.
+ *
+ * It is the commit the build was made from (SITE_BUILD in next.config.ts), not Vercel's deployment id: the site is
+ * normally built in GitHub Actions, where no deployment id exists at build time, so from 2026-12-01 (when Actions
+ * builds resumed) to 12-02 /api/version answered "" and this watch did nothing. The owner, 2026-12-02: 「网站更新之后
+ * 那个软件也会马上更新，不会落后版本」. The intervals were a minute and 15 minutes until then; the question is one
+ * static file from the CDN, so asking sooner costs next to nothing.
  */
 import { useEffect } from "react";
 
-const AWAY_MS = 60_000;
-const EVERY_MS = 15 * 60_000;
+const AWAY_MS = 20_000;
+const EVERY_MS = 5 * 60_000;
 const DONE_KEY = "pc_reloaded_to";
 
 /** One of the build's own files (a script, a stylesheet, a lazy chunk): what a deployment replaces. */
@@ -34,9 +40,9 @@ export function isChunkLoadError(reason: unknown): boolean {
   return r?.name === "ChunkLoadError" || /Loading (CSS )?chunk [^ ]+ failed/i.test(String(r?.message ?? ""));
 }
 
-export function VersionWatch({ id }: { /** The deployment that rendered this page (VERCEL_DEPLOYMENT_ID), "" when unknown. */ id: string }) {
+export function VersionWatch({ id }: { /** The build that rendered this page (SITE_BUILD: its commit), "" when unknown. */ id: string }) {
   useEffect(() => {
-    // No id (a local run, a build outside Vercel): nothing to compare, and nothing is pinned.
+    // No id (a local run): nothing to compare.
     const mine = id;
     if (!mine) return;
     let last = Date.now();

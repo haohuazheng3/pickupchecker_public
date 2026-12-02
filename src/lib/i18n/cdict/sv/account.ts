@@ -42,8 +42,6 @@ export const account: CDict["account"] = {
       readyBrowser: "Av i den här webbläsaren, så dina bevakningar går till din e-post tills vidare. Tryck på **Slå på notiser** för att få dem här inom några sekunder.",
       on: "Påfyllningar landar här på några sekunder, även när appen är stängd.",
       onComputer: "En dator visar dem bara när den är vaken, så slå på dem i mobilen också.",
-      onEmail: "Så länge en mobil eller surfplatta får dem skickas bevakningarna inte också via e-post.",
-      onEmailToo: "Tills en mobil eller surfplatta får dem skickas varje bevakning också via e-post.",
     },
     elsewhere: {
       needsInstall: "Notiserna går till {label}. Safari kan inte visa dem på iPhone; appen på hemskärmen kan.",
@@ -112,6 +110,16 @@ export const account: CDict["account"] = {
     oftenReported: { one: "{n} påfyllning rapporterad av andra bevakningstjänster runt den här tiden de senaste {days} dagarna", other: "{n} påfyllningar rapporterade av andra bevakningstjänster runt den här tiden de senaste {days} dagarna" },
     hidden: { one: "Dina vanligaste tider; {n} påfyllning vid lugnare tider visas inte.", other: "Dina vanligaste tider; {n} påfyllningar vid lugnare tider visas inte." },
     reportMark: "Streckade ringar",
+  },
+  channels: {
+    title: "Notiser och e-post",
+    device: "Notiser på enheten",
+    email: "Bevakningar via e-post",
+    offer: "Vill du ha dem i inkorgen också? Slå på det här så skickas varje bevakning även till {email}.",
+    on: "Varje bevakning skickas även till {email}.",
+    only: "Dina bevakningar skickas till {email} så länge ingen enhet har notiser påslagna.",
+    computer: "En dator visar bara notiser när den är vaken, så varje bevakning skickas även till {email}.",
+    failed: "Det sparades inte. Försök igen.",
   },
   language: {
     title: "Språk",

@@ -44,10 +44,8 @@ export const account = {
       readyDevice: "Off on this device, so your alerts go to your email for now. Tap **Turn on notifications** to get them here within seconds.",
       readyBrowser: "Off on this browser, so your alerts go to your email for now. Tap **Turn on notifications** to get them here within seconds.",
       on: "Restocks arrive here in seconds, even with the app closed.",
-      /** Added after "on": a computer only shows pushes while awake; email pauses only once a phone or tablet has them on, and with computers only every alert also goes by email (a member read the silence as broken, 2026-11-18). */
+      /** Added after "on" on a computer, unless a phone has them on too: a computer only shows pushes while awake (a member read the silence as broken, 2026-11-18). What email does is said by `channels` below. */
       onComputer: "A computer only shows them while it's awake, so turn them on on your phone too.",
-      onEmail: "While a phone or tablet has them on, alerts don't also go by email.",
-      onEmailToo: "Until a phone or tablet has them on, every alert also goes to your email.",
     },
     /** Another device on the account already gets the alerts; {label} is a device name ("iPhone app", "2 devices"). */
     elsewhere: {
@@ -127,6 +125,23 @@ export const account = {
     hidden: { one: "Your busiest times; {n} restock at quieter times aren't listed.", other: "Your busiest times; {n} restocks at quieter times aren't listed." },
     /** Starts the other trackers' footnote: "Dashed rings: iPhone Duo restocks published by …". */
     reportMark: "Dashed rings",
+  },
+  /**
+   * The dashboard's first row holds both ways an alert arrives (owner 2026-12-02): the device part (PushSetup) and the
+   * email part (EmailAlerts), where a member switches the email copy on themselves. Never worded as something held back.
+   */
+  channels: {
+    title: "Notifications & email",
+    device: "Device notifications",
+    email: "Email alerts",
+    /** A phone or tablet gets the alerts and email is off: the invitation. {email} is the account's address. */
+    offer: "Want them in your inbox as well? Switch this on and every restock alert is also emailed to {email}.",
+    on: "Every restock alert is also emailed to {email}.",
+    /** No device has notifications on: email is how the alerts arrive, and the switch stays on. */
+    only: "Your restock alerts are emailed to {email} while no device has notifications on.",
+    /** Only computers have them on: every alert also goes by email (lib/push/platform.ts hasMobileDevice). */
+    computer: "A computer only shows notifications while it's awake, so every restock alert is also emailed to {email}.",
+    failed: "That didn't save. Try again.",
   },
   /** The dashboard's language setting. */
   language: {

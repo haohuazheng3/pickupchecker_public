@@ -41,8 +41,6 @@ export const account: CDict["account"] = {
       readyBrowser: "Uit in deze browser, dus je alerts gaan voorlopig naar je e-mail. Tik op **Zet meldingen aan** om ze hier binnen seconden te krijgen.",
       on: "Nieuwe voorraad komt hier binnen seconden binnen, ook als de app dicht is.",
       onComputer: "Een computer toont ze alleen als hij wakker is, dus zet ze ook op je telefoon aan.",
-      onEmail: "Zolang een telefoon of tablet ze krijgt, gaan alerts niet ook per e-mail.",
-      onEmailToo: "Tot een telefoon of tablet ze krijgt, gaat elke alert ook per e-mail.",
     },
     elsewhere: {
       needsInstall: "Alerts gaan naar je {label}. Safari kan ze op de iPhone niet tonen; de app op je beginscherm wel.",
@@ -110,6 +108,16 @@ export const account: CDict["account"] = {
     oftenReported: { one: "{n} aanvulling gemeld door andere trackers rond dit tijdstip in de afgelopen {days} dagen", other: "{n} aanvullingen gemeld door andere trackers rond dit tijdstip in de afgelopen {days} dagen" },
     hidden: { one: "Je drukste tijden; {n} aanvulling op rustigere tijden staat er niet bij.", other: "Je drukste tijden; {n} aanvullingen op rustigere tijden staan er niet bij." },
     reportMark: "Gestippelde ringen",
+  },
+  channels: {
+    title: "Meldingen en e-mail",
+    device: "Meldingen op je apparaat",
+    email: "Alerts per e-mail",
+    offer: "Wil je ze ook in je inbox? Zet dit aan en elke alert gaat ook naar {email}.",
+    on: "Elke alert gaat ook naar {email}.",
+    only: "Je alerts gaan naar {email} zolang op geen enkel apparaat meldingen aanstaan.",
+    computer: "Een computer toont meldingen alleen als hij niet in de sluimerstand staat, dus elke alert gaat ook naar {email}.",
+    failed: "Dat is niet opgeslagen. Probeer het opnieuw.",
   },
   language: {
     title: "Taal",

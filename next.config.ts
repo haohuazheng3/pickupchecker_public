@@ -6,10 +6,19 @@ function pollerCode(): string {
   try { return pollerCodeHash(process.cwd()); } catch { return ""; }
 }
 
+/**
+ * Which build this is, for a page left open to notice a newer one (components/site/VersionWatch.tsx, /api/version):
+ * the commit, which both ways of building know (Vercel's own build, and GitHub Actions' `vercel build`, where
+ * Vercel's variables are empty). "" in a local run: the watch then does nothing.
+ */
+function siteBuild(): string {
+  return process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || "";
+}
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // BUILD_AT: the admin board gives the poller host's auto-update a few minutes after a deploy before warning.
-  env: { POLLER_CODE_HASH: pollerCode(), BUILD_AT: new Date().toISOString() },
+  env: { POLLER_CODE_HASH: pollerCode(), BUILD_AT: new Date().toISOString(), SITE_BUILD: siteBuild() },
   poweredByHeader: false,
   // Loaded from node_modules at run time instead of bundled: Node 24 warns about url.parse() (DEP0169) only
   // for callers outside node_modules, and web-push calls it on every send — the bundled copy logged the
