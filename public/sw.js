@@ -1,7 +1,7 @@
 /* PickupChecker service worker: Web Push only (no offline cache — stock pages must be live). */
 /* global self */
 
-var SW_VERSION = "2026-12-03.2";
+var SW_VERSION = "2026-12-03.3";
 
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (event) { event.waitUntil(self.clients.claim()); });
@@ -100,24 +100,56 @@ var COMPANION_LOOK_MS = 800; // one look at the list may not hold the worker lon
 var COMPANION_WAIT_MS = 1500; // one more look, when the banner was not there yet
 var COMPANION_POST_MS = 3000;
 
-/* What is on screen under this tag: the banners iOS showed by itself, and our own companions. null = cannot tell. */
-function underTag(tag) {
+/* One look at the phone's notification list (one tag, or with {} all of it), never longer than COMPANION_LOOK_MS.
+   null = cannot tell. */
+function lookAtList(filter) {
   var reg = self.registration;
   if (!reg || typeof reg.getNotifications !== "function") return Promise.resolve(null);
   var asked;
   try {
-    asked = Promise.resolve(reg.getNotifications({ tag: tag }));
+    asked = Promise.resolve(reg.getNotifications(filter));
   } catch {
     return Promise.resolve(null);
   }
   var timer = null;
   var gaveUp = new Promise(function (resolve) { timer = setTimeout(function () { resolve(null); }, COMPANION_LOOK_MS); });
-  var found = asked.then(function (list) {
-    var all = list || [];
-    var mine = all.filter(function (n) { return n && n.data && n.data.companion === true; });
-    return { banners: all.length - mine.length, mine: mine };
-  }, function () { return null; });
+  var found = asked.then(function (list) { return list || []; }, function () { return null; });
   return Promise.race([found, gaveUp]).then(function (v) { if (timer) clearTimeout(timer); return v; });
+}
+
+function isCompanion(n) { return !!(n && n.data && n.data.companion === true); }
+
+/* What is on screen under this tag: the banners iOS showed by itself, and our own companions. null = cannot tell. */
+function underTag(tag) {
+  return lookAtList({ tag: tag }).then(function (all) {
+    if (!all) return null;
+    var mine = all.filter(isCompanion);
+    return { banners: all.length - mine.length, mine: mine };
+  });
+}
+
+/* Companions an earlier push left behind (2026-12-03, the owner's iPhone: "收到两条测试5新方式"). iOS sometimes stops
+   this worker between showing a companion and taking it off again: the token is in the cache, nothing was posted,
+   and the alert sits in the list twice. The next time the worker runs it tidies up:
+    - after a later companion (`everything` false): every companion whose banner is on screen under the same tag
+      goes, except under `exceptTag`, which settleCompanion has just dealt with;
+    - when the app is opened (`everything` true): every companion goes. They are helpers, and the member is
+      looking at the app now; the banners iOS showed stay.
+   Resolves with how many it closed (0 when the list cannot be read). */
+function sweepCompanions(everything, exceptTag) {
+  return lookAtList({}).then(function (all) {
+    if (!all) return 0;
+    var banner = {};
+    all.forEach(function (n) { if (n && n.tag && !isCompanion(n)) banner[n.tag] = true; });
+    var closed = 0;
+    all.forEach(function (n) {
+      if (!isCompanion(n)) return;
+      if (exceptTag && n.tag === exceptTag) return;
+      if (!everything && !(n.tag && banner[n.tag])) return;
+      try { n.close(); closed++; } catch { /* it stays */ }
+    });
+    return closed;
+  }).catch(function () { return 0; });
 }
 
 /* After the companion is shown. `before` is the look taken first: a banner that was there then and is gone now was
@@ -185,6 +217,8 @@ self.addEventListener("push", function (event) {
     shown = before.then(function () { return self.registration.showNotification(title, options); });
     report = Promise.all([before, shown])
       .then(function (v) { return settleCompanion(data.tag, v[0]); })
+      // Then the companions earlier pushes left behind; `s` in the report says how many there were.
+      .then(function (seen) { return sweepCompanions(false, data.tag).then(function (s) { seen.s = s; return seen; }); })
       .then(function (seen) { return hasToken ? reportCompanion(data.r, seen) : undefined; })
       .catch(function () { return undefined; });
   } else {
@@ -332,9 +366,9 @@ self.addEventListener("pushsubscriptionchange", function (event) {
 
 self.addEventListener("message", function (event) {
   if (event.data && event.data.type === "version" && event.source) event.source.postMessage({ type: "version", version: SW_VERSION });
-  // The app was opened (PwaBoot): send the receipts the server never got.
+  // The app was opened (PwaBoot): send the receipts the server never got, and take leftover companions off the screen.
   if (event.data && event.data.type === "flush-receipts") {
-    var flushed = flushReceipts();
+    var flushed = Promise.all([flushReceipts(), sweepCompanions(true)]);
     if (typeof event.waitUntil === "function") event.waitUntil(flushed);
   }
 });

@@ -55,14 +55,16 @@ export function readReceipt(token: unknown, key: string, now = Date.now()): Rece
 /**
  * What the quiet companion of a declarative push found on the phone's screen (public/sw.js settleCompanion):
  * `b0` banners iOS had shown by itself under the alert's tag when the companion arrived, `b1` after the companion
- * was shown (and waited once), `m` the companion's own entries, `x` how many of those it closed. null = the phone
- * could not tell. Pure: only small whole numbers are believed.
+ * was shown (and waited once), `m` the companion's own entries, `x` how many of those it closed, `s` how many
+ * companions of earlier alerts it found left behind and closed (sw.js sweepCompanions, worker 2026-12-03.3 on:
+ * a worker that iOS stopped mid-way leaves one). null = the phone could not tell. Pure: only small whole numbers
+ * are believed.
  */
-export interface CompanionSeen { b0: number | null; b1: number | null; m: number | null; x: number }
+export interface CompanionSeen { b0: number | null; b1: number | null; m: number | null; x: number; s: number }
 export function companionSeen(v: unknown): CompanionSeen | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
   const n = (x: unknown) => (typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 99 ? x : null);
-  const seen = { b0: n(o.b0), b1: n(o.b1), m: n(o.m), x: n(o.x) ?? 0 };
+  const seen = { b0: n(o.b0), b1: n(o.b1), m: n(o.m), x: n(o.x) ?? 0, s: n(o.s) ?? 0 };
   return seen.b0 === null && seen.b1 === null ? null : seen;
 }

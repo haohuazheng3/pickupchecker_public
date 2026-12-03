@@ -302,7 +302,7 @@ describe("declarative pushes", () => {
     await done;
     expect(screen).toHaveLength(1);
     expect((screen[0].data as { companion?: boolean }).companion).toBe(true);
-    expect(posted.find((p) => p.seen)?.seen).toEqual({ b0: 0, b1: 0, m: 1, x: 0 });
+    expect(posted.find((p) => p.seen)?.seen).toEqual({ b0: 0, b1: 0, m: 1, x: 0, s: 0 });
   });
   it("sw.js: a banner that arrives a moment after the companion is found on the second look", async () => {
     vi.useFakeTimers();
@@ -316,7 +316,7 @@ describe("declarative pushes", () => {
     await done;
     expect(screen).toHaveLength(1);
     expect(screen[0].data).toBeNull();
-    expect(posted.find((p) => p.seen)?.seen).toEqual({ b0: 0, b1: 1, m: 1, x: 1 });
+    expect(posted.find((p) => p.seen)?.seen).toEqual({ b0: 0, b1: 1, m: 1, x: 1, s: 0 });
   });
   it("sw.js on a browser that merges by tag: the companion took the banner's place, nothing is closed and nothing waits", async () => {
     vi.useFakeTimers();
@@ -328,7 +328,7 @@ describe("declarative pushes", () => {
     await vi.advanceTimersByTimeAsync(20); // no 1.5 s wait: the banner was seen before
     await done;
     expect(screen).toHaveLength(1);
-    expect(posted.find((p) => p.seen)?.seen).toEqual({ b0: 1, b1: 0, m: 1, x: 0 });
+    expect(posted.find((p) => p.seen)?.seen).toEqual({ b0: 1, b1: 0, m: 1, x: 0, s: 0 });
   });
   it("sw.js: a list that never answers cannot stop the companion from being shown, nor its receipt", async () => {
     vi.useFakeTimers();
@@ -339,13 +339,16 @@ describe("declarative pushes", () => {
     await vi.advanceTimersByTimeAsync(850); // the look gives up after 0.8 s
     expect(w.shown).toHaveLength(1);
     await vi.advanceTimersByTimeAsync(850);
+    await vi.advanceTimersByTimeAsync(850); // the look for leftovers gives up too
     await done;
     expect(posted.map((p) => p.r)).toEqual(["tok-1"]); // the receipt; nothing was seen, so nothing is reported
     expect(posted[0].seen).toBeUndefined();
   });
   it("the receipt route files a companion's report in ops_log and touches nothing else", () => {
-    expect(companionSeen({ b0: 1, b1: 1, m: 1, x: 1 })).toEqual({ b0: 1, b1: 1, m: 1, x: 1 });
-    expect(companionSeen({ b0: 0, b1: null, m: null, x: 0 })).toEqual({ b0: 0, b1: null, m: null, x: 0 });
+    expect(companionSeen({ b0: 1, b1: 1, m: 1, x: 1 })).toEqual({ b0: 1, b1: 1, m: 1, x: 1, s: 0 }); // a worker from before the sweep
+    expect(companionSeen({ b0: 1, b1: 1, m: 1, x: 1, s: 2 })).toEqual({ b0: 1, b1: 1, m: 1, x: 1, s: 2 });
+    expect(companionSeen({ b0: 1, b1: 1, m: 1, x: 1, s: "2" })).toEqual({ b0: 1, b1: 1, m: 1, x: 1, s: 0 });
+    expect(companionSeen({ b0: 0, b1: null, m: null, x: 0 })).toEqual({ b0: 0, b1: null, m: null, x: 0, s: 0 });
     expect(companionSeen({ b0: null, b1: null, m: 1, x: 0 })).toBeNull(); // the phone could not tell
     expect(companionSeen({ b0: "1", b1: 1e9 })).toBeNull(); // only small whole numbers are believed
     expect(companionSeen(undefined)).toBeNull();
@@ -473,5 +476,78 @@ describe("devices move to declarative pushes by themselves", () => {
     expect(subscribe).toMatch(/\(u \? nextPushMode\(\{ \.\.\.device, pushMode: row \? row\.pushMode : 0 \}, \{ kind: row \? "sync" : "new" \}\) : null\)/);
     const server = readFileSync("src/lib/push/server.ts", "utf8");
     expect(server).toMatch(/pushMessagesFor\(row, payload, receiptToken\([^;]+, origin, new Date\(sentAt\)\)/);
+  });
+});
+
+/**
+ * 2026-12-03, the owner's iPhone: "收到两条测试5新方式". iOS had stopped the worker between showing the companion and
+ * taking it off again (its token was in the cache; the receipt came 194 s later with the next push, and no report).
+ * Worker 2026-12-03.3 tidies up the next time it runs.
+ */
+describe("sw.js: companions an earlier push left behind", () => {
+  const TAG = "restock-w1-R129-MK1G4LL-A-mx4tr4co";
+  const OLD = "restock-w1-R055-MK1G4LL-A-mx4older";
+  const on = (screen: Note[], tag: string, data: unknown) => { const n: Note = { tag, data, close: () => { const i = screen.indexOf(n); if (i >= 0) screen.splice(i, 1); } }; screen.push(n); return n; };
+  const banner = (screen: Note[], tag: string) => on(screen, tag, null); // shown by iOS itself: no `data` of ours
+  const leftover = (screen: Note[], tag: string) => on(screen, tag, { url: "/account", kind: "restock", v: 1, companion: true });
+  const collect = (posted: Posted[]): FetchFake => async (_u, init) => { posted.push(JSON.parse(init?.body ?? "{}")); return new Response(null, { status: 204 }); };
+
+  it("the next companion takes them off, and says how many there were", async () => {
+    const posted: Posted[] = [];
+    const screen: Note[] = [];
+    banner(screen, OLD);
+    leftover(screen, OLD); // the earlier alert, twice in the list
+    banner(screen, TAG);
+    const w = worker(collect(posted), screen);
+    await w.push(alertJson("tok-2", { silent: true }));
+    expect(screen.map((n) => [n.tag, n.data])).toEqual([[OLD, null], [TAG, null]]); // one entry per alert, and they are the banners
+    expect(posted.find((p) => p.seen)?.seen).toEqual({ b0: 1, b1: 1, m: 1, x: 1, s: 1 });
+  });
+  it("a companion with no banner beside it is all the member has of that alert: a later push leaves it", async () => {
+    vi.useFakeTimers();
+    const posted: Posted[] = [];
+    const screen: Note[] = [];
+    const lone = leftover(screen, OLD);
+    banner(screen, TAG);
+    const w = worker(collect(posted), screen);
+    const done = w.push(alertJson("tok-2", { silent: true }));
+    await vi.advanceTimersByTimeAsync(20);
+    await done;
+    expect(screen).toContain(lone);
+    expect(posted.find((p) => p.seen)?.seen).toEqual({ b0: 1, b1: 1, m: 1, x: 1, s: 0 });
+  });
+  it("opening the app takes every companion off and leaves the banners", async () => {
+    const screen: Note[] = [];
+    banner(screen, OLD);
+    leftover(screen, OLD);
+    leftover(screen, "restock-w1-R041-MK1H4LL-A-mx4lone1"); // no banner beside it
+    banner(screen, TAG);
+    const w = worker(async () => new Response(null, { status: 204 }), screen);
+    await w.fire("message", { data: { type: "flush-receipts" } });
+    expect(screen.map((n) => [n.tag, n.data])).toEqual([[OLD, null], [TAG, null]]);
+  });
+  it("a list that never answers holds up neither the receipts owed nor the app", async () => {
+    vi.useFakeTimers();
+    const posted: Posted[] = [];
+    let online = false;
+    const w = worker(async (_u, init) => { if (!online) throw new TypeError("Load failed"); posted.push(JSON.parse(init?.body ?? "{}")); return new Response(null, { status: 204 }); }, [], { hang: true });
+    const first = w.push(alertJson("tok-1")); // an ordinary alert whose receipt could not be posted
+    await vi.advanceTimersByTimeAsync(20);
+    await first;
+    online = true;
+    const opened = w.fire("message", { data: { type: "flush-receipts" } });
+    await vi.advanceTimersByTimeAsync(20);
+    expect(posted.map((p) => p.r)).toEqual(["tok-1"]); // sent at once, while the look is still waiting
+    await vi.advanceTimersByTimeAsync(850);
+    await opened;
+  });
+  it("an ordinary alert still never reads the list, and the worker says it is a new version", async () => {
+    const screen: Note[] = [];
+    leftover(screen, OLD);
+    const w = worker(async () => new Response(null, { status: 204 }), screen);
+    await w.push(alertJson("tok-1"));
+    expect(w.looks()).toBe(0);
+    expect(screen).toHaveLength(2); // the leftover and the alert just shown: nothing was closed
+    expect(/var SW_VERSION = "([^"]+)";/.exec(SW)?.[1]).toBe("2026-12-03.3");
   });
 });
