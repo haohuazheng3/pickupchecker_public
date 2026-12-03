@@ -1,7 +1,7 @@
 /* PickupChecker service worker: Web Push only (no offline cache — stock pages must be live). */
 /* global self */
 
-var SW_VERSION = "2026-12-03.1";
+var SW_VERSION = "2026-12-03.2";
 
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (event) { event.waitUntil(self.clients.claim()); });
@@ -49,11 +49,11 @@ function receiptCache() {
 function receiptKey(token) { return "/__receipt/" + encodeURIComponent(token); }
 
 /* Resolves true when the server answered (any answer below 500: a token it refuses will never be accepted later). */
-function postReceipt(body) {
+function postReceipt(body, limitMs) {
   var ctrl = typeof AbortController === "function" ? new AbortController() : null;
   var timer = null;
   var gaveUp = new Promise(function (resolve) {
-    timer = setTimeout(function () { if (ctrl) ctrl.abort(); resolve(false); }, RECEIPT_TIMEOUT_MS);
+    timer = setTimeout(function () { if (ctrl) ctrl.abort(); resolve(false); }, limitMs || RECEIPT_TIMEOUT_MS);
   });
   var sent = fetch("/api/push/receipt", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
@@ -88,6 +88,59 @@ function flushReceipts(except) {
   }).catch(function () {});
 }
 
+/* ------------------------------------------------------------------ the companion of a banner iOS showed by itself */
+
+/* A declarative push (lib/push/payload.ts) is shown by iOS without this worker, so it brings no receipt; a quiet
+   classic companion follows it for that. iOS does not merge the two by tag, so the companion would stay in the list
+   as a second, identical entry: with the banner on screen the companion takes itself off again. What it saw goes to
+   the server ("push companion report"): the banners that were there before it and after it, which is the only
+   measurement of whether declarative banners really appear on members' phones. Every step has a time limit: the
+   whole of it stays well inside the 10 s WebKit gives a push handler. */
+var COMPANION_LOOK_MS = 800; // one look at the list may not hold the worker longer than this
+var COMPANION_WAIT_MS = 1500; // one more look, when the banner was not there yet
+var COMPANION_POST_MS = 3000;
+
+/* What is on screen under this tag: the banners iOS showed by itself, and our own companions. null = cannot tell. */
+function underTag(tag) {
+  var reg = self.registration;
+  if (!reg || typeof reg.getNotifications !== "function") return Promise.resolve(null);
+  var asked;
+  try {
+    asked = Promise.resolve(reg.getNotifications({ tag: tag }));
+  } catch {
+    return Promise.resolve(null);
+  }
+  var timer = null;
+  var gaveUp = new Promise(function (resolve) { timer = setTimeout(function () { resolve(null); }, COMPANION_LOOK_MS); });
+  var found = asked.then(function (list) {
+    var all = list || [];
+    var mine = all.filter(function (n) { return n && n.data && n.data.companion === true; });
+    return { banners: all.length - mine.length, mine: mine };
+  }, function () { return null; });
+  return Promise.race([found, gaveUp]).then(function (v) { if (timer) clearTimeout(timer); return v; });
+}
+
+/* After the companion is shown. `before` is the look taken first: a banner that was there then and is gone now was
+   replaced by the companion (a browser that merges by tag), and nothing is left to tidy. */
+function settleCompanion(tag, before) {
+  var finish = function (now) {
+    var closed = 0;
+    if (now && now.banners > 0) now.mine.forEach(function (n) { try { n.close(); closed++; } catch { /* it stays */ } });
+    return { b0: before ? before.banners : null, b1: now ? now.banners : null, m: now ? now.mine.length : null, x: closed };
+  };
+  return underTag(tag).then(function (now) {
+    if (!now || now.banners > 0 || (before && before.banners > 0)) return finish(now);
+    return new Promise(function (resolve) { setTimeout(resolve, COMPANION_WAIT_MS); })
+      .then(function () { return underTag(tag); })
+      .then(function (again) { return finish(again || now); });
+  });
+}
+
+function reportCompanion(token, seen) {
+  if (!seen || (seen.b0 === null && seen.b1 === null)) return Promise.resolve();
+  return postReceipt({ r: token, seen: seen, sv: SW_VERSION }, COMPANION_POST_MS);
+}
+
 self.addEventListener("push", function (event) {
   var data = readPush(event);
   var kind = data.kind || "restock";
@@ -113,20 +166,35 @@ self.addEventListener("push", function (event) {
     actions: actions,
   };
   // The quiet companion of a banner iOS has already shown by itself (lib/push/server.ts, declarative pushes): same
-  // tag, so it takes that banner's place, and no second sound. `silent` may not be combined with `vibrate`.
+  // tag, no second sound, and marked so that it can find itself in the list. `silent` may not be combined with `vibrate`.
   if (data.silent === true) {
     options.silent = true;
     options.renotify = false;
     delete options.vibrate;
-    options.navigate = new URL(url, self.location.origin).href; // a tap opens the page, as it does on the banner it replaces
+    options.navigate = new URL(url, self.location.origin).href; // a tap opens the page, as it does on the banner it accompanies
+    options.data.companion = true;
   }
+  var title = data.title || "PickupChecker";
+  var hasToken = typeof data.r === "string";
   // Safari revokes the subscription after silent pushes, so a notification is always shown.
-  var shown = self.registration.showNotification(data.title || "PickupChecker", options);
+  var shown;
+  var report = Promise.resolve();
+  if (data.silent === true && data.tag) {
+    // A companion looks for its banner first (a look has a time limit, so it is always shown), then tidies up.
+    var before = underTag(data.tag);
+    shown = before.then(function () { return self.registration.showNotification(title, options); });
+    report = Promise.all([before, shown])
+      .then(function (v) { return settleCompanion(data.tag, v[0]); })
+      .then(function (seen) { return hasToken ? reportCompanion(data.r, seen) : undefined; })
+      .catch(function () { return undefined; });
+  } else {
+    shown = self.registration.showNotification(title, options);
+  }
   // Delivery receipt: never delays or blocks the banner, gives up after RECEIPT_TIMEOUT_MS, and a failure is kept
   // for later instead of being lost. Older receipts that never got through ride along.
-  var receipt = typeof data.r === "string" ? sendReceipt(data.r) : Promise.resolve();
-  var older = flushReceipts(typeof data.r === "string" ? data.r : undefined);
-  event.waitUntil(Promise.all([shown, receipt, older]));
+  var receipt = hasToken ? sendReceipt(data.r) : Promise.resolve();
+  var older = flushReceipts(hasToken ? data.r : undefined);
+  event.waitUntil(Promise.all([shown, receipt, older, report]));
 });
 
 /* ------------------------------------------------------------------ tap → the right page */

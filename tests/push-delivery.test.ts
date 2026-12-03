@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { receivedAt, RECEIPT_LATE_MS } from "../src/lib/push/receipt";
+import { companionSeen, receivedAt, RECEIPT_LATE_MS } from "../src/lib/push/receipt";
+import { pushTopic } from "../src/lib/push/policy";
 import { COMPANION_TTL_SEC, DECLARATIVE_MAGIC, DEFAULT_PUSH_MODE, declarativeBody, pushMessagesFor, pushModeFor, safariMajor, testPayload } from "../src/lib/push/payload";
 
 /**
@@ -16,10 +17,12 @@ const IPHONE_26 = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleW
 const IPHONE_18 = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Mobile/15E148 Safari/604.1";
 const ORIGIN = "https://pickupchecker.com";
 
-type Posted = { r?: string; at?: number; late?: boolean; sv?: string };
+type Posted = { r?: string; at?: number; late?: boolean; sv?: string; seen?: Record<string, number | null> };
+/** One entry of the phone's notification list, as registration.getNotifications() returns it. */
+type Note = { tag?: string; data: unknown; close: () => void };
 type FetchFake = (url: string, init?: { body?: string; signal?: AbortSignal }) => Promise<Response>;
 
-function worker(fetchFake: FetchFake) {
+function worker(fetchFake: FetchFake, screen?: Note[], opts: { merge?: boolean; hang?: boolean } = {}) {
   const listeners = new Map<string, (e: unknown) => void>();
   const kept = new Map<string, string>();
   const shown: { title: string; options: Record<string, unknown> }[] = [];
@@ -36,8 +39,19 @@ function worker(fetchFake: FetchFake) {
     clients: { claim: async () => undefined, matchAll: async () => [], openWindow: async () => null },
     location: { origin: ORIGIN },
     caches: { open: async () => cache, has: async () => false },
-    registration: { showNotification: async (title: string, options: Record<string, unknown>) => { shown.push({ title, options }); } },
+    registration: {
+      showNotification: async (title: string, options: Record<string, unknown>) => {
+        shown.push({ title, options });
+        if (!screen) return;
+        // A browser that merges by tag puts the new entry in the old one's place.
+        if (opts.merge) for (const old of screen.filter((n) => n.tag === options.tag)) screen.splice(screen.indexOf(old), 1);
+        const note: Note = { tag: options.tag as string, data: options.data, close: () => { const i = screen.indexOf(note); if (i >= 0) screen.splice(i, 1); } };
+        screen.push(note);
+      },
+    } as Record<string, unknown>,
   };
+  let looks = 0;
+  if (screen) self.registration.getNotifications = ({ tag }: { tag?: string }) => { looks++; return opts.hang ? new Promise(() => undefined) : Promise.resolve(screen.filter((n) => !tag || n.tag === tag)); };
   new Function("self", "fetch", SW)(self, fetchFake);
   const fire = (type: string, event: Record<string, unknown>) => {
     let done: Promise<unknown> = Promise.resolve();
@@ -45,7 +59,7 @@ function worker(fetchFake: FetchFake) {
     return done;
   };
   const push = (json: unknown) => fire("push", { data: { json: () => json, text: () => JSON.stringify(json) } });
-  return { push, fire, kept, shown };
+  return { push, fire, kept, shown, looks: () => looks };
 }
 
 const alertJson = (r: string, extra: Record<string, unknown> = {}) => ({
@@ -206,14 +220,39 @@ describe("declarative pushes", () => {
     expect(JSON.parse(only.body)).toEqual({ ...payload, r: "tok" });
     expect(only.ttlSec).toBeUndefined();
   });
-  it("mode 2: the quiet companion with the receipt first, the banner iOS shows by itself last", () => {
-    const [companion, banner, ...rest] = pushMessagesFor({ ...app, pushMode: 2 }, payload, "tok", ORIGIN);
+  it("mode 2: the banner iOS shows by itself first, then the quiet companion with the receipt, under a Topic of its own", () => {
+    const [banner, companion, ...rest] = pushMessagesFor({ ...app, pushMode: 2 }, payload, "tok", ORIGIN);
     expect(rest).toEqual([]);
-    expect(companion).toMatchObject({ companion: true, ttlSec: COMPANION_TTL_SEC });
-    expect(JSON.parse(companion.body)).toEqual({ ...payload, silent: true, r: "tok" });
     expect(JSON.parse(banner.body).web_push).toBe(DECLARATIVE_MAGIC);
     expect(banner.ttlSec).toBeUndefined(); // kept as long as the alert: it is what an offline phone gets
-    expect(JSON.parse(banner.body).notification.tag).toBe(JSON.parse(companion.body).tag); // one banner, not two
+    expect(banner.topicTag).toBeUndefined(); // the banner's Topic is the alert's
+    expect(companion).toMatchObject({ companion: true, ttlSec: COMPANION_TTL_SEC });
+    expect(JSON.parse(companion.body)).toEqual({ ...payload, silent: true, r: "tok" });
+    expect(JSON.parse(banner.body).notification.tag).toBe(JSON.parse(companion.body).tag); // the same alert on the screen
+    // Never one Topic for both: the push service keeps a single message per Topic for a phone that is offline.
+    expect(pushTopic(companion.topicTag!)).not.toBe(pushTopic(payload.tag));
+    const long = { ...payload, tag: "restock-5e1a6b0c-7d2f-4c3a-9b8e-1f2a3b4c5d6e-R032-MJQ34LL-A-mx4tr4co" };
+    const [, c2] = pushMessagesFor({ ...app, pushMode: 2 }, long, "tok", ORIGIN);
+    expect(pushTopic(c2.topicTag!)).not.toBe(pushTopic(long.tag));
+    // The sender: the banner goes out first and is the one retried; the companion follows only a banner that got through.
+    const server = readFileSync("src/lib/push/server.ts", "utf8");
+    expect(server).toMatch(/const banner = messages\[0\];/);
+    const bannerAt = server.indexOf("sendWithRetry(() => webpush.sendNotification(to, banner.body");
+    const companionAt = server.indexOf("for (const m of messages.slice(1))");
+    expect(bannerAt).toBeGreaterThan(0);
+    expect(companionAt).toBeGreaterThan(bannerAt);
+    expect(server.slice(bannerAt, companionAt)).toMatch(/if \(r\.ok\) \{/);
+    expect(server).toMatch(/topic: pushTopic\(m\.topicTag \?\? `\$\{payload\.tag\}-c`\)/);
+  });
+  it("a Topic is never 4n + 1 characters long: Apple answers 400 BadWebPushTopic to those", () => {
+    for (let len = 1; len <= 40; len++) {
+      const t = pushTopic("a".repeat(len));
+      expect(t.length % 4).not.toBe(1);
+      expect(t.length).toBeLessThanOrEqual(32);
+      expect(t).toMatch(/^[A-Za-z0-9_-]+$/);
+    }
+    expect(pushTopic("test")).toBe("test"); // the account page's test keeps its Topic
+    expect(pushTopic("dtest-abcdefg")).toBe("dtest-abcdefg-"); // 13 characters: the one Apple refused
   });
   it("mode 1: the banner alone", () => {
     const list = pushMessagesFor({ ...app, pushMode: 1 }, payload, "tok", ORIGIN);
@@ -234,7 +273,94 @@ describe("declarative pushes", () => {
     expect(o.navigate).toBe("https://pickupchecker.com/stores/virginia/arlington/pentagoncity?from=push");
     expect(posted.map((p) => p.r)).toEqual(["tok-1"]);
   });
-  it("sw.js: an ordinary alert is as loud as before", async () => {
+  const TAG = "restock-w1-R129-MK1G4LL-A-mx4tr4co";
+  /** The banner iOS showed by itself: no `data` of ours. */
+  const bannerOn = (screen: Note[]) => { const n: Note = { tag: TAG, data: null, close: () => { screen.splice(screen.indexOf(n), 1); } }; screen.push(n); };
+  const collect = (posted: Posted[]): FetchFake => async (_u, init) => { posted.push(JSON.parse(init?.body ?? "{}")); return new Response(null, { status: 204 }); };
+
+  it("sw.js: the companion finds the banner iOS showed, takes itself off the screen, and says what it saw", async () => {
+    const posted: Posted[] = [];
+    const screen: Note[] = [];
+    bannerOn(screen);
+    const w = worker(collect(posted), screen);
+    await w.push(alertJson("tok-1", { silent: true }));
+    expect(w.shown).toHaveLength(1); // shown, as Safari requires of every push
+    expect((w.shown[0].options.data as { companion?: boolean }).companion).toBe(true);
+    expect(screen).toHaveLength(1); // one entry for one alert
+    expect(screen[0].data).toBeNull(); // and it is the banner that stays
+    expect(posted.filter((p) => !p.seen).map((p) => p.r)).toEqual(["tok-1"]); // the receipt, as ever
+    expect(posted.find((p) => p.seen)).toMatchObject({ r: "tok-1", seen: { b0: 1, b1: 1, m: 1, x: 1 } });
+    expect(posted.find((p) => p.seen)?.sv).toMatch(/^2026-/);
+  });
+  it("sw.js: no banner on the screen, so the companion stays (it is all the member has) and the server is told", async () => {
+    vi.useFakeTimers();
+    const posted: Posted[] = [];
+    const screen: Note[] = [];
+    const w = worker(collect(posted), screen);
+    const done = w.push(alertJson("tok-1", { silent: true }));
+    await vi.advanceTimersByTimeAsync(1600); // one more look after 1.5 s
+    await done;
+    expect(screen).toHaveLength(1);
+    expect((screen[0].data as { companion?: boolean }).companion).toBe(true);
+    expect(posted.find((p) => p.seen)?.seen).toEqual({ b0: 0, b1: 0, m: 1, x: 0 });
+  });
+  it("sw.js: a banner that arrives a moment after the companion is found on the second look", async () => {
+    vi.useFakeTimers();
+    const posted: Posted[] = [];
+    const screen: Note[] = [];
+    const w = worker(collect(posted), screen);
+    const done = w.push(alertJson("tok-1", { silent: true }));
+    await vi.advanceTimersByTimeAsync(500);
+    bannerOn(screen);
+    await vi.advanceTimersByTimeAsync(1100);
+    await done;
+    expect(screen).toHaveLength(1);
+    expect(screen[0].data).toBeNull();
+    expect(posted.find((p) => p.seen)?.seen).toEqual({ b0: 0, b1: 1, m: 1, x: 1 });
+  });
+  it("sw.js on a browser that merges by tag: the companion took the banner's place, nothing is closed and nothing waits", async () => {
+    vi.useFakeTimers();
+    const posted: Posted[] = [];
+    const screen: Note[] = [];
+    bannerOn(screen);
+    const w = worker(collect(posted), screen, { merge: true });
+    const done = w.push(alertJson("tok-1", { silent: true }));
+    await vi.advanceTimersByTimeAsync(20); // no 1.5 s wait: the banner was seen before
+    await done;
+    expect(screen).toHaveLength(1);
+    expect(posted.find((p) => p.seen)?.seen).toEqual({ b0: 1, b1: 0, m: 1, x: 0 });
+  });
+  it("sw.js: a list that never answers cannot stop the companion from being shown, nor its receipt", async () => {
+    vi.useFakeTimers();
+    const posted: Posted[] = [];
+    const w = worker(collect(posted), [], { hang: true });
+    const done = w.push(alertJson("tok-1", { silent: true }));
+    expect(w.shown).toHaveLength(0); // it looks first
+    await vi.advanceTimersByTimeAsync(850); // the look gives up after 0.8 s
+    expect(w.shown).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(850);
+    await done;
+    expect(posted.map((p) => p.r)).toEqual(["tok-1"]); // the receipt; nothing was seen, so nothing is reported
+    expect(posted[0].seen).toBeUndefined();
+  });
+  it("the receipt route files a companion's report in ops_log and touches nothing else", () => {
+    expect(companionSeen({ b0: 1, b1: 1, m: 1, x: 1 })).toEqual({ b0: 1, b1: 1, m: 1, x: 1 });
+    expect(companionSeen({ b0: 0, b1: null, m: null, x: 0 })).toEqual({ b0: 0, b1: null, m: null, x: 0 });
+    expect(companionSeen({ b0: null, b1: null, m: 1, x: 0 })).toBeNull(); // the phone could not tell
+    expect(companionSeen({ b0: "1", b1: 1e9 })).toBeNull(); // only small whole numbers are believed
+    expect(companionSeen(undefined)).toBeNull();
+    const route = readFileSync("src/app/api/push/receipt/route.ts", "utf8");
+    expect(route.indexOf("companionSeen(body?.seen)")).toBeGreaterThan(0);
+    expect(route.indexOf("companionSeen(body?.seen)")).toBeLessThan(route.indexOf("d.update(schema.pushSubscriptions)"));
+    expect(route).toMatch(/if \(seen\) \{[\s\S]*?"push companion report"[\s\S]*?return new NextResponse\(null, \{ status: 204 \}\);\n {2}\}/);
+  });
+  it("sw.js: an ordinary alert is as loud as before, is shown at once, and never reads the list", async () => {
+    const screen: Note[] = [];
+    const early = worker(async () => new Response(null, { status: 204 }), screen);
+    const pending = early.push(alertJson("tok-0"));
+    expect(early.shown).toHaveLength(1); // before anything is awaited
+    await pending;
+    expect(early.looks()).toBe(0);
     const w = worker(async () => new Response(null, { status: 204 }));
     await w.push(alertJson("tok-1"));
     const o = w.shown[0].options;

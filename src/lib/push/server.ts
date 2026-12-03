@@ -98,17 +98,18 @@ export async function sendPushToRows(rows: PushRow[], payload: PushPayload, opts
     rows.map(async (row) => {
       const to = { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } };
       const messages = messagesFor(row);
-      const banner = messages[messages.length - 1];
+      const banner = messages[0];
       if (banner.body.startsWith('{"web_push"')) declarative++;
-      // The quiet receipt companion goes first (the banner must be the last message the push service holds for a
-      // phone that is offline): one try, a short limit, and whatever happens the banner follows.
-      for (const m of messages.slice(0, -1)) {
-        attemptsTotal++;
-        await webpush.sendNotification(to, m.body, { TTL: m.ttlSec ?? ttl, urgency: "high", topic, vapidDetails, timeout: 3_000 }).catch(() => undefined);
-      }
       const r = await sendWithRetry(() => webpush.sendNotification(to, banner.body, { TTL: banner.ttlSec ?? ttl, urgency: "high", topic, vapidDetails, timeout: 10_000 }));
       attemptsTotal += r.attempts;
       if (r.ok) {
+        // The quiet receipt companion follows the banner, under a Topic of its own (never the banner's: the push
+        // service keeps one message per Topic for a phone that is offline): one try, a short limit, and its
+        // failure changes nothing.
+        for (const m of messages.slice(1)) {
+          attemptsTotal++;
+          await webpush.sendNotification(to, m.body, { TTL: m.ttlSec ?? ttl, urgency: "high", topic: pushTopic(m.topicTag ?? `${payload.tag}-c`), vapidDetails, timeout: 3_000 }).catch(() => undefined);
+        }
         result.sent++;
         if (!result.firstId) result.firstId = row.id;
         await d.update(schema.pushSubscriptions).set({ lastSentAt: now, lastError: null, failCount: 0 }).where(eq(schema.pushSubscriptions.id, row.id));

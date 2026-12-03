@@ -51,3 +51,18 @@ export function readReceipt(token: unknown, key: string, now = Date.now()): Rece
   if (!(sentAt <= now + 5 * 60_000 && now - sentAt <= RECEIPT_MAX_AGE_MS)) return null;
   return { subscriptionId: m[1], eventIds: m[2] ? m[2].split("-").map(Number).slice(0, 50) : [], sentAt };
 }
+
+/**
+ * What the quiet companion of a declarative push found on the phone's screen (public/sw.js settleCompanion):
+ * `b0` banners iOS had shown by itself under the alert's tag when the companion arrived, `b1` after the companion
+ * was shown (and waited once), `m` the companion's own entries, `x` how many of those it closed. null = the phone
+ * could not tell. Pure: only small whole numbers are believed.
+ */
+export interface CompanionSeen { b0: number | null; b1: number | null; m: number | null; x: number }
+export function companionSeen(v: unknown): CompanionSeen | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const n = (x: unknown) => (typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 99 ? x : null);
+  const seen = { b0: n(o.b0), b1: n(o.b1), m: n(o.m), x: n(o.x) ?? 0 };
+  return seen.b0 === null && seen.b1 === null ? null : seen;
+}

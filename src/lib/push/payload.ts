@@ -57,7 +57,7 @@ export interface PushPayload {
   at: string;
   /** Delivery receipt token, added per device by sendPushToRows (lib/push/receipt.ts); sw.js posts it back. */
   r?: string;
-  /** The quiet companion of a declarative push (pushMessagesFor): sw.js shows it without sound, under the same tag. */
+  /** The quiet companion of a declarative push (pushMessagesFor): sw.js shows it without sound, under the same tag, and takes it off the screen again when the banner is there. */
   silent?: boolean;
   data?: {
     /** apple.com buy page for exactly this storage/colour ("Buy" action on Android/desktop). */
@@ -78,9 +78,13 @@ export interface PushPayload {
  * in the declarative format is shown by iOS itself, without the app.
  *
  * It has no service worker step, so it brings no delivery receipt. Mode 2 therefore sends a quiet classic
- * companion first (same tag and Topic, `silent`): when the app does start, sw.js posts the receipt and replaces the
- * banner with the same one, soundlessly. The declarative message goes last, so it is the one the push service keeps
- * for a phone that is offline.
+ * companion after it (same tag, `silent`, a Topic of its own): when the app does start, sw.js posts the receipt,
+ * and since the banner is already on screen the companion takes itself off again (iOS does not merge the two by
+ * tag). The banner goes first, so nothing holds it back, and the two never share a Topic: the push service keeps
+ * one message per Topic for a phone that is offline, and the banner must never be the one it drops.
+ * What the companion saw on the screen comes back as "push companion report" (ops_log): the only measurement of
+ * whether declarative banners appear on members' phones. 2026-12-03, the owner's iPhone (Safari 27.2): a
+ * declarative message sent between two confirmed classic ones was on the screen.
  */
 export const DECLARATIVE_MAGIC = 8030;
 /** Declarative pushes need iOS 18.4; a user agent cannot tell 18.3 from 18.4, so only Safari 26 and later are sent them. */
@@ -124,9 +128,11 @@ export interface PushMessage {
   ttlSec?: number;
   /** The quiet receipt companion: one try, and its failure changes nothing. */
   companion?: boolean;
+  /** What the Topic header is made from when it is not the banner's tag (the companion's own). */
+  topicTag?: string;
 }
 
-/** Pure: the messages one device gets for one banner, in the order they are sent; the last one is the banner. */
+/** Pure: the messages one device gets for one banner, in the order they are sent; the first one is the banner. */
 export function pushMessagesFor(
   row: { platform: string; standalone: boolean; userAgent?: string | null; pushMode?: number | null },
   payload: PushPayload, receipt: string, origin: string,
@@ -135,7 +141,7 @@ export function pushMessagesFor(
   const classic = (extra: Partial<PushPayload> = {}) => JSON.stringify({ ...payload, ...extra, r: receipt });
   if (mode === 0) return [{ body: classic() }];
   const banner: PushMessage = { body: declarativeBody(payload, origin) };
-  return mode === 2 ? [{ body: classic({ silent: true }), ttlSec: COMPANION_TTL_SEC, companion: true }, banner] : [banner];
+  return mode === 2 ? [banner, { body: classic({ silent: true }), ttlSec: COMPANION_TTL_SEC, companion: true, topicTag: `${payload.tag}-c` }] : [banner];
 }
 
 /** `MJQ34LL/A` → `MJQ34LL-A`: tags must be safe for the push service and the Topic header. */

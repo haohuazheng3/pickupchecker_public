@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 import { logOps } from "@/lib/ops";
-import { readReceipt, receivedAt } from "@/lib/push/receipt";
+import { companionSeen, readReceipt, receivedAt } from "@/lib/push/receipt";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,11 +27,22 @@ function later(task: () => Promise<void>): void {
  * waiting for it, and WebKit stops a push handler after about 10: the wait now happens after the answer.
  * A receipt the phone could not post at the time arrives later with `at`, the moment the push came in: that moment
  * is what gets recorded, and the delay goes to ops_log ("push receipt reported late").
+ *
+ * A body with `seen` is not a receipt: it is what a declarative push's quiet companion found on the screen
+ * (sw.js settleCompanion; its receipt came in a post of its own). It goes to ops_log ("push companion report")
+ * and changes nothing else.
  */
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null) as { r?: unknown; at?: unknown; sv?: unknown } | null;
+  const body = await req.json().catch(() => null) as { r?: unknown; at?: unknown; sv?: unknown; seen?: unknown } | null;
   const rec = readReceipt(body?.r, env.vapidPrivateKey());
   if (!rec) return new NextResponse(null, { status: 204 });
+  const seen = companionSeen(body?.seen);
+  if (seen) {
+    await logOps("web", "debug", "push companion report", {
+      subscriptionId: rec.subscriptionId, ...seen, events: rec.eventIds.length, sv: typeof body?.sv === "string" ? body.sv.slice(0, 24) : null,
+    }).catch(() => undefined);
+    return new NextResponse(null, { status: 204 });
+  }
   const d = db();
   const now = Date.now();
   const got = receivedAt(body?.at, rec.sentAt, now);
