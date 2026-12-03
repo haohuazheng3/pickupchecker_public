@@ -16,6 +16,20 @@ export interface Receipt { subscriptionId: string; eventIds: number[]; sentAt: n
 /** Receipts older than this are ignored (a push lives at most 10 minutes at the push service; phones may report late). */
 export const RECEIPT_MAX_AGE_MS = 24 * 3600 * 1000;
 
+/** A receipt this far behind the moment the push arrived was held on the phone (sw.js keeps what it could not post). */
+export const RECEIPT_LATE_MS = 15_000;
+
+/**
+ * Pure: when the phone got the push. A receipt posted at once is timed by our own clock, as before. One that waited on
+ * the phone carries the arrival time by the phone's clock (`at`, ms): believed when it lies between the send (less a
+ * minute of clock drift) and now, and is at least RECEIPT_LATE_MS old; anything else counts as "now".
+ */
+export function receivedAt(at: unknown, sentAt: number, now: number): { at: number; late: boolean } {
+  if (typeof at !== "number" || !Number.isFinite(at)) return { at: now, late: false };
+  if (at < sentAt - 60_000 || at > now + 60_000) return { at: now, late: false };
+  return now - at >= RECEIPT_LATE_MS ? { at, late: true } : { at: now, late: false };
+}
+
 function sign(body: string, key: string): string {
   return createHmac("sha256", `push-receipt:${key}`).update(body).digest("base64url").slice(0, 22);
 }

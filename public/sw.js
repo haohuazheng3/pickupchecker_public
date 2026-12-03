@@ -1,20 +1,95 @@
 /* PickupChecker service worker: Web Push only (no offline cache — stock pages must be live). */
 /* global self */
 
-var SW_VERSION = "2026-11-25.1";
+var SW_VERSION = "2026-12-03.1";
 
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (event) { event.waitUntil(self.clients.claim()); });
 
 /* ------------------------------------------------------------------ push → banner */
 
-self.addEventListener("push", function (event) {
+/* A message in the declarative format ({ web_push: 8030, notification: {...} }, which WebKit 18.4+ shows by itself)
+   reaches this handler only on a browser that does not know the format: read it as the same banner. */
+function readPush(event) {
   var data = {};
   try {
     data = event.data ? event.data.json() : {};
   } catch {
     data = { title: "PickupChecker", body: event.data ? event.data.text() : "" };
   }
+  if (data && data.web_push === 8030 && data.notification && typeof data.notification === "object") {
+    var n = data.notification;
+    var d = n.data && typeof n.data === "object" ? n.data : {};
+    return { title: n.title, body: n.body, tag: n.tag, url: d.url || n.navigate, kind: d.kind, at: d.at, v: d.v, r: d.r, data: d, silent: n.silent === true };
+  }
+  return data || {};
+}
+
+/* ------------------------------------------------------------------ delivery receipts */
+
+/* Each push carries a signed token; posting it back tells the server this phone got the push (2026-11-10).
+   2026-12-03: the post was sent once, with no time limit, and was lost whenever the phone's connection was not up
+   yet or iOS stopped this worker first (WebKit gives a push handler about 10 s): banners that members had tapped
+   were on record as never delivered. Now the token is written to a cache before the post, the post gives up after
+   RECEIPT_TIMEOUT_MS, and whatever the server has not acknowledged is sent again, with the time the push arrived,
+   by the next push, the next tap on a banner, or the app when it is opened ("flush-receipts"). */
+var RECEIPT_CACHE = "pc-push-receipts";
+var RECEIPT_TIMEOUT_MS = 5000;
+var RECEIPT_KEEP_MS = 24 * 3600 * 1000; // the server ignores a receipt older than this (lib/push/receipt.ts)
+var RECEIPT_FLUSH_MAX = 20;
+
+function receiptCache() {
+  try {
+    return self.caches.open(RECEIPT_CACHE).catch(function () { return null; });
+  } catch {
+    return Promise.resolve(null);
+  }
+}
+
+function receiptKey(token) { return "/__receipt/" + encodeURIComponent(token); }
+
+/* Resolves true when the server answered (any answer below 500: a token it refuses will never be accepted later). */
+function postReceipt(body) {
+  var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  var timer = null;
+  var gaveUp = new Promise(function (resolve) {
+    timer = setTimeout(function () { if (ctrl) ctrl.abort(); resolve(false); }, RECEIPT_TIMEOUT_MS);
+  });
+  var sent = fetch("/api/push/receipt", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+    keepalive: true, credentials: "omit", signal: ctrl ? ctrl.signal : undefined,
+  }).then(function (res) { return !!res && res.status < 500; }, function () { return false; });
+  return Promise.race([sent, gaveUp]).then(function (ok) { if (timer) clearTimeout(timer); return ok; });
+}
+
+function sendReceipt(token) {
+  var at = Date.now();
+  return receiptCache().then(function (cache) {
+    var kept = cache ? cache.put(receiptKey(token), new Response(JSON.stringify({ r: token, at: at }))).catch(function () {}) : Promise.resolve();
+    return kept.then(function () { return postReceipt({ r: token, at: at, sv: SW_VERSION }); }).then(function (ok) {
+      return ok && cache ? cache.delete(receiptKey(token)).catch(function () {}) : undefined;
+    });
+  }).catch(function () {});
+}
+
+/* Sends the receipts the server has not acknowledged (all but `except`, which is on its way right now). */
+function flushReceipts(except) {
+  return receiptCache().then(function (cache) {
+    if (!cache) return undefined;
+    return cache.keys().then(function (keys) {
+      return Promise.all(keys.slice(0, RECEIPT_FLUSH_MAX).map(function (req) {
+        return cache.match(req).then(function (res) { return res ? res.json() : null; }).then(function (j) {
+          if (!j || typeof j.r !== "string" || !(Date.now() - j.at < RECEIPT_KEEP_MS)) return cache.delete(req);
+          if (j.r === except) return undefined;
+          return postReceipt({ r: j.r, at: j.at, late: true, sv: SW_VERSION }).then(function (ok) { return ok ? cache.delete(req) : undefined; });
+        }).catch(function () { return undefined; });
+      }));
+    });
+  }).catch(function () {});
+}
+
+self.addEventListener("push", function (event) {
+  var data = readPush(event);
   var kind = data.kind || "restock";
   var extra = data.data || {};
   var url = data.url || "/account";
@@ -37,14 +112,21 @@ self.addEventListener("push", function (event) {
     requireInteraction: kind === "restock",
     actions: actions,
   };
+  // The quiet companion of a banner iOS has already shown by itself (lib/push/server.ts, declarative pushes): same
+  // tag, so it takes that banner's place, and no second sound. `silent` may not be combined with `vibrate`.
+  if (data.silent === true) {
+    options.silent = true;
+    options.renotify = false;
+    delete options.vibrate;
+    options.navigate = new URL(url, self.location.origin).href; // a tap opens the page, as it does on the banner it replaces
+  }
   // Safari revokes the subscription after silent pushes, so a notification is always shown.
   var shown = self.registration.showNotification(data.title || "PickupChecker", options);
-  // Delivery receipt (2026-11-10): tells the server this phone got the push. Never delays or blocks the banner,
-  // never retried, and a failure is ignored.
-  var receipt = typeof data.r === "string"
-    ? fetch("/api/push/receipt", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ r: data.r }), keepalive: true, credentials: "omit" }).catch(function () {})
-    : Promise.resolve();
-  event.waitUntil(Promise.all([shown, receipt]));
+  // Delivery receipt: never delays or blocks the banner, gives up after RECEIPT_TIMEOUT_MS, and a failure is kept
+  // for later instead of being lost. Older receipts that never got through ride along.
+  var receipt = typeof data.r === "string" ? sendReceipt(data.r) : Promise.resolve();
+  var older = flushReceipts(typeof data.r === "string" ? data.r : undefined);
+  event.waitUntil(Promise.all([shown, receipt, older]));
 });
 
 /* ------------------------------------------------------------------ tap → the right page */
@@ -90,12 +172,14 @@ function openOrFocus(targetHref) {
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
   var d = event.notification.data || {};
+  // A tap means the phone is awake and online: the receipts that never got through go now.
+  var late = flushReceipts();
   if (event.action === "buy" && d.buyUrl) {
-    event.waitUntil(self.clients.openWindow(d.buyUrl));
+    event.waitUntil(Promise.all([self.clients.openWindow(d.buyUrl), late]));
     return;
   }
   var target = new URL(d.url || "/account", self.location.origin).href;
-  event.waitUntil(openOrFocus(target));
+  event.waitUntil(Promise.all([openOrFocus(target), late]));
 });
 
 /* ------------------------------------------------------------------ rotation → tell the server */
@@ -180,4 +264,9 @@ self.addEventListener("pushsubscriptionchange", function (event) {
 
 self.addEventListener("message", function (event) {
   if (event.data && event.data.type === "version" && event.source) event.source.postMessage({ type: "version", version: SW_VERSION });
+  // The app was opened (PwaBoot): send the receipts the server never got.
+  if (event.data && event.data.type === "flush-receipts") {
+    var flushed = flushReceipts();
+    if (typeof event.waitUntil === "function") event.waitUntil(flushed);
+  }
 });

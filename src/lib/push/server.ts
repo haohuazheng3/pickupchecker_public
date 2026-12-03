@@ -15,7 +15,7 @@ import { env } from "../env";
 import { errorMessage, recordError } from "../errors";
 import { logOps, type OpsSource } from "../ops";
 import { sendPlainEmail, SUPPORT_REPLY_TO } from "../mail/resend";
-import type { PushPayload } from "./payload";
+import { pushMessagesFor, type PushPayload } from "./payload";
 import { classifyPushFailure, pushTopic, sendWithRetry, shouldDisableAfterFailures, type PushError } from "./policy";
 import { receiptToken } from "./receipt";
 
@@ -82,8 +82,11 @@ export async function sendPushToRows(rows: PushRow[], payload: PushPayload, opts
     return result;
   }
   // Each device gets its own signed receipt token (lib/push/receipt.ts); the service worker posts it back on arrival.
+  // An iPhone on declarative pushes gets the banner in the format iOS shows by itself (payload.ts pushMessagesFor).
   const sentAt = Date.now();
-  const bodyFor = (row: PushRow) => JSON.stringify({ ...payload, r: receiptToken(row.id, opts.events ?? [], sentAt, env.vapidPrivateKey()) });
+  const origin = env.siteUrl();
+  const messagesFor = (row: PushRow) => pushMessagesFor(row, payload, receiptToken(row.id, opts.events ?? [], sentAt, env.vapidPrivateKey()), origin);
+  let declarative = 0;
   const vapidDetails = { subject: env.vapidSubject(), publicKey: env.vapidPublicKey(), privateKey: env.vapidPrivateKey() };
   const topic = pushTopic(payload.tag);
   const ttl = opts.ttlSec ?? 600;
@@ -93,13 +96,17 @@ export async function sendPushToRows(rows: PushRow[], payload: PushPayload, opts
   let attemptsTotal = 0;
   await Promise.all(
     rows.map(async (row) => {
-      const r = await sendWithRetry(() =>
-        webpush.sendNotification(
-          { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
-          bodyFor(row),
-          { TTL: ttl, urgency: "high", topic, vapidDetails, timeout: 10_000 },
-        ),
-      );
+      const to = { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } };
+      const messages = messagesFor(row);
+      const banner = messages[messages.length - 1];
+      if (banner.body.startsWith('{"web_push"')) declarative++;
+      // The quiet receipt companion goes first (the banner must be the last message the push service holds for a
+      // phone that is offline): one try, a short limit, and whatever happens the banner follows.
+      for (const m of messages.slice(0, -1)) {
+        attemptsTotal++;
+        await webpush.sendNotification(to, m.body, { TTL: m.ttlSec ?? ttl, urgency: "high", topic, vapidDetails, timeout: 3_000 }).catch(() => undefined);
+      }
+      const r = await sendWithRetry(() => webpush.sendNotification(to, banner.body, { TTL: banner.ttlSec ?? ttl, urgency: "high", topic, vapidDetails, timeout: 10_000 }));
       attemptsTotal += r.attempts;
       if (r.ok) {
         result.sent++;
@@ -137,7 +144,7 @@ export async function sendPushToRows(rows: PushRow[], payload: PushPayload, opts
   );
   const level = result.sent === 0 ? "warn" : result.failed ? "info" : "debug";
   await logOps(source, level, `push ${payload.kind}: ${result.sent}/${rows.length} sent, ${result.failed} failed, ${result.disabled} disabled`, {
-    tag: payload.tag, topic, ttl, attempts: attemptsTotal, ms: Date.now() - started, errors: result.errors.slice(0, 3),
+    tag: payload.tag, topic, ttl, attempts: attemptsTotal, ms: Date.now() - started, errors: result.errors.slice(0, 3), ...(declarative ? { declarative } : {}),
   });
   return result;
 }

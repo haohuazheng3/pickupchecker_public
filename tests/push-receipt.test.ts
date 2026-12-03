@@ -35,9 +35,11 @@ describe("push receipts", () => {
   it("is posted back by the service worker without holding up the banner", () => {
     const sw = readFileSync("public/sw.js", "utf8");
     expect(sw).toMatch(/\/api\/push\/receipt/);
-    // The banner is shown first and on its own; the receipt's failure is swallowed.
-    expect(sw.indexOf("showNotification(")).toBeLessThan(sw.indexOf("/api/push/receipt"));
-    expect(sw).toMatch(/receipt[\s\S]*\.catch\(function \(\) \{\}\)/);
+    // In the push handler the banner is shown first and on its own; the receipt's failure is swallowed.
+    const handler = sw.slice(sw.indexOf('self.addEventListener("push"'));
+    expect(handler.indexOf("showNotification(")).toBeGreaterThan(0);
+    expect(handler.indexOf("showNotification(")).toBeLessThan(handler.indexOf("sendReceipt("));
+    expect(sw).toMatch(/function sendReceipt[\s\S]*?\.catch\(function \(\) \{\}\)/);
   });
 });
 

@@ -57,6 +57,8 @@ export interface PushPayload {
   at: string;
   /** Delivery receipt token, added per device by sendPushToRows (lib/push/receipt.ts); sw.js posts it back. */
   r?: string;
+  /** The quiet companion of a declarative push (pushMessagesFor): sw.js shows it without sound, under the same tag. */
+  silent?: boolean;
   data?: {
     /** apple.com buy page for exactly this storage/colour ("Buy" action on Android/desktop). */
     buyUrl?: string;
@@ -65,6 +67,75 @@ export interface PushPayload {
     /** Test pushes: where this one should land, so a user with several devices can tell them apart. */
     device?: string;
   };
+}
+
+/**
+ * Declarative Web Push (WebKit, iOS 18.4+). A classic push is an encrypted message that only our service worker can
+ * turn into a banner, so iOS has to start the Home Screen app in the background first and gives that 10 seconds
+ * (webpushd: "UI process failed to fetch push before incoming push transaction timed out"); when the app has not run
+ * for a while the push is dropped, with nothing reported to us. 2026-12-03, single-iPhone members: 0.7 % of alerts
+ * unconfirmed within 2 minutes of the previous confirmed one, 10.5 % after 2 to 8 hours, 19 % after a day. A message
+ * in the declarative format is shown by iOS itself, without the app.
+ *
+ * It has no service worker step, so it brings no delivery receipt. Mode 2 therefore sends a quiet classic
+ * companion first (same tag and Topic, `silent`): when the app does start, sw.js posts the receipt and replaces the
+ * banner with the same one, soundlessly. The declarative message goes last, so it is the one the push service keeps
+ * for a phone that is offline.
+ */
+export const DECLARATIVE_MAGIC = 8030;
+/** Declarative pushes need iOS 18.4; a user agent cannot tell 18.3 from 18.4, so only Safari 26 and later are sent them. */
+export const DECLARATIVE_MIN_SAFARI = 26;
+/** What a device with push_mode 0 gets. 0 = classic. Changing it changes every eligible iPhone at once. */
+export const DEFAULT_PUSH_MODE: 0 | 1 | 2 = 0;
+/** The companion is a receipt, not an alert: the push service need not keep it. */
+export const COMPANION_TTL_SEC = 60;
+
+/** Safari's major version in a user agent ("Version/26.6.2" → 26); 0 when there is none. */
+export function safariMajor(ua: string | null | undefined): number {
+  const m = /\bVersion\/(\d+)/.exec(ua ?? "");
+  return m ? Number(m[1]) : 0;
+}
+
+/** Pure: how this device is sent its pushes: 0 classic, 1 declarative, 2 declarative with the receipt companion. */
+export function pushModeFor(row: { platform: string; standalone: boolean; userAgent?: string | null; pushMode?: number | null }): 0 | 1 | 2 {
+  const asked = row.pushMode === 1 || row.pushMode === 2 ? row.pushMode : row.pushMode === 9 ? 0 : DEFAULT_PUSH_MODE;
+  if (asked === 0) return 0;
+  return row.platform === "ios" && row.standalone && safariMajor(row.userAgent) >= DECLARATIVE_MIN_SAFARI ? asked : 0;
+}
+
+/** The same banner as a declarative message: `navigate` must be an absolute URL, `title` non-empty. Not mutable: iOS shows it at once. */
+export function declarativeBody(p: PushPayload, origin: string): string {
+  return JSON.stringify({
+    web_push: DECLARATIVE_MAGIC,
+    notification: {
+      title: p.title || "PickupChecker",
+      body: p.body,
+      navigate: new URL(p.url, origin).href,
+      tag: p.tag,
+      silent: false,
+      data: { url: p.url, kind: p.kind, v: p.v, at: p.at, buyUrl: p.data?.buyUrl },
+    },
+  });
+}
+
+export interface PushMessage {
+  body: string;
+  /** Seconds the push service keeps it; absent = as long as the alert itself. */
+  ttlSec?: number;
+  /** The quiet receipt companion: one try, and its failure changes nothing. */
+  companion?: boolean;
+}
+
+/** Pure: the messages one device gets for one banner, in the order they are sent; the last one is the banner. */
+export function pushMessagesFor(
+  row: { platform: string; standalone: boolean; userAgent?: string | null; pushMode?: number | null },
+  payload: PushPayload, receipt: string, origin: string,
+): PushMessage[] {
+  const mode = pushModeFor(row);
+  const classic = (extra: Partial<PushPayload> = {}) => JSON.stringify({ ...payload, ...extra, r: receipt });
+  if (mode === 0) return [{ body: classic() }];
+  const banner: PushMessage = { body: declarativeBody(payload, origin) };
+  return mode === 2 ? [{ body: classic({ silent: true }), ttlSec: COMPANION_TTL_SEC, companion: true }, banner] : [banner];
 }
 
 /** `MJQ34LL/A` → `MJQ34LL-A`: tags must be safe for the push service and the Topic header. */

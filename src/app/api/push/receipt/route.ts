@@ -1,43 +1,67 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
-import { readReceipt } from "@/lib/push/receipt";
+import { logOps } from "@/lib/ops";
+import { readReceipt, receivedAt } from "@/lib/push/receipt";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/** Runs after the answer has gone (the function stays alive for it); outside a request, in a test, it just runs. */
+function later(task: () => Promise<void>): void {
+  try {
+    after(task);
+  } catch {
+    void task().catch(() => undefined);
+  }
+}
+
 /**
- * A phone saying it received a push (public/sw.js, on the push event). Body: { r: token } where the token was
+ * A phone saying it received a push (public/sw.js). Body: { r: token, at?: ms, sv?: worker version }; the token was
  * signed when the push was sent (lib/push/receipt.ts). Marks the device's last_delivered_at and the notifications
- * of the events it reports as delivered. Always answers 204: the service worker never retries and never shows
- * anything about it.
+ * of the events it reports as delivered. Always answers 204.
  *
- * The poller records a notification after every device's push service has answered, so a quick phone can report
- * before the row exists: then it waits and tries again (twice, ~12 s in all) before giving up on the row.
+ * The answer goes out at once (2026-12-03). The poller records a notification after every device's push service has
+ * answered, so a quick phone can report before the row exists; this route used to hold the phone for up to 12 s
+ * waiting for it, and WebKit stops a push handler after about 10: the wait now happens after the answer.
+ * A receipt the phone could not post at the time arrives later with `at`, the moment the push came in: that moment
+ * is what gets recorded, and the delay goes to ops_log ("push receipt reported late").
  */
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => null) as { r?: unknown } | null;
+  const body = await req.json().catch(() => null) as { r?: unknown; at?: unknown; sv?: unknown } | null;
   const rec = readReceipt(body?.r, env.vapidPrivateKey());
   if (!rec) return new NextResponse(null, { status: 204 });
   const d = db();
-  const now = new Date();
+  const now = Date.now();
+  const got = receivedAt(body?.at, rec.sentAt, now);
+  const when = new Date(got.at);
   const dev = await d.update(schema.pushSubscriptions)
-    .set({ lastDeliveredAt: sql`greatest(coalesce(${schema.pushSubscriptions.lastDeliveredAt}, ${now}), ${now})` })
+    .set({ lastDeliveredAt: sql`greatest(coalesce(${schema.pushSubscriptions.lastDeliveredAt}, ${when}), ${when})` })
     .where(eq(schema.pushSubscriptions.id, rec.subscriptionId))
     .returning({ userId: schema.pushSubscriptions.userId })
     .then((r) => r[0] ?? null, () => null);
+  if (got.late) {
+    await logOps("web", "debug", "push receipt reported late", {
+      subscriptionId: rec.subscriptionId, lateSec: Math.round((now - got.at) / 1000), events: rec.eventIds.length,
+      sv: typeof body?.sv === "string" ? body.sv.slice(0, 24) : null,
+    }).catch(() => undefined);
+  }
   if (!dev || rec.eventIds.length === 0) return new NextResponse(null, { status: 204 });
-  const mark = () => d.update(schema.notifications).set({ deliveredAt: now })
+  const mark = () => d.update(schema.notifications).set({ deliveredAt: when })
     .where(and(eq(schema.notifications.userId, dev.userId), inArray(schema.notifications.eventId, rec.eventIds), eq(schema.notifications.channel, "push"), isNull(schema.notifications.deliveredAt)))
     .returning({ id: schema.notifications.id }).then((r) => r.length, () => 0);
-  // Already marked by another of the member's devices, or not recorded yet: only the second needs a wait.
   const recorded = () => d.select({ n: sql<number>`count(*)::int` }).from(schema.notifications)
     .where(and(eq(schema.notifications.userId, dev.userId), inArray(schema.notifications.eventId, rec.eventIds), eq(schema.notifications.channel, "push")))
     .then((r) => r[0]?.n ?? 0, () => 0);
-  for (const waitMs of [0, 4000, 8000]) {
-    if (waitMs) await new Promise((r) => setTimeout(r, waitMs));
-    if ((await mark()) > 0 || (await recorded()) > 0) break;
+  const settled = async () => (await mark()) > 0 || (await recorded()) > 0;
+  if (!(await settled())) {
+    later(async () => {
+      for (const waitMs of [4000, 8000]) {
+        await new Promise((r) => setTimeout(r, waitMs));
+        if (await settled()) break;
+      }
+    });
   }
   return new NextResponse(null, { status: 204 });
 }

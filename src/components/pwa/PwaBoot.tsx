@@ -26,6 +26,8 @@ export function PwaBoot() {
       const reg = await registerSw();
       if (!reg || disposed) return;
       reg.update().catch(() => undefined);
+      // Delivery receipts the phone could not post when a push arrived (sw.js keeps them): the app is open, so now.
+      try { reg.active?.postMessage({ type: "flush-receipts" }); } catch { /* no active worker yet */ }
       // Turned off on this device: nothing here may subscribe it again (2026-11-25: this ran on every page and every
       // return to the app, and turned the phone back on within seconds of "Turn off").
       if (turnedOffHere()) { await finishTurnOff(); return; }
