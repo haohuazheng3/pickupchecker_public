@@ -153,6 +153,70 @@ export interface FetchLike {
   }>;
 }
 
+/** One raw HTTP exchange with redirects NOT followed (`redirect: "manual"`). */
+export interface RawExchange {
+  status: number;
+  location: string | null;
+  text(): Promise<string>;
+  /** Throw the body away so the socket can close (a redirect we do not read). */
+  discard(): Promise<void>;
+}
+
+/**
+ * Same origin, path and query parameters (decoded): Apple's Location spells `cppart=UNLOCKED/US` where our
+ * URL has `UNLOCKED%2FUS`, so the raw strings differ for the very same request.
+ */
+export function sameRequest(a: string, b: string): boolean {
+  const ua = new URL(a), ub = new URL(b);
+  if (ua.origin !== ub.origin || ua.pathname !== ub.pathname) return false;
+  const pa = [...ua.searchParams].map(([k, v]) => `${k}=${v}`).sort().join("&");
+  const pb = [...ub.searchParams].map(([k, v]) => `${k}=${v}`).sort().join("&");
+  return pa === pb;
+}
+
+/** Attempts per request when Apple answers with a redirect to the very same URL (see `followAppleRedirects`). */
+export const SELF_REDIRECT_ATTEMPTS = 4;
+const MAX_REDIRECT_HOPS = 5;
+
+/**
+ * Follow Apple's redirects by hand, and treat a redirect back to the same URL as "this connection landed on a
+ * bad data centre": try again on a brand-new connection instead of following it.
+ *
+ * Why (2026-12-03 16:37 UTC): one of Apple's shop data centres (`server-timing: dc;desc=ucp4`) began answering
+ * every pickup-message request with `307` + `Location: <the same URL>` + `set-cookie: as_dc=` (clear the
+ * data-centre cookie). The CDN keeps a connection on the same data centre, so undici's own redirect following
+ * looped 20 times on that socket and failed with "redirect count exceeded" — ~30 % of US full-round requests
+ * and most per-country requests failed, paid fast-lane pairs went up to 85 s without a check. A fresh
+ * connection is routed afresh (other data centres, ucp5/ucp6, answered 200), so a new connection per attempt
+ * recovers in one or two tries; the 307 costs ~0.2 s and carries no stock data.
+ *
+ * `open(fresh)` performs one request; `fresh` asks for a new connection (a new dispatcher). A redirect to a
+ * different URL is followed on the same connection, as undici did before. After the attempts run out the
+ * last redirect is returned as-is (fetchParsed records it as `http 307`).
+ */
+export async function followAppleRedirects(
+  url: string,
+  open: (target: string, fresh: boolean) => Promise<RawExchange>,
+): Promise<{ status: number; text(): Promise<string> }> {
+  let target = url, fresh = false, selfRedirects = 0;
+  for (let hop = 0; ; hop++) {
+    const res = await open(target, fresh);
+    fresh = false;
+    const isRedirect = res.status >= 300 && res.status < 400 && res.status !== 304 && !!res.location;
+    if (!isRedirect) return res;
+    const next = new URL(res.location!, target).toString();
+    if (sameRequest(next, target)) {
+      if (++selfRedirects >= SELF_REDIRECT_ATTEMPTS) return res;
+      await res.discard();
+      fresh = true;
+      continue;
+    }
+    if (hop >= MAX_REDIRECT_HOPS) return res;
+    await res.discard();
+    target = next;
+  }
+}
+
 /** Fetch + parse through any fetch implementation (undici with a bound local address, Vercel fetch, …). */
 export async function fetchPickup(
   parts: string[],

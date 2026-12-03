@@ -65,7 +65,7 @@ import { drainNotifications } from "../src/lib/stock/notify";
 import { HeapGuard, readHeap } from "../src/lib/stock/heapGuard";
 import { recordError, errorMessage } from "../src/lib/errors";
 import { randomAddressIn, resolvePrefixFrom } from "./ipv6";
-import { pickupCountryOf, type FetchLike } from "../src/lib/apple/client";
+import { followAppleRedirects, pickupCountryOf, type FetchLike } from "../src/lib/apple/client";
 import { notifyOwner } from "../src/lib/mail/owner";
 import { logOps } from "../src/lib/ops";
 import { pollerCodeHash } from "./codeHash.mjs";
@@ -135,14 +135,37 @@ function hostVitals() {
 
 /* ---------------- egress: ipv6 rotate ---------------- */
 
+/**
+ * Fetch through agents made by `makeAgent`, following redirects by hand (followAppleRedirects): a redirect
+ * back to the same URL (an Apple data centre that only answers 307, 2026-12-03) is retried on a new agent,
+ * i.e. a new connection, instead of looping on the same socket until undici gives up.
+ */
+function fetchVia(makeAgent: () => Agent, shared?: Agent): FetchLike {
+  return async (url, init) => {
+    let agent = shared ?? makeAgent();
+    const spent: Agent[] = [];
+    try {
+      return await followAppleRedirects(url, async (target, fresh) => {
+        if (fresh) { if (agent !== shared) spent.push(agent); agent = makeAgent(); }
+        const res = await undiciFetch(target, { headers: init.headers, signal: init.signal, dispatcher: agent, redirect: "manual" });
+        return {
+          status: res.status,
+          location: res.headers.get("location"),
+          text: () => res.text(),
+          discard: async () => { await res.body?.cancel().catch(() => {}); },
+        };
+      });
+    } finally {
+      // The agents of abandoned connections close on their own after keepAliveTimeout; close them now anyway.
+      for (const a of spent) a.close().catch(() => {});
+    }
+  };
+}
+
 function fetchBoundTo(localAddress: string): FetchLike {
   // `localAddress` must be a top-level Agent/Client option: inside `connect` undici ignores it and the
   // socket silently uses the interface's primary address (verified on the Linode host, undici 8.12).
-  const agent = new Agent({ localAddress, connect: { family: 6, timeout: 10_000 }, keepAliveTimeout: 1_000 });
-  return async (url, init) => {
-    const res = await undiciFetch(url, { headers: init.headers, signal: init.signal, dispatcher: agent });
-    return { status: res.status, text: () => res.text() };
-  };
+  return fetchVia(() => new Agent({ localAddress, connect: { family: 6, timeout: 10_000 }, keepAliveTimeout: 1_000 }));
 }
 
 class Ipv6Egress implements Egress {
@@ -166,11 +189,9 @@ class Ipv6Egress implements Egress {
 
 /* ---------------- egress: the host's own IPv4 (spare) ---------------- */
 
+// The first attempt reuses one shared agent as before; only a self-redirect opens (and then closes) a separate one.
 const ipv4Agent = new Agent({ connect: { family: 4, timeout: 10_000 }, keepAliveTimeout: 1_000 });
-const fetchIpv4: FetchLike = async (url, init) => {
-  const res = await undiciFetch(url, { headers: init.headers, signal: init.signal, dispatcher: ipv4Agent });
-  return { status: res.status, text: () => res.text() };
-};
+const fetchIpv4: FetchLike = fetchVia(() => new Agent({ connect: { family: 4, timeout: 10_000 }, keepAliveTimeout: 1_000 }), ipv4Agent);
 
 /** Spare identities in order: whichever still has budget answers. */
 function firstAvailable(name: string, pool: Egress[]): Egress {

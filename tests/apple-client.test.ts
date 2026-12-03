@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildPickupUrl, parsePickupBody, batchParts, MAX_PARTS_PER_CALL, appleHeaders, APPLE_HEADERS, pickupCountryOf, fetchPickupAtStore, type FetchLike } from "@/lib/apple/client";
+import { buildPickupUrl, parsePickupBody, batchParts, MAX_PARTS_PER_CALL, appleHeaders, APPLE_HEADERS, pickupCountryOf, fetchPickupAtStore, followAppleRedirects, sameRequest, SELF_REDIRECT_ATTEMPTS, type FetchLike } from "@/lib/apple/client";
 
 describe("buildPickupUrl", () => {
   it("includes the required parameters", () => {
@@ -95,5 +95,47 @@ describe("parsePickupBody", () => {
   });
   it("treats a missing store list as zero stores", () => {
     expect(parsePickupBody({ body: { location: "99999" } }, 200, 10).stores).toEqual([]);
+  });
+});
+
+describe("followAppleRedirects — Apple's self-redirecting data centre (2026-12-03)", () => {
+  const url = buildPickupUrl(["MK1G4LL/A"], "10001");
+  // Apple's Location spells the slash in cppart unencoded.
+  const appleLocation = "https://www.apple.com/shop/retail/pickup-message?pl=true&mts.0=regular&cppart=UNLOCKED/US&parts.0=MK1G4LL/A&location=10001";
+  const ex = (status: number, location: string | null = null, body = "{}") => ({ status, location, text: async () => body, discard: async () => {} });
+
+  it("treats Apple's unencoded Location as the same request", () => {
+    expect(sameRequest(appleLocation, url)).toBe(true);
+    expect(sameRequest(appleLocation.replace("10001", "10002"), url)).toBe(false);
+  });
+
+  it("retries a redirect back to the same URL on a fresh connection", async () => {
+    const calls: Array<[string, boolean]> = [];
+    const answers = [ex(307, appleLocation), ex(200, null, '{"ok":1}')];
+    const res = await followAppleRedirects(url, async (t, fresh) => { calls.push([t, fresh]); return answers.shift()!; });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('{"ok":1}');
+    expect(calls).toEqual([[url, false], [url, true]]);
+  });
+
+  it("gives up after a bounded number of fresh attempts and returns the redirect", async () => {
+    let n = 0;
+    const res = await followAppleRedirects(url, async () => { n++; return ex(307, appleLocation); });
+    expect(res.status).toBe(307);
+    expect(n).toBe(SELF_REDIRECT_ATTEMPTS);
+  });
+
+  it("follows a redirect to another URL on the same connection", async () => {
+    const other = "https://www.apple.com/uk/shop/retail/pickup-message?pl=true";
+    const calls: Array<[string, boolean]> = [];
+    const answers = [ex(302, other), ex(200)];
+    const res = await followAppleRedirects(url, async (t, fresh) => { calls.push([t, fresh]); return answers.shift()!; });
+    expect(res.status).toBe(200);
+    expect(calls).toEqual([[url, false], [other, false]]);
+  });
+
+  it("passes non-redirect answers straight through", async () => {
+    const res = await followAppleRedirects(url, async () => ex(541));
+    expect(res.status).toBe(541);
   });
 });
