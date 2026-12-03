@@ -185,3 +185,19 @@ describe("what it says", () => {
     }
   });
 });
+
+describe("the reminder by email, for a member with no device", () => {
+  it("says 'Still in stock' in the subject, the text and the heading, in the reader's language", async () => {
+    const { alertSubject, alertText, alertHtml } = await import("@/lib/mail/resend");
+    const line = { item: PART_INDEX.get("MK1H4LL/A")!, store: STORE_INDEX.get("R055")!, quote: null };
+    const again = { ...line, store: STORE_INDEX.get("R041")! };
+    expect(alertSubject([line], "en", { still: true })).toMatch(/^Still in stock: iPhone Duo .+ · Apple /);
+    expect(alertSubject([line, again], "en", { still: true })).toMatch(/ \+1$/);
+    expect(alertSubject([line], "en")).toMatch(/^In stock: /); // the alert itself is unchanged
+    expect(alertText([line], "https://pickupchecker.com/account?watch=w1", "en", { still: true }).startsWith("Still in stock:\n\n")).toBe(true);
+    expect(alertHtml([line], "https://pickupchecker.com/account?watch=w1", "en", { still: true })).toContain(">Still in stock</td>");
+    expect(alertHtml([line], "https://pickupchecker.com/account?watch=w1", "en")).not.toContain(">Still in stock</td>");
+    expect(alertSubject([line], "ja", { still: true }).startsWith("まだ在庫あり: ")).toBe(true);
+    expect(alertSubject([line], "de", { still: true }).startsWith("Noch verfügbar: ")).toBe(true);
+  });
+});

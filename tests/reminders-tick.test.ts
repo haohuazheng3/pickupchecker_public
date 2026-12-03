@@ -3,7 +3,8 @@
  * Postgres: an in-memory one (PGlite) with every migration applied, and only the push send itself replaced.
  * The rows are the owner's account on 2026-11-25 ("很多门店都有货，但是并没有半个小时给我推送一次"): Apple Twelve Oaks
  * restocked at 9:47 AM and was still listed at 1:42 PM. Since 2026-12-03 an alert gets at most two reminders: here it
- * has had one, so the second is due, and after that it is left alone.
+ * has had one, so the second is due, and after that it is left alone. A member with no device gets alerts by email,
+ * and since that day the reminders too (as many, one email).
  *
  * PGlite is 27 MB and not a dependency (the poller hosts install the dev ones too). The run is skipped without it:
  *   npm install --no-save @electric-sql/pglite && npx vitest run tests/reminders-tick.test.ts
@@ -19,7 +20,12 @@ const pg = lite as Lite;
 const pdb = lite ? (await import("drizzle-orm/pglite")).drizzle(lite as never, { schema }) : null;
 const sent: { rows: { id: string; userId: string }[]; payload: { title: string; body: string; tag: string; url: string } }[] = [];
 const errors: string[] = [];
+const mails: { to: string; lines: number; still: boolean | undefined }[] = [];
 
+vi.mock("@/lib/mail/resend", async (orig) => ({
+  ...(await orig<typeof import("@/lib/mail/resend")>()),
+  sendAlertEmail: vi.fn(async (to: string, lines: unknown[], _watchId: string, _lang: string, opts?: { still?: boolean }) => { mails.push({ to, lines: lines.length, still: opts?.still }); return "mail-1"; }),
+}));
 vi.mock("@/lib/db", async () => ({ db: () => pdb, schema: await import("@/lib/db/schema") }));
 vi.mock("@/lib/ops", () => ({ logOps: vi.fn(async () => undefined) }));
 vi.mock("@/lib/errors", async (orig) => ({ ...(await orig<typeof import("@/lib/errors")>()), recordError: vi.fn(async (_s: string, m: string) => { errors.push(m); }) }));
@@ -91,15 +97,17 @@ describe.skipIf(!lite)("one tick, as the poller runs it", () => {
     const { sendStockReminders } = await import("@/lib/stock/reminders");
     const stats = await sendStockReminders({ us: true, intl: true }, NOW);
     expect(errors).toEqual([]);
-    expect(stats).toEqual({ due: 1, sent: 1, failed: 0 });
+    expect(stats).toEqual({ due: 2, sent: 2, failed: 0 }); // u1's phone, and u2's email
     expect(sent).toHaveLength(1);
+    expect(mails).toEqual([{ to: "u2@example.com", lines: 1, still: true }]); // no device: the reminder goes the way the alert went
     expect(sent[0].rows.map((r) => r.id)).toEqual(["d1"]);
     expect(sent[0].payload.title).toContain("iPhone Duo 512GB Star White");
     expect(sent[0].payload.body).toMatch(/^Still in stock · Apple Twelve Oaks · Novi, MI/);
     expect(sent[0].payload.url).toBe("/stores/michigan/novi/twelveoaks?from=push");
     const rows = await reminders();
     expect(rows.filter((r) => r.id === 1).map((r) => [r.seq, r.status])).toEqual([[1, "sent"], [2, "sent"]]);
-    expect(rows).toHaveLength(4);
+    expect(rows.filter((r) => r.id === 10).map((r) => [r.seq, r.status])).toEqual([[1, "sent"]]);
+    expect(rows).toHaveLength(5);
   });
   it("the next tick repeats nothing; 15 seconds before the half hour neither", async () => {
     const { sendStockReminders } = await import("@/lib/stock/reminders");
@@ -108,12 +116,18 @@ describe.skipIf(!lite)("one tick, as the poller runs it", () => {
     expect(await sendStockReminders({ us: true, intl: true }, new Date("2026-11-25T19:11:45Z"))).toMatchObject({ sent: 2 }); // R616 (19:02) and R132's newest alert (19:07)
     expect(sent.slice(1).map((s) => s.payload.body.split(" · ")[1]).sort()).toEqual(["Apple Eastwood Towne Center", "Apple Woodland"]);
     await pg.exec("update store_sku_status set last_checked_at = '2026-11-25T19:11:55Z' where last_checked_at = '2026-11-25T19:11:40Z'");
-    expect(await sendStockReminders({ us: true, intl: true }, new Date("2026-11-25T19:12:00Z"))).toEqual({ due: 0, sent: 0, failed: 0 }); // Twelve Oaks, 30 minutes on: it has had its two
+    expect(await sendStockReminders({ us: true, intl: true }, new Date("2026-11-25T19:12:00Z"))).toEqual({ due: 1, sent: 1, failed: 0 }); // Twelve Oaks, 30 minutes on: the phone has had its two; the email member gets a second
+    expect(mails).toHaveLength(2);
+    expect((await reminders()).filter((r) => r.id === 10).map((r) => r.seq)).toEqual([1, 2]);
+    await pg.exec("update store_sku_status set last_checked_at = '2026-11-25T19:42:10Z' where last_checked_at = '2026-11-25T19:11:55Z'");
+    expect(await sendStockReminders({ us: true, intl: true }, new Date("2026-11-25T19:42:15Z"))).toEqual({ due: 1, sent: 1, failed: 0 }); // R132's newest alert: its second push
+    expect(mails).toHaveLength(2); // and no third email
+    expect((await reminders()).filter((r) => r.id === 10).map((r) => r.seq)).toEqual([1, 2]);
     expect((await reminders()).filter((r) => r.id === 1).map((r) => r.seq)).toEqual([1, 2]);
     expect((await reminders()).filter((r) => r.id === 3).map((r) => r.seq)).toEqual([1, 2]);
     expect((await reminders()).filter((r) => r.id === 5).map((r) => r.seq)).toEqual([1]); // the older batch is not followed
-    expect((await reminders()).filter((r) => r.id === 6).map((r) => r.seq)).toEqual([1]);
-    expect(sent).toHaveLength(3);
+    expect((await reminders()).filter((r) => r.id === 6).map((r) => r.seq)).toEqual([1, 2]); // 19:07 and 19:42
+    expect(sent).toHaveLength(4); // the 19:42 tick also sent R132's newest alert its second reminder
   });
   it("a host with no US duty leaves the US stores alone, and at night nobody is asked", async () => {
     const { sendStockReminders } = await import("@/lib/stock/reminders");
@@ -124,6 +138,6 @@ describe.skipIf(!lite)("one tick, as the poller runs it", () => {
     await pg.exec("update store_sku_status set last_checked_at = '2026-11-26T14:59:55Z'");
     expect(await sendStockReminders({ us: true, intl: false }, new Date("2026-11-26T15:00:00Z"))).toEqual({ due: 0, sent: 0, failed: 0 }); // 10 AM the next day: still listed, yesterday's alerts
     expect(errors).toEqual([]);
-    expect(sent).toHaveLength(3);
+    expect(sent).toHaveLength(4); // the 19:42 tick also sent R132's newest alert its second reminder
   });
 });

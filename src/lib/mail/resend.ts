@@ -39,8 +39,12 @@ function locality(l: AlertLine, lang: Lang): string {
   return lang === "en" || cc === "us" ? storeLocality(l.store, true) : `${cityLabel(cc, l.store.city, lang)}, ${countryLabel(cc, lang)}`;
 }
 
-export function alertSubject(lines: AlertLine[], lang: Lang = "en"): string {
+/** `still`: the follow-up while it stays listed (lib/stock/reminders.ts), in the words the push reminder already uses. */
+export interface AlertMailOptions { still?: boolean }
+
+export function alertSubject(lines: AlertLine[], lang: Lang = "en", opts: AlertMailOptions = {}): string {
   const first = lines[0];
+  if (opts.still) return `${notifyText(lang).stillInStock}: ${configText(first.item, lang)} · ${storeName(first, lang)}${lines.length > 1 ? ` +${lines.length - 1}` : ""}`;
   return notifyText(lang).email.subject(configText(first.item, lang), storeName(first, lang), lines.length - 1);
 }
 
@@ -49,8 +53,9 @@ const cancelUrlOf = (manageUrl: string) => new URL("/account/cancel", manageUrl)
 /** An alert that went by e-mail went that way because no phone has notifications on: every one carries the way to fix that. */
 const installUrlOf = (manageUrl: string) => new URL("/install", manageUrl).toString();
 
-export function alertText(lines: AlertLine[], manageUrl: string, lang: Lang = "en"): string {
+export function alertText(lines: AlertLine[], manageUrl: string, lang: Lang = "en", opts: AlertMailOptions = {}): string {
   const E = notifyText(lang).email;
+  const intro = opts.still ? `${notifyText(lang).stillInStock}:` : E.intro;
   const body = lines
     .map(
       (l) =>
@@ -58,11 +63,12 @@ export function alertText(lines: AlertLine[], manageUrl: string, lang: Lang = "e
         `${alertQuote(l, lang) ? ` (${alertQuote(l, lang)})` : ""}\n  ${E.reserve}: ${appleBuyIphoneUrl(l.store.country)}\n  ${E.store}: ${l.store.url ?? ""}`,
     )
     .join("\n\n");
-  return `${E.intro}\n\n${body}\n\n${E.tip}\n\n${E.nudge(installUrlOf(manageUrl))}\n\n${E.manage(manageUrl)}\n${E.cancel(cancelUrlOf(manageUrl))}\n\n— PickupChecker`;
+  return `${intro}\n\n${body}\n\n${E.tip}\n\n${E.nudge(installUrlOf(manageUrl))}\n\n${E.manage(manageUrl)}\n${E.cancel(cancelUrlOf(manageUrl))}\n\n— PickupChecker`;
 }
 
-export function alertHtml(lines: AlertLine[], manageUrl: string, lang: Lang = "en"): string {
+export function alertHtml(lines: AlertLine[], manageUrl: string, lang: Lang = "en", opts: AlertMailOptions = {}): string {
   const E = notifyText(lang).email;
+  const title = opts.still ? esc(notifyText(lang).stillInStock) : E.htmlTitle;
   const rows = lines
     .map(
       (l) => `<tr><td style="padding:14px 16px;border-top:1px solid #e9e9ee">
@@ -76,7 +82,7 @@ export function alertHtml(lines: AlertLine[], manageUrl: string, lang: Lang = "e
   return `<!doctype html><html><body style="margin:0;background:#f4f4f7;padding:24px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
 <table role="presentation" width="560" style="max-width:560px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06)">
-<tr><td style="padding:22px 16px 10px;font:700 20px/1.2 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#0b0b0f">${E.htmlTitle}</td></tr>
+<tr><td style="padding:22px 16px 10px;font:700 20px/1.2 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#0b0b0f">${title}</td></tr>
 ${rows}
 <tr><td style="padding:14px 16px;border-top:1px solid #e9e9ee;background:#f0fbf5;font:13px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#0b0b0f">${E.htmlNudge(esc(installUrlOf(manageUrl)))}</td></tr>
 <tr><td style="padding:16px;border-top:1px solid #e9e9ee;font:13px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#6b6b76">${E.htmlTip}<br><br><a href="${esc(manageUrl)}" style="color:#0b0b0f">${E.htmlManage}</a> · PickupChecker<br>${E.htmlGotIt} <a href="${esc(cancelUrlOf(manageUrl))}" style="color:#0b0b0f">${E.htmlCancel}</a></td></tr>
@@ -88,7 +94,7 @@ function esc(s: string): string {
 }
 
 /** Sends one alert email; returns the provider id. Throws on failure (caller records it). */
-export async function sendAlertEmail(to: string, lines: AlertLine[], watchId: string, lang: Lang = "en"): Promise<string> {
+export async function sendAlertEmail(to: string, lines: AlertLine[], watchId: string, lang: Lang = "en", opts: AlertMailOptions = {}): Promise<string> {
   const manageUrl = `${env.siteUrl()}/account?watch=${encodeURIComponent(watchId)}`;
   const ref = `${watchId}-${Date.now()}`;
   return withRateLimitRetry(() =>
@@ -96,11 +102,11 @@ export async function sendAlertEmail(to: string, lines: AlertLine[], watchId: st
       from: env.alertsFrom(),
       to,
       replyTo: SUPPORT_REPLY_TO,
-      subject: alertSubject(lines, lang),
-      text: alertText(lines, manageUrl, lang),
-      html: alertHtml(lines, manageUrl, lang),
+      subject: alertSubject(lines, lang, opts),
+      text: alertText(lines, manageUrl, lang, opts),
+      html: alertHtml(lines, manageUrl, lang, opts),
       headers: { "X-Entity-Ref-ID": ref },
-      tags: [{ name: "kind", value: "restock" }],
+      tags: [{ name: "kind", value: opts.still ? "restock-still" : "restock" }],
     }),
   );
 }

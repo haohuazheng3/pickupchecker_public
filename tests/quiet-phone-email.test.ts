@@ -313,9 +313,14 @@ describe("the alert path", () => {
     const loop = readFileSync("poller/main.ts", "utf8");
     expect(loop).toContain("await flushQuietPhoneMail();");
   });
-  it("the reminders stay push only", () => {
+  it("a quiet phone gets no reminder emails: reminders go by email only to a member with no device at all", () => {
+    // Owner, 2026-12-03: email alerts get as many follow-ups as a phone does. That is the member whose alerts go by
+    // email because no device is on; the merged email of a quiet phone and the email copies are not repeated.
     const reminders = readFileSync("src/lib/stock/reminders.ts", "utf8");
-    expect(reminders).not.toContain("sendAlertEmail");
     expect(reminders).not.toContain("phonesQuiet");
+    expect(reminders).not.toContain("queueQuietPhoneMail");
+    expect(reminders).not.toContain("emailWithPush");
+    expect(reminders.match(/sendAlertEmail\(/g)).toHaveLength(1);
+    expect(reminders).toMatch(/if \(!\(devicesOf\.get\(b\[0\]\.userId\) \?\? \[\]\)\.length\) mailOf\.set/);
   });
 });

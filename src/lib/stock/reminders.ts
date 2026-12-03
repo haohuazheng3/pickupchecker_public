@@ -9,7 +9,9 @@
  *    with no word after the fourth push ("很多门店都有货，但是并没有半个小时给我推送一次"). Not "until it sells out":
  *    that day 80 % of all store × configuration pairs were listed, some for 8 days: 1,900 banners every half hour;
  *  • from REMIND.fromHour to REMIND.toHour in the store's own zone;
- *  • by push only: email stays the fallback of the restock alert, never of a reminder;
+ *  • the way the alert went: by push to a member with a device; by email to a member with none, who gets every
+ *    alert by email (owner 2026-12-03: "邮件的提醒的话，就根据设备提醒一样的次数"), one email for all their stores.
+ *    Until then reminders were push only. The email copies some members get beside a push are not repeated;
  *  • only while the last check (≤ FRESH_MS old) says available, with no sell-out waiting for its confirmation;
  *  • only while the rule is on, unpaused and covered by the plan: turning it off stops them at the next tick.
  * Each reminder is claimed in stock_reminders before it is sent, so a restart or a second host never repeats one.
@@ -20,6 +22,7 @@ import { PART_INDEX, STORE_INDEX, countryOfStore, itemFor, modelKeyFor, storeTim
 import { errorMessage, recordError } from "../errors";
 import { langOfUser } from "../i18n/notify";
 import { logOps } from "../ops";
+import { sendAlertEmail } from "../mail/resend";
 import { REMIND, coveredWatchIds, effectivePlan } from "../plans";
 import { restockPayload } from "../push/payload";
 import { enabledSubscriptionsFor, notifyPushStopped, pushConfigured, sendPushToRows } from "../push/server";
@@ -181,7 +184,7 @@ export function dueQuery(d: ReturnType<typeof db>, zones: ReminderZone[], now: D
 
 async function tick(duty: { us: boolean; intl: boolean }, now: Date): Promise<ReminderStats> {
   const stats: ReminderStats = { due: 0, sent: 0, failed: 0 };
-  if (!(duty.us || duty.intl) || !pushConfigured()) return stats;
+  if (!(duty.us || duty.intl)) return stats;
   // This host's stores where it is daytime: at night there is nothing to ask the database.
   const zoneOf = (num: string) => { const store = STORE_INDEX.get(num); return store ? storeTimeZone(store) : null; };
   const zones = openZones([...STORE_INDEX.keys()].filter((num) => (countryOfStore(num) === "us" ? duty.us : duty.intl)), now, zoneOf);
@@ -208,7 +211,7 @@ async function tick(duty: { us: boolean; intl: boolean }, now: Date): Promise<Re
     const { userId, email, locale, storeNumber } = banner[0];
     const devices = devicesOf.get(userId) ?? [];
     const covered = banner.filter((h) => coveredOf.get(userId)?.has(h.watchId));
-    if (!devices.length || !covered.length) return;
+    if (!devices.length || !covered.length || !pushConfigured()) return;
     const setStatus = (ids: { id: number; seq: number }[], status: "sent" | "failed") =>
       Promise.all(ids.map((c) => d.update(r).set({ status }).where(and(eq(r.notificationId, c.id), eq(r.seq, c.seq)))));
     let claimed: { id: number; seq: number }[] = [];
@@ -235,7 +238,39 @@ async function tick(duty: { us: boolean; intl: boolean }, now: Date): Promise<Re
       await setStatus(claimed, "failed").catch(() => undefined);
     }
   };
+  // A member with no device gets alerts by email, and the reminders with them: one email for all their stores.
+  const mailOf = new Map<string, (typeof banners)[number]>();
+  let mailed = 0;
+  for (const b of banners) if (!(devicesOf.get(b[0].userId) ?? []).length) mailOf.set(b[0].userId, [...(mailOf.get(b[0].userId) ?? []), ...b]);
+  const mail = async (group: (typeof banners)[number]) => {
+    const { userId, email, locale } = group[0];
+    const covered = group.filter((h) => coveredOf.get(userId)?.has(h.watchId));
+    if (!covered.length || !email) return;
+    const setStatus = (ids: { id: number; seq: number }[], status: "sent" | "failed") =>
+      Promise.all(ids.map((c) => d.update(r).set({ status }).where(and(eq(r.notificationId, c.id), eq(r.seq, c.seq)))));
+    let claimed: { id: number; seq: number }[] = [];
+    try {
+      claimed = await d.insert(r)
+        .values(covered.map((h) => ({ notificationId: h.id, seq: h.count + 1, userId, createdAt: now })))
+        .onConflictDoNothing()
+        .returning({ id: r.notificationId, seq: r.seq });
+      const hits = covered.filter((h) => claimed.some((c) => c.id === h.id));
+      if (!hits.length) return;
+      stats.due += hits.length;
+      const lines = hits.map((h) => { const store = STORE_INDEX.get(h.storeNumber)!; return { item: itemFor(h.partNumber, store.country)!, store, quote: h.quote }; });
+      await sendAlertEmail(email, lines, hits[0].watchId, langOfUser(locale), { still: true });
+      stats.sent += hits.length;
+      mailed += 1;
+      await setStatus(claimed, "sent");
+    } catch (e) {
+      stats.failed += claimed.length;
+      await recordError("poller", `still-in-stock reminder email failed: ${errorMessage(e)}`, { userId }).catch(() => undefined);
+      await setStatus(claimed, "failed").catch(() => undefined);
+    }
+  };
   for (let i = 0; i < banners.length; i += SEND_AT_ONCE) await Promise.all(banners.slice(i, i + SEND_AT_ONCE).map(send));
-  if (stats.due) await logOps("poller", "debug", `still-in-stock reminders: ${stats.sent} sent, ${stats.failed} failed`, { ...stats, banners: banners.length }).catch(() => undefined);
+  const mails = [...mailOf.values()];
+  for (let i = 0; i < mails.length; i += SEND_AT_ONCE) await Promise.all(mails.slice(i, i + SEND_AT_ONCE).map(mail));
+  if (stats.due) await logOps("poller", "debug", `still-in-stock reminders: ${stats.sent} sent, ${stats.failed} failed`, { ...stats, banners: banners.length, emails: mailed }).catch(() => undefined);
   return stats;
 }
