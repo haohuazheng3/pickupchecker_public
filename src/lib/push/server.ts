@@ -85,7 +85,7 @@ export async function sendPushToRows(rows: PushRow[], payload: PushPayload, opts
   // An iPhone on declarative pushes gets the banner in the format iOS shows by itself (payload.ts pushMessagesFor).
   const sentAt = Date.now();
   const origin = env.siteUrl();
-  const messagesFor = (row: PushRow) => pushMessagesFor(row, payload, receiptToken(row.id, opts.events ?? [], sentAt, env.vapidPrivateKey()), origin);
+  const messagesFor = (row: PushRow) => pushMessagesFor(row, payload, receiptToken(row.id, opts.events ?? [], sentAt, env.vapidPrivateKey()), origin, new Date(sentAt));
   let declarative = 0;
   const vapidDetails = { subject: env.vapidSubject(), publicKey: env.vapidPublicKey(), privateKey: env.vapidPrivateKey() };
   const topic = pushTopic(payload.tag);

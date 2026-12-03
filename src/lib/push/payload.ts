@@ -8,6 +8,7 @@ import { COUNTRIES_WITH_PAGES, type CountryCode } from "../apple/countries";
 import { baseLang, localizePath, type Lang } from "../i18n/locales";
 import { appleStoreLabel, cityLabel, colorLabel, countryLabel } from "../i18n/places";
 import { notifyText } from "../i18n/notify";
+import { phoneConfirms } from "./platform";
 
 /**
  * Apple's pickup quote, only where it is English: the US answers "Available Today", other countries answer in
@@ -100,11 +101,84 @@ export function safariMajor(ua: string | null | undefined): number {
   return m ? Number(m[1]) : 0;
 }
 
-/** Pure: how this device is sent its pushes: 0 classic, 1 declarative, 2 declarative with the receipt companion. */
-export function pushModeFor(row: { platform: string; standalone: boolean; userAgent?: string | null; pushMode?: number | null }): 0 | 1 | 2 {
+/** What the mode rules read off a device row (push_subscriptions). The three dates are only needed for the quiet rule. */
+export interface ModeRow {
+  platform: string; standalone: boolean; userAgent?: string | null; pushMode?: number | null;
+  createdAt?: Date | null; lastSentAt?: Date | null; lastDeliveredAt?: Date | null;
+}
+
+/** Pure: can this device be sent declarative pushes at all (a Home Screen app on an iPhone or iPad, Safari 26 or later)? */
+export function declarativeCapable(row: Pick<ModeRow, "platform" | "standalone" | "userAgent">): boolean {
+  return row.platform === "ios" && row.standalone && safariMajor(row.userAgent) >= DECLARATIVE_MIN_SAFARI;
+}
+
+/**
+ * Devices move to declarative pushes by themselves (2026-12-03; the owner, after the banner and the companion's
+ * tidy-up were seen working on their own iPhone: "让所有用户都跟我现在的版本保持一致"). Not everyone at once, because
+ * a phone runs the service worker it loaded when its app was last opened, and a worker from before 2026-12-03 shows
+ * the companion as a second banner, with sound. So each phone moves when it is safe for that phone:
+ *  - quiet rule (pushModeFor): a phone that confirmed nothing for a week while pushes kept going out is sent the
+ *    banner alone (as mode 1). Of 1,226 capable devices 654 were in that state; the more days since the app was
+ *    opened, the fewer confirm (opened within a day: 46 of 46; within a week: 71 of 146; longer: 133 of 727), which
+ *    is what a classic push that needs the app started in the background looks like. Nothing that reads receipts
+ *    changes for such a phone: it confirms nothing either way;
+ *  - nextPushMode: a phone goes to mode 2 when it shows it has a worker that tidies up (a receipt from one), or
+ *    when its app is opened (the page loads the current worker on every open).
+ * false stops every automatic move; rows already moved stay where they are (push_mode).
+ */
+export const AUTO_PUSH_MODE = true;
+
+/** The first service worker whose companion takes itself off the screen again (public/sw.js SW_VERSION). */
+export const TIDY_WORKER = "2026-12-03.2";
+
+/** Pure: is this worker version (sw.js SW_VERSION, "YYYY-MM-DD.n") at least `min`? Anything unreadable is not. */
+export function workerAtLeast(sv: unknown, min: string = TIDY_WORKER): boolean {
+  const read = (v: unknown) => {
+    const m = typeof v === "string" ? /^(\d{4}-\d{2}-\d{2})\.(\d{1,3})$/.exec(v) : null;
+    return m ? { day: m[1], n: Number(m[2]) } : null;
+  };
+  const a = read(sv), b = read(min);
+  if (!a || !b) return false;
+  return a.day > b.day || (a.day === b.day && a.n >= b.n);
+}
+
+/**
+ * Pure: how this device is sent its pushes: 0 classic, 1 declarative, 2 declarative with the receipt companion.
+ * A row that asks for nothing (push_mode 0) is classic, unless the phone went quiet (see AUTO_PUSH_MODE): then the
+ * banner alone, in the format iOS shows without starting the app. 9 is classic whatever happens.
+ */
+export function pushModeFor(row: ModeRow, now: Date = new Date()): 0 | 1 | 2 {
+  if (!declarativeCapable(row)) return 0;
   const asked = row.pushMode === 1 || row.pushMode === 2 ? row.pushMode : row.pushMode === 9 ? 0 : DEFAULT_PUSH_MODE;
-  if (asked === 0) return 0;
-  return row.platform === "ios" && row.standalone && safariMajor(row.userAgent) >= DECLARATIVE_MIN_SAFARI ? asked : 0;
+  if (asked !== 0) return asked;
+  if (!AUTO_PUSH_MODE || row.pushMode === 9 || !row.createdAt) return 0;
+  const signs = { platform: row.platform, createdAt: row.createdAt, lastSentAt: row.lastSentAt ?? null, lastDeliveredAt: row.lastDeliveredAt ?? null };
+  return phoneConfirms(signs, now) ? 0 : 1;
+}
+
+/** What a device just did: confirmed a push (with its worker's version), opened its app and posted its subscription, or subscribed for the first time. */
+export type ModeEvent = { kind: "receipt"; sv: unknown } | { kind: "sync" } | { kind: "new" };
+
+/**
+ * Pure: the push_mode a device row moves to after `on`, or null when it stays (see AUTO_PUSH_MODE).
+ *  - a receipt from a worker that tidies its companion: a classic row (0) goes to 2;
+ *  - a receipt from an older worker on a row that is on 2: back to 0, classic, until its worker is current. This is
+ *    what corrects a phone whose worker did not update when it should have (its companion would stay as a second banner);
+ *  - the app was opened and posted its subscription (at most once a day, PwaBoot), or the device is new: the page has
+ *    just loaded the current worker, so 0 and 1 go to 2. For a row on 1 this is the only way back to receipts: the
+ *    banner alone carries none, so no receipt can ever say which worker that phone has.
+ * Never for a device that cannot show declarative pushes, never out of 9.
+ */
+export function nextPushMode(row: Pick<ModeRow, "platform" | "standalone" | "userAgent" | "pushMode">, on: ModeEvent): 0 | 2 | null {
+  if (!AUTO_PUSH_MODE || !declarativeCapable(row)) return null;
+  const mode = row.pushMode ?? 0;
+  if (on.kind === "receipt") {
+    const tidy = workerAtLeast(on.sv);
+    if (mode === 0 && tidy) return 2;
+    if (mode === 2 && !tidy) return 0;
+    return null;
+  }
+  return mode === 0 || mode === 1 ? 2 : null;
 }
 
 /** The same banner as a declarative message: `navigate` must be an absolute URL, `title` non-empty. Not mutable: iOS shows it at once. */
@@ -134,10 +208,9 @@ export interface PushMessage {
 
 /** Pure: the messages one device gets for one banner, in the order they are sent; the first one is the banner. */
 export function pushMessagesFor(
-  row: { platform: string; standalone: boolean; userAgent?: string | null; pushMode?: number | null },
-  payload: PushPayload, receipt: string, origin: string,
+  row: ModeRow, payload: PushPayload, receipt: string, origin: string, now: Date = new Date(),
 ): PushMessage[] {
-  const mode = pushModeFor(row);
+  const mode = pushModeFor(row, now);
   const classic = (extra: Partial<PushPayload> = {}) => JSON.stringify({ ...payload, ...extra, r: receipt });
   if (mode === 0) return [{ body: classic() }];
   const banner: PushMessage = { body: declarativeBody(payload, origin) };

@@ -7,6 +7,7 @@ import { db, schema } from "@/lib/db";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { env } from "@/lib/env";
 import { decideSubscribeWrite, endpointHash } from "@/lib/push/policy";
+import { nextPushMode } from "@/lib/push/payload";
 import { logOps } from "@/lib/ops";
 
 export const runtime = "nodejs";
@@ -66,9 +67,9 @@ export async function POST(req: Request) {
   const now = new Date();
   const oldEndpoint = b.oldEndpoint && b.oldEndpoint !== b.endpoint ? b.oldEndpoint : null;
   const [existing, oldRow] = await Promise.all([
-    d.select({ id: schema.pushSubscriptions.id, userId: schema.pushSubscriptions.userId }).from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.endpoint, b.endpoint)).limit(1).then((r) => r[0] ?? null),
+    d.select({ id: schema.pushSubscriptions.id, userId: schema.pushSubscriptions.userId, pushMode: schema.pushSubscriptions.pushMode }).from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.endpoint, b.endpoint)).limit(1).then((r) => r[0] ?? null),
     oldEndpoint
-      ? d.select({ id: schema.pushSubscriptions.id, userId: schema.pushSubscriptions.userId }).from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.endpoint, oldEndpoint)).limit(1).then((r) => r[0] ?? null)
+      ? d.select({ id: schema.pushSubscriptions.id, userId: schema.pushSubscriptions.userId, pushMode: schema.pushSubscriptions.pushMode }).from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.endpoint, oldEndpoint)).limit(1).then((r) => r[0] ?? null)
       : Promise.resolve(null),
   ]);
   const decision = decideSubscribeWrite({ sessionUserId: u?.id ?? null, existingUserId: existing?.userId ?? null, oldRowUserId: oldRow?.userId ?? null });
@@ -81,21 +82,34 @@ export async function POST(req: Request) {
     expirationTime: b.expirationTime ? new Date(b.expirationTime) : null, appServerKey: b.appServerKey ?? null,
   };
 
+  // A post with a session comes from the app while it is open, and an open app has just loaded the current service
+  // worker: an iPhone that can show declarative pushes moves to them here (lib/push/payload.ts nextPushMode). A post
+  // without one is the worker itself reporting a rotated endpoint in the background: that says nothing about which
+  // worker it is, so the mode stays.
+  const device = { platform: b.platform, standalone: b.standalone, userAgent: b.userAgent ?? null };
+  const modeAfter = (row: { pushMode: number } | null) => (u ? nextPushMode({ ...device, pushMode: row ? row.pushMode : 0 }, { kind: row ? "sync" : "new" }) : null);
+  const moved = (row: { id: string; pushMode: number } | null, to: 0 | 2 | null) =>
+    to === null ? Promise.resolve() : logOps("web", "info", `push mode ${row ? row.pushMode : "new"} -> ${to}`, { subscriptionId: row?.id ?? null, why: row ? "sync" : "new" }).catch(() => undefined);
+
   // Rotation with no clash on the new endpoint: rewrite the old row so its id (and history) survive.
   if (oldRow && !existing && !decision.dropOld) {
-    await d.update(schema.pushSubscriptions).set({ ...fields, endpoint: b.endpoint, userId: decision.userId }).where(eq(schema.pushSubscriptions.id, oldRow.id));
+    const to = modeAfter(oldRow);
+    await d.update(schema.pushSubscriptions).set({ ...fields, endpoint: b.endpoint, userId: decision.userId, ...(to !== null ? { pushMode: to } : {}) }).where(eq(schema.pushSubscriptions.id, oldRow.id));
     await logOps("web", "info", "push endpoint rotated", { subscriptionId: oldRow.id, platform: b.platform, viaSession: Boolean(u) });
+    await moved(oldRow, to);
     return NextResponse.json({ id: oldRow.id, rotated: true });
   }
   if (oldRow && (existing || decision.dropOld)) {
     await d.delete(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.id, oldRow.id));
   }
   const id = randomUUID();
+  const to = modeAfter(existing);
   const rows = await d
     .insert(schema.pushSubscriptions)
-    .values({ id, userId: decision.userId, endpoint: b.endpoint, createdAt: now, ...fields })
-    .onConflictDoUpdate({ target: schema.pushSubscriptions.endpoint, set: { ...fields, userId: decision.userId } })
+    .values({ id, userId: decision.userId, endpoint: b.endpoint, createdAt: now, ...fields, ...(!existing && to !== null ? { pushMode: to } : {}) })
+    .onConflictDoUpdate({ target: schema.pushSubscriptions.endpoint, set: { ...fields, userId: decision.userId, ...(existing && to !== null ? { pushMode: to } : {}) } })
     .returning({ id: schema.pushSubscriptions.id });
+  await moved(existing ?? null, to);
   return NextResponse.json({ id: rows[0]?.id ?? id, rotated: Boolean(oldRow) });
 }
 

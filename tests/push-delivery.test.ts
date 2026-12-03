@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { companionSeen, receivedAt, RECEIPT_LATE_MS } from "../src/lib/push/receipt";
 import { pushTopic } from "../src/lib/push/policy";
-import { COMPANION_TTL_SEC, DECLARATIVE_MAGIC, DEFAULT_PUSH_MODE, declarativeBody, pushMessagesFor, pushModeFor, safariMajor, testPayload } from "../src/lib/push/payload";
+import { AUTO_PUSH_MODE, COMPANION_TTL_SEC, DECLARATIVE_MAGIC, DEFAULT_PUSH_MODE, TIDY_WORKER, declarativeBody, declarativeCapable, nextPushMode, pushMessagesFor, pushModeFor, safariMajor, testPayload, workerAtLeast } from "../src/lib/push/payload";
 
 /**
  * 2026-12-03. A paying member got no banner for a restock we had pushed within a second, and asked for a refund.
@@ -377,5 +377,101 @@ describe("declarative pushes", () => {
     expect(w.shown[0].options.body).toBe("Apple SoHo · New York, NY");
     expect(w.shown[0].options.tag).toBe("restock-x");
     expect((w.shown[0].options.data as { url: string }).url).toBe("/stores/new-york/new-york/soho?from=push");
+  });
+});
+
+/**
+ * 2026-12-03, evening. The owner saw the new way work on their own iPhone and asked for every member to get it.
+ * Two things stood in the way of switching everyone at once: a phone runs the service worker it loaded when its app
+ * was last opened, and one from before 12-03 shows the companion as a second banner with sound; and 654 of 1,226
+ * capable iPhones had confirmed nothing for a week (the longer since the app was opened, the fewer confirm), which
+ * is what a classic push that needs the app started in the background looks like. So each phone moves by itself.
+ */
+describe("devices move to declarative pushes by themselves", () => {
+  const app = { platform: "ios", standalone: true, userAgent: IPHONE_26 };
+  const now = new Date("2026-12-03T21:30:00Z");
+  const days = (n: number) => new Date(now.getTime() - n * 24 * 3600 * 1000);
+  const payload = testPayload({ device: "iPhone (Home Screen app)", now });
+
+  it("is switched on, and the worker that tidies up is the one sw.js is at, or older", () => {
+    expect(AUTO_PUSH_MODE).toBe(true);
+    const sv = /var SW_VERSION = "([^"]+)";/.exec(SW)?.[1];
+    expect(workerAtLeast(sv, TIDY_WORKER)).toBe(true);
+  });
+  it("reads worker versions as a day and a number, not as text", () => {
+    expect(workerAtLeast("2026-12-03.2")).toBe(true);
+    expect(workerAtLeast("2026-12-03.10")).toBe(true); // ".10" sorts before ".2" as text
+    expect(workerAtLeast("2026-12-04.1")).toBe(true);
+    expect(workerAtLeast("2026-12-03.1")).toBe(false);
+    expect(workerAtLeast("2026-11-30.9")).toBe(false);
+    for (const bad of [undefined, null, "", "latest", "2026-12-03", 20261203, "2026-12-03.2; drop", {}]) expect(workerAtLeast(bad)).toBe(false);
+  });
+  it("only a Home Screen app on Safari 26 or later can be sent them", () => {
+    expect(declarativeCapable(app)).toBe(true);
+    expect(declarativeCapable({ ...app, userAgent: IPHONE_18 })).toBe(false);
+    expect(declarativeCapable({ ...app, standalone: false })).toBe(false);
+    expect(declarativeCapable({ platform: "android", standalone: true, userAgent: IPHONE_26 })).toBe(false);
+  });
+  it("a phone that confirmed nothing for a week, while pushes kept going out, gets the banner iOS shows by itself", () => {
+    const quiet = { ...app, pushMode: 0, createdAt: days(30), lastSentAt: days(0.01), lastDeliveredAt: days(9) };
+    expect(pushModeFor(quiet, now)).toBe(1);
+    expect(pushModeFor({ ...quiet, lastDeliveredAt: null }, now)).toBe(1); // never confirmed anything
+    const list = pushMessagesFor(quiet, payload, "tok", ORIGIN, now);
+    expect(list).toHaveLength(1); // the banner alone: its worker is most likely an old one
+    expect(JSON.parse(list[0].body).web_push).toBe(DECLARATIVE_MAGIC);
+    expect(list[0].body).not.toContain("tok");
+  });
+  it("a phone that confirms stays classic, and so does one too new to tell or never sent anything", () => {
+    expect(pushModeFor({ ...app, pushMode: 0, createdAt: days(30), lastSentAt: days(0.01), lastDeliveredAt: days(2) }, now)).toBe(0);
+    expect(pushModeFor({ ...app, pushMode: 0, createdAt: days(30), lastSentAt: days(20), lastDeliveredAt: days(20) }, now)).toBe(0); // confirmed the last one we sent
+    expect(pushModeFor({ ...app, pushMode: 0, createdAt: days(3), lastSentAt: days(0.01), lastDeliveredAt: null }, now)).toBe(0);
+    expect(pushModeFor({ ...app, pushMode: 0, createdAt: days(30), lastSentAt: null, lastDeliveredAt: null }, now)).toBe(0);
+    const [only] = pushMessagesFor({ ...app, pushMode: 0, createdAt: days(30), lastSentAt: days(0.01), lastDeliveredAt: days(2) }, payload, "tok", ORIGIN, now);
+    expect(JSON.parse(only.body)).toEqual({ ...payload, r: "tok" });
+  });
+  it("the quiet rule never touches a row set on purpose, nor a device that cannot show them", () => {
+    const quiet = { createdAt: days(30), lastSentAt: days(0.01), lastDeliveredAt: days(9) };
+    expect(pushModeFor({ ...app, ...quiet, pushMode: 9 }, now)).toBe(0);
+    expect(pushModeFor({ ...app, ...quiet, pushMode: 2 }, now)).toBe(2);
+    expect(pushModeFor({ ...app, ...quiet, pushMode: 1 }, now)).toBe(1);
+    expect(pushModeFor({ ...app, ...quiet, userAgent: IPHONE_18, pushMode: 0 }, now)).toBe(0);
+    expect(pushModeFor({ platform: "android", standalone: true, userAgent: IPHONE_26, ...quiet, pushMode: 0 }, now)).toBe(0);
+  });
+  it("a receipt from a worker that tidies up moves a classic phone to the banner with its companion", () => {
+    expect(nextPushMode({ ...app, pushMode: 0 }, { kind: "receipt", sv: "2026-12-03.2" })).toBe(2);
+    expect(nextPushMode({ ...app, pushMode: 0 }, { kind: "receipt", sv: "2026-12-03.1" })).toBeNull(); // would leave two banners
+    expect(nextPushMode({ ...app, pushMode: 0 }, { kind: "receipt", sv: undefined })).toBeNull(); // a worker from before versions
+    expect(nextPushMode({ ...app, pushMode: 2 }, { kind: "receipt", sv: "2026-12-03.2" })).toBeNull();
+    expect(nextPushMode({ ...app, pushMode: 1 }, { kind: "receipt", sv: "2026-12-03.2" })).toBeNull();
+  });
+  it("a receipt from an older worker on a phone that has the companion puts it back on classic", () => {
+    expect(nextPushMode({ ...app, pushMode: 2 }, { kind: "receipt", sv: "2026-12-03.1" })).toBe(0);
+    expect(nextPushMode({ ...app, pushMode: 2 }, { kind: "receipt", sv: undefined })).toBe(0);
+  });
+  it("opening the app, or subscribing for the first time, moves a phone to it: the page has just loaded the current worker", () => {
+    expect(nextPushMode({ ...app, pushMode: 0 }, { kind: "sync" })).toBe(2);
+    expect(nextPushMode({ ...app, pushMode: 1 }, { kind: "sync" })).toBe(2); // the only way back to receipts for a banner-only phone
+    expect(nextPushMode({ ...app, pushMode: 0 }, { kind: "new" })).toBe(2);
+    expect(nextPushMode({ ...app, pushMode: 2 }, { kind: "sync" })).toBeNull();
+  });
+  it("nothing moves a device that cannot show them, or one set to classic on purpose", () => {
+    for (const on of [{ kind: "receipt", sv: "2026-12-03.2" }, { kind: "sync" }, { kind: "new" }] as const) {
+      expect(nextPushMode({ ...app, pushMode: 9 }, on)).toBeNull();
+      expect(nextPushMode({ ...app, userAgent: IPHONE_18, pushMode: 0 }, on)).toBeNull();
+      expect(nextPushMode({ ...app, standalone: false, pushMode: 0 }, on)).toBeNull();
+      expect(nextPushMode({ platform: "desktop", standalone: false, userAgent: "Mozilla/5.0 Chrome/140", pushMode: 0 }, on)).toBeNull();
+    }
+  });
+  it("the routes and the sender use these rules", () => {
+    const receipt = readFileSync("src/app/api/push/receipt/route.ts", "utf8");
+    expect(receipt).toMatch(/nextPushMode\(dev, \{ kind: "receipt", sv: body\?\.sv \}\)/);
+    // The move is written only from the mode the row was read in, and a companion's report never reaches it.
+    expect(receipt).toMatch(/eq\(schema\.pushSubscriptions\.pushMode, dev\.pushMode\)/);
+    expect(receipt.indexOf('"push companion report"')).toBeLessThan(receipt.indexOf("nextPushMode(dev"));
+    const subscribe = readFileSync("src/app/api/push/subscribe/route.ts", "utf8");
+    // Only a post with a session counts as "the app is open": the worker's own post of a rotated endpoint has none.
+    expect(subscribe).toMatch(/\(u \? nextPushMode\(\{ \.\.\.device, pushMode: row \? row\.pushMode : 0 \}, \{ kind: row \? "sync" : "new" \}\) : null\)/);
+    const server = readFileSync("src/lib/push/server.ts", "utf8");
+    expect(server).toMatch(/pushMessagesFor\(row, payload, receiptToken\([^;]+, origin, new Date\(sentAt\)\)/);
   });
 });

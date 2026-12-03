@@ -4,6 +4,7 @@ import { db, schema } from "@/lib/db";
 import { env } from "@/lib/env";
 import { logOps } from "@/lib/ops";
 import { companionSeen, readReceipt, receivedAt } from "@/lib/push/receipt";
+import { nextPushMode } from "@/lib/push/payload";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +32,9 @@ function later(task: () => Promise<void>): void {
  * A body with `seen` is not a receipt: it is what a declarative push's quiet companion found on the screen
  * (sw.js settleCompanion; its receipt came in a post of its own). It goes to ops_log ("push companion report")
  * and changes nothing else.
+ *
+ * A receipt also says which worker the phone runs (`sv`): a phone whose worker tidies its companion moves to
+ * declarative pushes, one whose worker turns out to be older moves back to classic (lib/push/payload.ts nextPushMode).
  */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null) as { r?: unknown; at?: unknown; sv?: unknown; seen?: unknown } | null;
@@ -50,8 +54,23 @@ export async function POST(req: Request) {
   const dev = await d.update(schema.pushSubscriptions)
     .set({ lastDeliveredAt: sql`greatest(coalesce(${schema.pushSubscriptions.lastDeliveredAt}, ${when}), ${when})` })
     .where(eq(schema.pushSubscriptions.id, rec.subscriptionId))
-    .returning({ userId: schema.pushSubscriptions.userId })
+    .returning({
+      userId: schema.pushSubscriptions.userId, platform: schema.pushSubscriptions.platform, standalone: schema.pushSubscriptions.standalone,
+      userAgent: schema.pushSubscriptions.userAgent, pushMode: schema.pushSubscriptions.pushMode,
+    })
     .then((r) => r[0] ?? null, () => null);
+  const moveTo = dev ? nextPushMode(dev, { kind: "receipt", sv: body?.sv }) : null;
+  if (dev && moveTo !== null) {
+    // Only from the mode it was read in: two receipts at once cannot undo each other.
+    const moved = await d.update(schema.pushSubscriptions).set({ pushMode: moveTo })
+      .where(and(eq(schema.pushSubscriptions.id, rec.subscriptionId), eq(schema.pushSubscriptions.pushMode, dev.pushMode)))
+      .returning({ id: schema.pushSubscriptions.id }).then((r) => r.length, () => 0);
+    if (moved) {
+      await logOps("web", "info", `push mode ${dev.pushMode} -> ${moveTo}`, {
+        subscriptionId: rec.subscriptionId, why: "receipt", sv: typeof body?.sv === "string" ? body.sv.slice(0, 24) : null,
+      }).catch(() => undefined);
+    }
+  }
   if (got.late) {
     await logOps("web", "debug", "push receipt reported late", {
       subscriptionId: rec.subscriptionId, lateSec: Math.round((now - got.at) / 1000), events: rec.eventIds.length,
