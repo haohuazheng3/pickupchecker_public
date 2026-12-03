@@ -14,7 +14,7 @@ import { db, schema } from "../db";
 import { env } from "../env";
 import { errorMessage, recordError } from "../errors";
 import { logOps, type OpsSource } from "../ops";
-import { sendPlainEmail } from "../mail/resend";
+import { sendPlainEmail, SUPPORT_REPLY_TO } from "../mail/resend";
 import type { PushPayload } from "./payload";
 import { classifyPushFailure, pushTopic, sendWithRetry, shouldDisableAfterFailures, type PushError } from "./policy";
 import { receiptToken } from "./receipt";
@@ -163,7 +163,7 @@ export async function sendPushNudge(userId: string, email: string, now = new Dat
   const T = notifyText(lang).nudge;
   const text = [T.intro, "", T.howTitle, ...T.stepsIos.map((s, i) => `${i + 1}. ${s}`), T.stepsOther, "", T.after, "", T.cta(`${env.siteUrl()}/install`), "", "— PickupChecker"].join("\n");
   try {
-    await sendPlainEmail(email, T.subject, text);
+    await sendPlainEmail(email, T.subject, text, SUPPORT_REPLY_TO);
     await d.update(schema.users).set({ pushNudgeSentAt: now }).where(eq(schema.users.id, userId));
     await logOps("poller", "info", "push nudge email sent", { userId });
     return true;
@@ -193,7 +193,7 @@ export async function notifyPushStopped(userId: string, email: string, disabledR
     T.causes,
   ].join("\n");
   try {
-    await sendPlainEmail(email, subject, text);
+    await sendPlainEmail(email, subject, text, SUPPORT_REPLY_TO);
     await d.update(schema.users).set({ pushStoppedNotifiedAt: now }).where(eq(schema.users.id, userId));
     await logOps("poller", "info", "push stopped email sent", { userId, devices: disabledRows.length, device });
     return true;

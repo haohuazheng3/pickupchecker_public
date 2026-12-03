@@ -10,9 +10,9 @@ import { env } from "@/lib/env";
 import { langOfUser, notifyText } from "@/lib/i18n/notify";
 import { LANG_TAG } from "@/lib/i18n/format";
 import type { Lang } from "@/lib/i18n/locales";
-import { sendPlainEmail } from "./resend";
+import { sendPlainEmail, SUPPORT_REPLY_TO } from "./resend";
 
-export const SUPPORT_REPLY_TO = "contact@pickupchecker.com";
+export { SUPPORT_REPLY_TO };
 
 /** "December 9, 2026" (UTC, as Stripe's period end) in the reader's language. */
 export function longDate(lang: Lang, iso: string): string {
