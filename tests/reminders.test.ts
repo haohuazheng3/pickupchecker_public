@@ -29,17 +29,17 @@ function replay(start: Alerted, minutes: number, zone = DETROIT): number[] {
   return out;
 }
 
-const every30 = (from: number, to: number) => Array.from({ length: Math.floor((to - from) / 30) + 1 }, (_, i) => from + i * 30);
-
 describe("when a reminder goes", () => {
-  it("every 30 minutes until 9 PM at the store, and not the next day however long it stays listed", () => {
-    // Alerted 11:57:21: the last one at 8:57:21 PM, 540 minutes later. Followed for two days.
-    expect(replay(alert(), 48 * 60)).toEqual(every30(30, 540));
+  it("twice, half an hour apart, and then no more however long it stays listed", () => {
+    // Alerted 11:57:21: reminders at 12:27 and 12:57, three banners in all. Followed for two days.
+    expect(replay(alert(), 48 * 60)).toEqual([30, 60]);
   });
-  it("the listing that started this: still reminding in its fourth hour", () => {
-    // 2026-11-25, Apple Twelve Oaks: alerted 9:47:22 AM, still listed at 1:42 PM; the reminders had ended at 11:47.
-    const oaks = alert({ storeNumber: "R041", sentAt: new Date("2026-11-25T14:47:22Z"), since: new Date("2026-11-25T14:47:21Z"), count: 4, lastAt: new Date("2026-11-25T16:47:57Z") });
-    expect(plan([oaks], new Date("2026-11-25T18:42:00Z"))).toHaveLength(1);
+  it("an alert that has had its two is left alone; one with a single reminder gets its second", () => {
+    // 2026-11-25, Apple Twelve Oaks: alerted 9:47:22 AM, still listed at 1:42 PM.
+    const oaks = alert({ storeNumber: "R041", sentAt: new Date("2026-11-25T14:47:22Z"), since: new Date("2026-11-25T14:47:21Z"), count: 2, lastAt: new Date("2026-11-25T15:47:36Z") });
+    expect(plan([oaks], new Date("2026-11-25T18:42:00Z"))).toEqual([]);
+    expect(plan([{ ...oaks, count: 1, lastAt: new Date("2026-11-25T15:17:23Z") }], new Date("2026-11-25T18:42:00Z"))).toHaveLength(1);
+    expect(plan([{ ...oaks, count: 26 }], new Date("2026-11-25T18:42:00Z"))).toEqual([]); // alerts that were being reminded all day when the rule changed
   });
   it("never before half an hour", () => {
     expect(plan([alert()], after(29.9))).toEqual([]);
@@ -49,13 +49,13 @@ describe("when a reminder goes", () => {
     const late = alert({ sentAt: new Date("2026-11-23T01:10:00Z"), since: null }); // 8:10 PM
     expect(replay(late, 48 * 60)).toEqual([30]); // 8:40 PM, none at 9:10, none the next morning
     const early = alert({ sentAt: new Date("2026-11-22T11:50:00Z"), since: null }); // 6:50 AM: the first at 8:00
-    expect(replay(early, 300)).toEqual(every30(70, 280));
+    expect(replay(early, 300)).toEqual([70, 100]);
   });
-  it("an alert sent at night is reminded through the day that follows", () => {
-    const night = alert({ sentAt: new Date("2026-11-23T08:00:00Z"), since: null }); // 3:00 AM: from 8:00 AM to 8:30 PM
-    expect(replay(night, 48 * 60)).toEqual(every30(300, 1050));
+  it("an alert sent at night gets its two the next morning", () => {
+    const night = alert({ sentAt: new Date("2026-11-23T08:00:00Z"), since: null }); // 3:00 AM: at 8:00 and 8:30 AM
+    expect(replay(night, 48 * 60)).toEqual([300, 330]);
     const evening = alert({ sentAt: new Date("2026-11-23T02:30:00Z"), since: null }); // 9:30 PM: the same, a day later
-    expect(replay(evening, 48 * 60)).toEqual(every30(630, 1380));
+    expect(replay(evening, 48 * 60)).toEqual([630, 660]);
   });
   it("the day ends when the store's clock reads 9 PM", () => {
     const at = new Date("2026-11-25T18:42:20.500Z"); // 1:42:20 PM in Detroit, 10:42 in Los Angeles, 03:42 the next day in Tokyo
@@ -172,9 +172,10 @@ describe("what it says", () => {
     }
   });
   it("the pages state the rule the poller runs, and no longer promise a single push", () => {
-    expect(REMIND).toEqual({ everyMin: 30, fromHour: 8, toHour: 21 });
-    expect(REMIND_NOTE).toContain("every 30 minutes");
-    expect(REMIND_NOTE).toContain("that day");
+    expect(REMIND).toEqual({ everyMin: 30, max: 2, fromHour: 8, toHour: 21 });
+    expect(REMIND_NOTE).toContain("up to 2");
+    expect(REMIND_NOTE).toContain("30 minutes apart");
+    expect(REMIND_NOTE).not.toMatch(/every 30 minutes|that day/);
     expect(REMIND_NOTE).not.toMatch(/2 hours/);
     expect(REMIND_NOTE).toContain("8 AM–9 PM");
     for (const page of ["how-it-works", "iphone-duo-restock-alert-app", "iphone-duo-stock-alerts", "iphone-duo-stock-checker", "iphone-duo-back-in-stock"]) {

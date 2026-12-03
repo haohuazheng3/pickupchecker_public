@@ -48,11 +48,12 @@ export const CHECK_NOTE = `every ${SPEED.checkSec} s, ${SPEED.fastSec} s with an
 export const CHECK_SENTENCE = `every store is checked every ${SPEED.checkSec} seconds, and the stores your alerts point at every ${SPEED.fastSec}`;
 /**
  * "Still in stock" pushes after an alert, while that configuration stays listed (owner 2026-11-22; lib/stock/reminders.ts).
- * They run until the store's clock next reads toHour: the day of the alert (2026-11-25; before, 2 hours).
+ * At most `max` of them per alert (owner 2026-12-03: the restock alert is the one that matters, "一直有货的提醒呢，就最多两个，
+ * 所以总共是三个"), and none after the store's clock next reads toHour. From 2026-11-25 they ran all day; before that, 2 hours.
  */
-export const REMIND = { everyMin: 30, fromHour: 8, toHour: 21 } as const;
+export const REMIND = { everyMin: 30, max: 2, fromHour: 8, toHour: 21 } as const;
 /** The one way the site states that rule. */
-export const REMIND_NOTE = `a "Still in stock" push every ${REMIND.everyMin} minutes for as long as it stays listed that day (${REMIND.fromHour} AM–${REMIND.toHour - 12} PM store time)`;
+export const REMIND_NOTE = `up to ${REMIND.max} "Still in stock" pushes, ${REMIND.everyMin} minutes apart, while it stays listed (${REMIND.fromHour} AM–${REMIND.toHour - 12} PM store time)`;
 export const SPEED_PERKS = [
   `Your stores checked every ${SPEED.fastSec} s, all 269 every ${SPEED.checkSec} s`,
   `Push sent about ${SPEED.alertSec} s after a restock is confirmed`,

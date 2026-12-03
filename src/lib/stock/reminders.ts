@@ -2,6 +2,8 @@
  * "Still in stock" reminders (owner, 2026-11-22: a competitor repeats while a store has not sold out; "every half
  * hour"). A restock still alerts once (notify.ts). While that configuration then stays listed, the members who got
  * that alert get a push every REMIND.everyMin minutes:
+ *  • at most REMIND.max of them per alert (owner 2026-12-03: the alert at the restock is what matters, then two more
+ *    while it stays listed, three banners in all). A new batch is a new alert with its own two;
  *  • until the store's clock next reads REMIND.toHour (9 PM): the day of the alert, or the next day for an alert sent
  *    at night. Until 2026-11-25 they stopped after 2 hours; the owner's own stores then stayed listed all afternoon
  *    with no word after the fourth push ("很多门店都有货，但是并没有半个小时给我推送一次"). Not "until it sells out":
@@ -99,6 +101,7 @@ export function newestPerPair<T extends Pick<Alerted, "id" | "watchId" | "storeN
 export function planReminders<T extends Alerted>(alerts: T[], now: Date, zoneOf: (storeNumber: string) => string | null): T[][] {
   const byBanner = new Map<string, { a: T; at: number }[]>();
   for (const a of alerts) {
+    if (a.count >= REMIND.max) continue;
     if (a.since && a.since > a.sentAt && now.getTime() - a.since.getTime() < SETTLE_MS) continue;
     const at = nextReminderAt(a).getTime();
     if (at > now.getTime() + TOGETHER_MS) continue;
@@ -140,7 +143,7 @@ export function openZones(storeNumbers: string[], now: Date, zoneOf: (storeNumbe
 /**
  * The alerts that may be due a reminder in these zones. Only those come back (2,700 alerts were live at once on
  * 11-25, and this runs every 15 s on every host): sent since the zone's day began, the newest of their rule × store ×
- * configuration, the pair listed on a fresh check, and not reminded for almost half an hour.
+ * configuration, the pair listed on a fresh check, reminded fewer than REMIND.max times, and not for almost half an hour.
  */
 export function dueQuery(d: ReturnType<typeof db>, zones: ReminderZone[], now: Date) {
   const n = schema.notifications, w = schema.watches, s = schema.storeSkuStatus;
@@ -168,6 +171,8 @@ export function dueQuery(d: ReturnType<typeof db>, zones: ReminderZone[], now: D
       isNull(s.pendingStatus),
       gt(s.lastCheckedAt, new Date(now.getTime() - FRESH_MS)),
       sql`not exists (select 1 from notifications newer where newer.watch_id = ${n.watchId} and newer.store_number = ${n.storeNumber} and newer.part_number = ${n.partNumber} and newer.status = 'sent' and newer.created_at > ${n.createdAt})`,
+      // Not yet reminded REMIND.max times.
+      sql`coalesce((select max(r.seq) from stock_reminders r where r.notification_id = ${n.id}), 0) < ${REMIND.max}`,
       // Not reminded, and not alerted, for almost half an hour (a reminder is always later than its alert).
       lte(n.createdAt, soon),
       sql`not exists (select 1 from stock_reminders recent where recent.notification_id = ${n.id} and recent.created_at > ${soon})`,

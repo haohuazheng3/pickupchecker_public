@@ -2,7 +2,8 @@
  * One tick of the "Still in stock" reminders (src/lib/stock/reminders.ts), run as the poller runs it against a real
  * Postgres: an in-memory one (PGlite) with every migration applied, and only the push send itself replaced.
  * The rows are the owner's account on 2026-11-25 ("很多门店都有货，但是并没有半个小时给我推送一次"): Apple Twelve Oaks
- * restocked at 9:47 AM, four reminders went out, and at 1:42 PM it was still listed with no fifth.
+ * restocked at 9:47 AM and was still listed at 1:42 PM. Since 2026-12-03 an alert gets at most two reminders: here it
+ * has had one, so the second is due, and after that it is left alone.
  *
  * PGlite is 27 MB and not a dependency (the poller hosts install the dev ones too). The run is skipped without it:
  *   npm install --no-save @electric-sql/pglite && npx vitest run tests/reminders-tick.test.ts
@@ -65,7 +66,7 @@ beforeAll(async () => {
       ('R763','MK1H4LL/A','available','Available Today','2026-11-25T14:54:36Z','2026-11-25T18:39:00Z',null),
       ('R230','MK1G4LL/A','unavailable','Currently unavailable','2026-11-25T16:00:00Z',${fresh},null);
     insert into notifications (id, watch_id, user_id, event_id, store_number, part_number, channel, status, created_at) values
-      (1,'w041','u1',1,'R041','MK1G4LL/A','push','sent','2026-11-25T14:47:22Z'),   -- 4 reminders, the last at 16:47: due
+      (1,'w041','u1',1,'R041','MK1G4LL/A','push','sent','2026-11-25T14:47:22Z'),   -- 1 reminder, at 16:47: its second is due
       (2,'w055','u1',2,'R055','MK1G4LL/A','push','sent','2026-11-25T01:00:00Z'),   -- 8 PM yesterday in Detroit: its day is over
       (3,'w616','u1',3,'R616','MK1G4LL/A','push','sent','2026-11-25T17:07:32Z'),   -- reminded 10 minutes ago
       (4,'w192','u1',4,'R192','MK1G4LL/A','push','sent','2026-11-25T14:58:58Z'),   -- rule paused
@@ -79,14 +80,14 @@ beforeAll(async () => {
       (12,'w041','u1',0,'R041','MK1G4LL/A','push','failed','2026-11-25T18:00:00Z');-- a failed send is not an alert
     insert into push_subscriptions (id, user_id, endpoint, p256dh, auth) values ('d3','u3','https://push.example/3','k','a');
     insert into stock_reminders (notification_id, seq, user_id, status, created_at) values
-      (1,1,'u1','sent','2026-11-25T15:17:23Z'),(1,2,'u1','sent','2026-11-25T15:47:36Z'),(1,3,'u1','sent','2026-11-25T16:17:48Z'),(1,4,'u1','sent','2026-11-25T16:47:57Z'),
-      (3,1,'u1','sent','2026-11-25T17:37:43Z'),(3,2,'u1','sent','2026-11-25T18:07:55Z'),(3,3,'u1','sent','2026-11-25T18:32:00Z'),
+      (1,1,'u1','sent','2026-11-25T16:47:57Z'),
+      (3,1,'u1','sent','2026-11-25T18:32:00Z'),
       (5,1,'u1','sent','2026-11-25T15:40:17Z');
   `);
 });
 
 describe.skipIf(!lite)("one tick, as the poller runs it", () => {
-  it("reminds for the listing past its second hour, and for nothing else", async () => {
+  it("sends the second reminder of the listing that is due, and nothing else", async () => {
     const { sendStockReminders } = await import("@/lib/stock/reminders");
     const stats = await sendStockReminders({ us: true, intl: true }, NOW);
     expect(errors).toEqual([]);
@@ -97,8 +98,8 @@ describe.skipIf(!lite)("one tick, as the poller runs it", () => {
     expect(sent[0].payload.body).toMatch(/^Still in stock · Apple Twelve Oaks · Novi, MI/);
     expect(sent[0].payload.url).toBe("/stores/michigan/novi/twelveoaks?from=push");
     const rows = await reminders();
-    expect(rows.filter((r) => r.id === 1).map((r) => [r.seq, r.status])).toEqual([[1, "sent"], [2, "sent"], [3, "sent"], [4, "sent"], [5, "sent"]]);
-    expect(rows).toHaveLength(9);
+    expect(rows.filter((r) => r.id === 1).map((r) => [r.seq, r.status])).toEqual([[1, "sent"], [2, "sent"]]);
+    expect(rows).toHaveLength(4);
   });
   it("the next tick repeats nothing; 15 seconds before the half hour neither", async () => {
     const { sendStockReminders } = await import("@/lib/stock/reminders");
@@ -107,11 +108,12 @@ describe.skipIf(!lite)("one tick, as the poller runs it", () => {
     expect(await sendStockReminders({ us: true, intl: true }, new Date("2026-11-25T19:11:45Z"))).toMatchObject({ sent: 2 }); // R616 (19:02) and R132's newest alert (19:07)
     expect(sent.slice(1).map((s) => s.payload.body.split(" · ")[1]).sort()).toEqual(["Apple Eastwood Towne Center", "Apple Woodland"]);
     await pg.exec("update store_sku_status set last_checked_at = '2026-11-25T19:11:55Z' where last_checked_at = '2026-11-25T19:11:40Z'");
-    expect(await sendStockReminders({ us: true, intl: true }, new Date("2026-11-25T19:12:00Z"))).toMatchObject({ sent: 1 }); // Twelve Oaks again, 30 minutes on
-    expect((await reminders()).filter((r) => r.id === 1).map((r) => r.seq)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(await sendStockReminders({ us: true, intl: true }, new Date("2026-11-25T19:12:00Z"))).toEqual({ due: 0, sent: 0, failed: 0 }); // Twelve Oaks, 30 minutes on: it has had its two
+    expect((await reminders()).filter((r) => r.id === 1).map((r) => r.seq)).toEqual([1, 2]);
+    expect((await reminders()).filter((r) => r.id === 3).map((r) => r.seq)).toEqual([1, 2]);
     expect((await reminders()).filter((r) => r.id === 5).map((r) => r.seq)).toEqual([1]); // the older batch is not followed
     expect((await reminders()).filter((r) => r.id === 6).map((r) => r.seq)).toEqual([1]);
-    expect(sent).toHaveLength(4);
+    expect(sent).toHaveLength(3);
   });
   it("a host with no US duty leaves the US stores alone, and at night nobody is asked", async () => {
     const { sendStockReminders } = await import("@/lib/stock/reminders");
@@ -122,6 +124,6 @@ describe.skipIf(!lite)("one tick, as the poller runs it", () => {
     await pg.exec("update store_sku_status set last_checked_at = '2026-11-26T14:59:55Z'");
     expect(await sendStockReminders({ us: true, intl: false }, new Date("2026-11-26T15:00:00Z"))).toEqual({ due: 0, sent: 0, failed: 0 }); // 10 AM the next day: still listed, yesterday's alerts
     expect(errors).toEqual([]);
-    expect(sent).toHaveLength(4);
+    expect(sent).toHaveLength(3);
   });
 });
