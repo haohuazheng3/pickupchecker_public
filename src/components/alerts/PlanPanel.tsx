@@ -123,10 +123,14 @@ export function startCancel() {
   window.dispatchEvent(new CustomEvent("pc:plan-cancel"));
 }
 
-/** "Cancel subscription" under the Plan header: in view with the section folded, not only at its bottom. */
+/**
+ * "Cancel subscription" under the Plan header: in view with the section folded, not only at its bottom. An ordinary
+ * bordered button, the same as every other secondary action on the dashboard (owner 2026-12-04: it read as a text
+ * link; "做成一个有边框的按钮，但不要…很显眼，就正常的那种按钮"). Not the red of the confirm step: this one only opens it.
+ */
 export function CancelPlanLink() {
   const d = useT().alerts.plan;
-  return <button type="button" className="text-sm text-ink-2 underline decoration-ink-3/50 underline-offset-4 hover:text-ink" onClick={startCancel}>{d.cancelSub}</button>;
+  return <button type="button" className="btn btn-ghost btn-sm mt-1" onClick={startCancel}>{d.cancelSub}</button>;
 }
 
 /** Second step of "Cancel subscription": what keeps working, until when, and what stops after. */

@@ -17,7 +17,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import {
   clearTurnedOff, currentSubscription, detectPlatform, fetchVapidKey, finishTurnOff, forgetBlockedDevice, inAppBrowser, installPrompt, isStandalone,
-  permissionState, pushSupported, reconcileSubscription, repairSubscription, requestPermission, resolveConflict, subscribePush,
+  knownOn, permissionState, pushSupported, reconcileSubscription, repairSubscription, requestPermission, resolveConflict, subscribePush,
   syncSubscription, turnedOffHere, turnOffPush, turnOffSettled, PUSH_CHANGED, SW_UNAVAILABLE,
 } from "@/lib/push/client";
 import type { Platform } from "@/lib/push/platform";
@@ -108,7 +108,15 @@ export function usePush(vapidPublicKey: string): PushState {
     const mine = ++run.current;
     const stale = () => mine !== run.current;
     // First await up front: every state update below runs in a continuation, never synchronously
-    // inside the effect that calls evaluate() (currentSubscription() is null where push is unsupported).
+    // inside the effect that calls evaluate().
+    await Promise.resolve();
+    if (stale()) return;
+    // What this device knew at its last check, before anything slow is asked: the card opens on "On" and the check
+    // below corrects it. It used to say "Checking…" until the session, the service worker and two requests had all
+    // answered, and stayed there when one of them hung (the owner, 2026-12-04: "有时打开 web app notification
+    // 模块显示 checking，而不是 on，我需要重新打开 web app 才会马上显示 on"). Only over "Checking…": never over
+    // an answer an earlier check gave. A signed-out session is known not to be on.
+    if (knownOn() && !(isLoaded && !isSignedIn)) setStatus((s) => (s === "checking" ? "on" : s));
     let sub = await currentSubscription();
     if (stale()) return;
     const off = turnedOffHere();

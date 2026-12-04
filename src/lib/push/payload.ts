@@ -94,6 +94,14 @@ export const DECLARATIVE_MIN_SAFARI = 26;
 export const DEFAULT_PUSH_MODE: 0 | 1 | 2 = 0;
 /** The companion is a receipt, not an alert: the push service need not keep it. */
 export const COMPANION_TTL_SEC = 60;
+/**
+ * How long a phone's confirmation stands before a banner brings a companion again (companionDue). The companion is
+ * a second notification: it takes itself off the screen, but on a phone in use it is seen dropping in after the
+ * banner (the owner, 2026-12-04: "点击 send a test 结果弹窗了两次，我需要的是一次"). The server needs one
+ * confirmation a week to know a phone still shows its pushes (platform.ts phoneConfirms, PHONE_QUIET_AFTER_MS), not
+ * one per alert: three days leaves every alert of the next four to bring it again when one goes unanswered.
+ */
+export const COMPANION_EVERY_MS = 3 * 24 * 60 * 60 * 1000;
 
 /** Safari's major version in a user agent ("Version/26.6.2" → 26); 0 when there is none. */
 export function safariMajor(ua: string | null | undefined): number {
@@ -206,6 +214,18 @@ export interface PushMessage {
   topicTag?: string;
 }
 
+/**
+ * Pure: does this banner bring the receipt companion along (a device on mode 2)?
+ *  - never a test: the person is looking at the phone, which is the confirmation, and must see one banner;
+ *  - otherwise only when the phone's last confirmation is older than COMPANION_EVERY_MS, or it never confirmed.
+ * A companion that brings no receipt leaves last_delivered_at where it was, so the next alert brings one again.
+ */
+export function companionDue(row: Pick<ModeRow, "lastDeliveredAt">, payload: Pick<PushPayload, "kind">, now: Date = new Date()): boolean {
+  if (payload.kind === "test") return false;
+  const last = row.lastDeliveredAt ? row.lastDeliveredAt.getTime() : null;
+  return last === null || now.getTime() - last > COMPANION_EVERY_MS;
+}
+
 /** Pure: the messages one device gets for one banner, in the order they are sent; the first one is the banner. */
 export function pushMessagesFor(
   row: ModeRow, payload: PushPayload, receipt: string, origin: string, now: Date = new Date(),
@@ -214,7 +234,8 @@ export function pushMessagesFor(
   const classic = (extra: Partial<PushPayload> = {}) => JSON.stringify({ ...payload, ...extra, r: receipt });
   if (mode === 0) return [{ body: classic() }];
   const banner: PushMessage = { body: declarativeBody(payload, origin) };
-  return mode === 2 ? [banner, { body: classic({ silent: true }), ttlSec: COMPANION_TTL_SEC, companion: true, topicTag: `${payload.tag}-c` }] : [banner];
+  if (mode !== 2 || !companionDue(row, payload, now)) return [banner];
+  return [banner, { body: classic({ silent: true }), ttlSec: COMPANION_TTL_SEC, companion: true, topicTag: `${payload.tag}-c` }];
 }
 
 /** `MJQ34LL/A` → `MJQ34LL-A`: tags must be safe for the push service and the Topic header. */

@@ -221,17 +221,19 @@ describe("declarative pushes", () => {
     expect(only.ttlSec).toBeUndefined();
   });
   it("mode 2: the banner iOS shows by itself first, then the quiet companion with the receipt, under a Topic of its own", () => {
-    const [banner, companion, ...rest] = pushMessagesFor({ ...app, pushMode: 2 }, payload, "tok", ORIGIN);
+    // An alert to a phone that has not confirmed yet: a test never brings the companion (tests/push-once.test.ts).
+    const alert = { ...payload, kind: "restock" as const };
+    const [banner, companion, ...rest] = pushMessagesFor({ ...app, pushMode: 2 }, alert, "tok", ORIGIN);
     expect(rest).toEqual([]);
     expect(JSON.parse(banner.body).web_push).toBe(DECLARATIVE_MAGIC);
     expect(banner.ttlSec).toBeUndefined(); // kept as long as the alert: it is what an offline phone gets
     expect(banner.topicTag).toBeUndefined(); // the banner's Topic is the alert's
     expect(companion).toMatchObject({ companion: true, ttlSec: COMPANION_TTL_SEC });
-    expect(JSON.parse(companion.body)).toEqual({ ...payload, silent: true, r: "tok" });
+    expect(JSON.parse(companion.body)).toEqual({ ...alert, silent: true, r: "tok" });
     expect(JSON.parse(banner.body).notification.tag).toBe(JSON.parse(companion.body).tag); // the same alert on the screen
     // Never one Topic for both: the push service keeps a single message per Topic for a phone that is offline.
-    expect(pushTopic(companion.topicTag!)).not.toBe(pushTopic(payload.tag));
-    const long = { ...payload, tag: "restock-5e1a6b0c-7d2f-4c3a-9b8e-1f2a3b4c5d6e-R032-MJQ34LL-A-mx4tr4co" };
+    expect(pushTopic(companion.topicTag!)).not.toBe(pushTopic(alert.tag));
+    const long = { ...alert, tag: "restock-5e1a6b0c-7d2f-4c3a-9b8e-1f2a3b4c5d6e-R032-MJQ34LL-A-mx4tr4co" };
     const [, c2] = pushMessagesFor({ ...app, pushMode: 2 }, long, "tok", ORIGIN);
     expect(pushTopic(c2.topicTag!)).not.toBe(pushTopic(long.tag));
     // The sender: the banner goes out first and is the one retried; the companion follows only a banner that got through.

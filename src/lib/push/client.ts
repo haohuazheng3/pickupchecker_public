@@ -70,8 +70,15 @@ export function requestPermission(): Promise<NotificationPermission> {
 export async function registerSw(): Promise<ServiceWorkerRegistration | null> {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
   try {
-    await navigator.serviceWorker.register(SW_URL, { scope: "/", updateViaCache: "none" });
-    return await navigator.serviceWorker.ready;
+    // A registration with a running worker is used as it is. register() is a job in the scope's queue, and PwaBoot
+    // puts an update() in that queue on every open, which downloads sw.js: on a slow connection whatever awaited
+    // register() waited for that download, and the card sat on "Checking…" until the app was opened again
+    // (the owner, 2026-12-04). getRegistration() is a lookup, not a job.
+    const sw = navigator.serviceWorker;
+    const existing = typeof sw.getRegistration === "function" ? await sw.getRegistration("/").catch(() => undefined) : undefined;
+    if (existing?.active) return existing;
+    await sw.register(SW_URL, { scope: "/", updateViaCache: "none" });
+    return await sw.ready;
   } catch {
     return null;
   }
@@ -286,6 +293,28 @@ export function clearSyncRecord() {
   try { localStorage.removeItem(SYNC_KEY); } catch { /* ignore */ }
 }
 
+/**
+ * What this device knew when it was last checked, read without waiting for anything: notifications are allowed, they
+ * were not turned off here, and the server stored this device's subscription (the sync record). The card shows "On"
+ * from it at once and lets the full check correct it, instead of "Checking…" for as long as the session, the
+ * service worker and two requests take (usePush evaluate).
+ */
+export function knownOn(): boolean {
+  if (typeof window === "undefined" || !pushSupported()) return false;
+  const standalone = isStandalone();
+  if ((inAppBrowser() || detectPlatform() === "ios") && !standalone) return false;
+  return permissionState() === "granted" && !turnedOffHere() && syncRecord() !== null;
+}
+
+/** No request of the card's check may hang: a phone just back from sleep can leave one unanswered for a minute. */
+export const NET_LIMIT_MS = 10_000;
+function limited(ms: number = NET_LIMIT_MS): { signal: AbortSignal | undefined; done(): void } {
+  if (typeof AbortController !== "function") return { signal: undefined, done: () => undefined };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  return { signal: ctrl.signal, done: () => clearTimeout(timer) };
+}
+
 export interface SyncResult {
   ok: boolean;
   status: number;
@@ -308,10 +337,13 @@ export async function syncSubscription(sub: PushSubscription, extra: { oldEndpoi
   };
   replacedEndpoint = null; // consumed: a later sync must not rewrite an unrelated row
   let res: Response;
+  const limit = limited();
   try {
-    res = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    res = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: limit.signal });
   } catch {
     return { ok: false, status: 0 };
+  } finally {
+    limit.done();
   }
   const j = (await res.json().catch(() => ({}))) as { id?: string; code?: string };
   if (res.ok && json.endpoint) writeSyncRecord(json.endpoint);
@@ -320,13 +352,16 @@ export async function syncSubscription(sub: PushSubscription, extra: { oldEndpoi
 
 /** The signed-in user's devices as the server knows them (401 → devices null). */
 export async function fetchDevices(): Promise<{ status: number; devices: ServerDevice[] | null }> {
+  const limit = limited();
   try {
-    const res = await fetch("/api/push/subscribe", { cache: "no-store" });
+    const res = await fetch("/api/push/subscribe", { cache: "no-store", signal: limit.signal });
     if (!res.ok) return { status: res.status, devices: null };
     const j = (await res.json()) as { devices?: ServerDevice[] };
     return { status: res.status, devices: j.devices ?? [] };
   } catch {
     return { status: 0, devices: null };
+  } finally {
+    limit.done();
   }
 }
 
@@ -341,16 +376,26 @@ export async function reconcileSubscription(sub: PushSubscription, opts: { probe
   const rec = syncRecord();
   const lastAt = rec && rec.endpoint === sub.endpoint ? rec.at : null;
   let due: boolean = Boolean(opts.force) || lastAt == null || Date.now() - lastAt > RESYNC_AFTER_MS;
+  /** The server answered that it has no row for this endpoint, or disabled it. */
+  let gone = false;
   if (opts.probe) {
     const { status, devices } = await fetchDevices();
     if (status === 401) return "needs-signin";
-    if (devices) due = due || resyncDecision(sub.endpoint, devices, lastAt) !== "fresh";
+    if (devices) {
+      const state = resyncDecision(sub.endpoint, devices, lastAt);
+      gone = state === "missing" || state === "disabled";
+      due = due || state !== "fresh";
+    }
   }
   if (!due) return "fresh";
   const r = await syncSubscription(sub);
   if (r.status === 401) return "needs-signin";
   if (r.status === 409) return "conflict";
-  return r.ok ? "synced" : "error";
+  if (r.ok) return "synced";
+  // Only the daily touch did not get through (no connection, the server is down): the server stored this endpoint
+  // before and has not said otherwise, so the device is still on. Until 2026-12-04 this was "error", and a phone
+  // opened on a bad connection showed "Off" with "couldn't be saved" over notifications that worked.
+  return lastAt != null && !gone && (r.status === 0 || r.status >= 500) ? "fresh" : "error";
 }
 
 /**
