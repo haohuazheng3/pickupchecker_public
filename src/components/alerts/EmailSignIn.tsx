@@ -12,16 +12,9 @@ import { track } from "@/lib/track";
 import { useLang, useT } from "@/components/i18n/LangProvider";
 import { Rich } from "@/components/i18n/Rich";
 import { fill } from "@/lib/i18n/format";
-import type { Lang } from "@/lib/i18n/locales";
-import type { CDict } from "@/lib/i18n/cdict/en";
 import { clearPendingSignIn, readPendingSignIn, savePendingSignIn, type PendingSignIn } from "@/lib/signInResume";
 import { lastAlertHref } from "@/lib/alertLightbox";
-
-/** Clerk's code for an error ("form_code_incorrect"), where it has one. */
-function clerkCode(e: unknown): string | undefined {
-  const err = e as { code?: string; errors?: { code?: string }[] };
-  return err?.code ?? err?.errors?.[0]?.code;
-}
+import { clerkCode, clerkMessage, isUnknownAddress } from "@/lib/clerkError";
 
 /**
  * How many codes this page has asked for, by address: a second one voids the first. Kept outside the component
@@ -30,14 +23,6 @@ function clerkCode(e: unknown): string | undefined {
  * request had just made worthless; it took 28 minutes to sign up.
  */
 const SENT = new Map<string, number>();
-
-/** Clerk's message (English), or in another language ours for the error's code where we have one. */
-function clerkMessage(e: unknown, d: CDict["alerts"]["signIn"], lang: Lang): string {
-  const err = e as { code?: string; longMessage?: string; errors?: { code?: string; longMessage?: string; message?: string }[]; message?: string };
-  const code = clerkCode(e);
-  if (lang !== "en" && code && Object.hasOwn(d.clerk, code)) return d.clerk[code];
-  return err?.longMessage ?? err?.errors?.[0]?.longMessage ?? err?.errors?.[0]?.message ?? err?.message ?? d.failed;
-}
 
 export function EmailSignIn({ onSignedIn, onVerifying, cta, carry }: {
   onSignedIn: () => Promise<void> | void;
@@ -92,7 +77,7 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry }: {
         if (sent.error) throw sent.error;
         setMode("signin");
         savePendingSignIn({ email: addr, mode: "signin", href: lastAlertHref() ?? undefined, ...carry?.() });
-      } else if (created.error.code === "form_identifier_not_found" || /not found|couldn't find|no account/i.test(created.error.longMessage ?? created.error.message)) {
+      } else if (isUnknownAddress(created.error)) {
         const su = await signUp.create({ emailAddress: addr });
         if (su.error) throw su.error;
         const sent = await signUp.verifications.sendEmailCode();
@@ -108,7 +93,7 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry }: {
       track("code_sent", { n });
     } catch (e) {
       track("signin_error", { stage: "send", code: clerkCode(e) ?? "other" });
-      setError(clerkMessage(e, d, lang));
+      setError(clerkMessage(e, d.clerk, lang === "en", d.failed));
     }
     finally { setBusy(false); }
   };
@@ -141,7 +126,7 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry }: {
       // Which error, and after how many codes: without it a sign-in that never completes looks the same whether the
       // code was wrong, too old, or one request too many.
       track("signin_error", { stage: "verify", code: clerkCode(e) ?? "other", mode, sent });
-      setError(clerkMessage(e, d, lang));
+      setError(clerkMessage(e, d.clerk, lang === "en", d.failed));
     }
     finally { setBusy(false); }
   };
