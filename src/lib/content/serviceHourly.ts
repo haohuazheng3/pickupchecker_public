@@ -18,6 +18,7 @@
 import { unstable_cache } from "next/cache";
 import { sql } from "drizzle-orm";
 import { db, hasDatabase } from "../db";
+import { notGear } from "../stock/phoneOnly";
 import { recordError, errorMessage } from "../errors";
 import type { Lane } from "./serviceStats";
 
@@ -80,7 +81,7 @@ const timelineCached = unstable_cache(
       with ev as (
         select e.id, e.store_number, e.part_number, e.at
         from availability_events e
-        where e.kind = 'restock' and not e.first_seen and e.at > now() - interval '2 days'
+        where e.kind = 'restock' and not e.first_seen and ${notGear(sql`e.part_number`)} and e.at > now() - interval '2 days'
           and exists (select 1 from notifications n where n.event_id = e.id and n.channel = 'push' and n.status = 'sent')
           and exists (select 1 from availability_events s where s.kind = 'soldout' and s.store_number = e.store_number and s.part_number = e.part_number and s.at > e.at and s.at < e.at + interval '1 day')
         order by e.at desc limit 1)

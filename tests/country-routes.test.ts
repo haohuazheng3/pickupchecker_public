@@ -128,7 +128,8 @@ describe("sitemap: every indexable country page, once, and nothing else", () => 
     // …plus the two proof pages of 2026-11-09 (the live service report and the dated tracker comparison).
     // …plus the restock alert app page of 2026-11-18, and the national storage/colour/configuration pages that were
     // noindex until that day (62 products − the 14 storage/colour pages already listed = 48).
-    expect(us).toHaveLength(356 + 8 + 3 + 3 + placePages + 1 - 3 + 2 + 1 + 48); // + the dated research report; − the US pages retired 2026-11-08 (how-to-get, shortage, channels; five-second-checks was the other dated report)
+    // …plus Apple HomeView (its page, two styles, six finishes) and Apple TV 4K (its page) of 2026-12-06.
+    expect(us).toHaveLength(356 + 8 + 3 + 3 + placePages + 1 - 3 + 2 + 1 + 48 + 9 + 1); // + the dated research report; − the US pages retired 2026-11-08 (how-to-get, shortage, channels; five-second-checks was the other dated report)
     expect(us).toContain(`${base}/iphone-duo-restock-alert-app`);
     expect(us).toContain(`${base}/research/iphone-duo-week-2026-11-07`);
     expect(us).toContain(`${base}/service-report`);

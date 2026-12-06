@@ -5,9 +5,10 @@
  * restock?" can be answered from one file. Live numbers from siteFacts and serviceStats (both cached an hour); never
  * the refund policy, never "fastest" (2026-11-09: other trackers state the same 5 s; only a measurement counts).
  */
-import { ALL_STORES, MODELS, STORES, storesOf, placeTarget, storePath, storeLocality, type Store } from "../apple/catalog";
+import { ALL_STORES, GEAR, MODELS, STORES, storesOf, placeTarget, storePath, storeLocality, type Store } from "../apple/catalog";
 import { COUNTRIES, INTL_CODES, type CountryCode } from "../apple/countries";
 import { PLANS, SPEED } from "../plans";
+import { GEAR_CHECKS } from "@/content/gear-pages";
 import { TRACKING_SINCE_INTL, TRACKING_SINCE_US, localStamp, patternSentence, siteFacts, type SiteFacts } from "./siteFacts";
 import { medianBand } from "../stock/sellouts";
 import { serviceStats, type ServiceStats } from "./serviceStats";
@@ -79,6 +80,7 @@ function head(f: SiteFacts, st: ServiceStats): string[] {
     "## Live stock (US)",
     `- [iPhone stock checker](${BASE}/): every US Apple Store, all three models, live`,
     ...MODELS.map((m) => `- [${m.name} in stock](${BASE}/stock/${m.slug}): which of the ${STORES.length} stores have it now, by storage and color, with restock history`),
+    ...GEAR.map((m) => `- [${m.name} in stock](${BASE}/stock/${m.slug}): which of the ${STORES.length} US stores list it for pickup now; ${GEAR_CHECKS.charAt(0).toLowerCase()}${GEAR_CHECKS.slice(1)}`),
     `- [Restock log](${BASE}/restocks): every confirmed restock and sell-out with time, store and configuration`,
     `- [Apple Stores by state](${BASE}/stores): every state, city and store page, with live stock, restock times, hours and address`,
     `- [How it works](${BASE}/how-it-works): the ${SPEED.fastSec}-second plan next to the measured interval, how a restock is confirmed, and what is recorded`,

@@ -8,7 +8,7 @@ import { intlRunner } from "../stock/cluster";
 import { readState } from "../stock/sweep";
 import { stripePermissions } from "./stripeCheck";
 import { env } from "../env";
-import { STORES, PART_INDEX, MODELS, ALL_PART_NUMBERS, modelKeyFor, type ModelKey } from "../apple/catalog";
+import { STORES, PART_INDEX, MODELS, ALL_PART_NUMBERS, phoneKeyFor, type ModelKey } from "../apple/catalog";
 import type { CountryCode } from "../apple/countries";
 
 /*
@@ -203,7 +203,9 @@ export async function stockByModel() {
   for (const r of rows) {
     const item = PART_INDEX.get(r.partNumber);
     if (!item) continue;
-    const e = byModel.get(modelKeyFor(item.model))!;
+    const key = phoneKeyFor(item.model);
+    if (!key) continue;
+    const e = byModel.get(key)!;
     if (r.status === "available") e.available += r.n; else if (r.status === "unavailable") e.unavailable += r.n; else e.unknown += r.n;
   }
   return MODELS.map((m) => ({ model: m, ...byModel.get(m.key)! }));

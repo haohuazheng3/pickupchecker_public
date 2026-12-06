@@ -11,8 +11,12 @@
  * A product is a model ("iphone-duo"), a model in one storage ("iphone-duo-512gb"), in one color
  * ("iphone-duo-night-sky") or one exact configuration ("iphone-duo-512gb-night-sky"): 3 + 12 + 10 + 40 = 65.
  * Every page links to its neighbours along both axes, so moving between them is one tap.
+ *
+ * The US tree also carries Apple's other tracked products (catalog-core GEAR): Apple HomeView as a model, its two
+ * styles (the `storage` slot: "apple-homeview-tabletop", "apple-homeview-wall-mounted") and its six finishes
+ * ("apple-homeview-tabletop-silver"); Apple TV 4K, sold in one configuration, as the model page alone.
  */
-import { MODELS, STORES, STATE_CODES, catalogFor, citiesWithStores, citySlug, colorsFor, stateSlug, stateCodeOf, storagesFor, storeTimeZone, type ModelKey, type Store, appleName } from "../apple/catalog-us";
+import { ALL_MODELS, GEAR, MODELS, STORES, STATE_CODES, catalogFor, citiesWithStores, citySlug, colorsFor, stateSlug, stateCodeOf, storagesFor, storeTimeZone, type ProductKey, type Store, appleName } from "../apple/catalog-us";
 import { prefixOf, type CountryCode } from "../apple/countries";
 
 export type ProductKind = "model" | "storage" | "color" | "config";
@@ -20,7 +24,9 @@ export type ProductKind = "model" | "storage" | "color" | "config";
 export interface Product {
   slug: string;
   kind: ProductKind;
-  model: ModelKey;
+  /** A phone, or one of the other tracked products (isGearKey). */
+  model: ProductKey;
+  /** A phone's storage; an Apple HomeView's style ("Tabletop", "Wall-mounted"). */
   storage?: string;
   color?: string;
   /** "iPhone Duo 512GB Night Sky" */
@@ -39,26 +45,39 @@ export function slugPart(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
-export function productSlug(model: ModelKey, storage?: string, color?: string): string {
-  const m = MODELS.find((x) => x.key === model)!;
+export function productSlug(model: ProductKey, storage?: string, color?: string): string {
+  const m = ALL_MODELS.find((x) => x.key === model)!;
   return [m.slug, storage ? slugPart(storage) : null, color ? slugPart(color) : null].filter(Boolean).join("-");
 }
 
-function make(model: ModelKey, storage?: string, color?: string): Product {
-  const m = MODELS.find((x) => x.key === model)!;
+function make(model: ProductKey, storage?: string, color?: string): Product {
+  const m = ALL_MODELS.find((x) => x.key === model)!;
   const variant = [storage, color].filter(Boolean).join(" ");
   const kind: ProductKind = storage && color ? "config" : storage ? "storage" : color ? "color" : "model";
   const parts = catalogFor(model).filter((c) => (!storage || c.storage === storage) && (!color || c.color === color)).map((c) => c.partNumber);
   return { slug: productSlug(model, storage, color), kind, model, storage, color, name: variant ? `${m.name} ${variant}` : m.name, short: variant ? `${m.short} ${variant}` : m.short, variant, parts };
 }
 
-/** Every product, model by model: the model, its storages, its colors, then every configuration. */
-export const PRODUCTS: Product[] = MODELS.flatMap((m) => [
+/** The phones, model by model: the model, its storages, its colors, then every configuration. */
+export const PHONE_PRODUCTS: Product[] = MODELS.flatMap((m) => [
   make(m.key),
   ...storagesFor(m.key).map((s) => make(m.key, s)),
   ...colorsFor(m.key).map((c) => make(m.key, undefined, c)),
   ...catalogFor(m.key).map((c) => make(m.key, c.storage, c.color)),
 ]);
+/**
+ * The other products: the model, then (only where it comes in more than one configuration) its styles and each
+ * configuration. No colour-only pages: "Silver" across a tabletop and a wall-mounted display is not something
+ * anyone shops for.
+ */
+export const GEAR_PRODUCTS: Product[] = GEAR.flatMap((m) => {
+  const configs = catalogFor(m.key);
+  if (configs.length < 2) return [make(m.key)];
+  const styles = storagesFor(m.key);
+  return [make(m.key), ...(styles.length > 1 ? styles.map((s) => make(m.key, s)) : []), ...configs.map((c) => make(m.key, c.storage, c.color))];
+});
+/** Every product page of the US tree, phones first. */
+export const PRODUCTS: Product[] = [...PHONE_PRODUCTS, ...GEAR_PRODUCTS];
 const BY_SLUG = new Map(PRODUCTS.map((p) => [p.slug, p]));
 
 export function productBySlug(slug: string): Product | undefined {
@@ -66,7 +85,7 @@ export function productBySlug(slug: string): Product | undefined {
 }
 
 /** The product for a model and (optional) storage / color; an option the model does not have is dropped. */
-export function productFor(model: ModelKey, storage?: string, color?: string): Product {
+export function productFor(model: ProductKey, storage?: string, color?: string): Product {
   const s = storage && storagesFor(model).includes(storage) ? storage : undefined;
   const c = color && colorsFor(model).includes(color) ? color : undefined;
   return BY_SLUG.get(productSlug(model, s, c)) ?? BY_SLUG.get(productSlug(model, s)) ?? BY_SLUG.get(productSlug(model))!;

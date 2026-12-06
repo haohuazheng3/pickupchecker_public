@@ -8,6 +8,7 @@
  * A test keeps every client-reachable module off catalog.ts (tests/catalog-split.test.ts).
  */
 import usCatalog from "../../../data/apple/catalog.json";
+import usGear from "../../../data/apple/gear.json";
 import usStores from "../../../data/apple/stores.json";
 import { createCatalog, usStoreFrom, type CatalogItem, type RawCatalogItem, type RawUsStore, type Store } from "./catalog-core";
 
@@ -22,10 +23,16 @@ export const STORES: Store[] = (usStores as RawUsStore[]).map(usStoreFrom);
 /** The US part numbers (the sweep's default part list). */
 export const ALL_PART_NUMBERS: string[] = CATALOG.map((c) => c.partNumber);
 
-const US_ONLY = createCatalog({ us: STORES }, { us: CATALOG });
+/** The US products that are not phones: Apple HomeView (6 configurations) and Apple TV 4K (1), USD. See catalog-core.ts GEAR. */
+export const GEAR_CATALOG: CatalogItem[] = (usGear as RawCatalogItem[]).map((c) => ({ ...c }));
+
+/** Their part numbers (the US sweep asks them on its slow lane, stock/sweep.ts buildGearTasks). */
+export const GEAR_PART_NUMBERS: string[] = GEAR_CATALOG.map((c) => c.partNumber);
+
+const US_ONLY = createCatalog({ us: STORES }, { us: CATALOG }, { us: GEAR_CATALOG });
 
 export const {
-  catalogOf, catalogFor, storagesFor, colorsFor, partNumbersFor, PART_INDEX, partNumbersOf, priceFor, itemFor, hasOwnPartNumbers,
+  catalogOf, gearOf, catalogFor, storagesFor, colorsFor, partNumbersFor, PART_INDEX, partNumbersOf, gearPartsOf, priceFor, itemFor, hasOwnPartNumbers,
   storesOf, ALL_STORES, STORE_INDEX, countryOfStore, storeInCountry, partNumbersForStore, storeByNumber,
   statesWithStores, storesNear, citiesWithStores, cityBySlug,
   statePath, hasStatePage, isOneStoreState, cityPath, isOneStoreCity, placeTarget,

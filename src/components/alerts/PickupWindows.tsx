@@ -10,7 +10,7 @@
  * The device location (lib/lastPlace.ts, ~1 km) only measures distances; the server neither stores nor returns it.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MODELS, type ModelKey } from "@/lib/apple/catalog-us";
+import { ALL_MODELS, type ProductKey } from "@/lib/apple/catalog-us";
 import { COUNTRIES, type CountryCode } from "@/lib/apple/countries";
 import { formatRoad } from "@/lib/geo";
 import { recallHere } from "@/lib/lastPlace";
@@ -50,7 +50,7 @@ export function PickupWindows({ set, catalog, names, onAddPhone, onAddStore, qui
   const latest = useRef("");
 
   // Part numbers of the phones on screen, in the catalogue's country (the server maps them to any store's country).
-  const parts = useMemo(() => [...new Set(set.phones.map((p) => catalog.configs[p.model as ModelKey]?.find((c) => c.storage === p.storage && c.color === p.color)?.partNumber).filter((p): p is string => Boolean(p)))].sort(), [set.phones, catalog]);
+  const parts = useMemo(() => [...new Set(set.phones.map((p) => catalog.configs[p.model as ProductKey]?.find((c) => c.storage === p.storage && c.color === p.color)?.partNumber).filter((p): p is string => Boolean(p)))].sort(), [set.phones, catalog]);
   const stores = useMemo(() => [...new Set(set.stores)].sort(), [set.stores]);
   const usable = parts.length > 0 && stores.length > 0 && parts.length <= MAX_PARTS && stores.length <= MAX_STORES;
   const selKey = usable ? `${parts.join(",")}|${stores.join(",")}` : "";
@@ -95,9 +95,9 @@ export function PickupWindows({ set, catalog, names, onAddPhone, onAddStore, qui
   const oneConfig = set.phones.length === 1;
   const models = new Set(set.phones.map((p) => p.model));
   const configName = (g: Extract<Gain, { kind: "color" | "storage" }>) => {
-    const color = catalog.configs[g.model as ModelKey]?.find((c) => c.color === g.color)?.colorLabel ?? colorLabel(g.color, lang);
+    const color = catalog.configs[g.model as ProductKey]?.find((c) => c.color === g.color)?.colorLabel ?? colorLabel(g.color, lang);
     if (oneConfig) return g.kind === "color" ? color : g.storage;
-    const short = MODELS.find((m) => m.key === g.model)?.short ?? g.model;
+    const short = ALL_MODELS.find((m) => m.key === g.model)?.short ?? g.model;
     return models.size > 1 ? `${bidi(short, lang)} ${g.storage} ${color}` : `${g.storage} ${color}`;
   };
   const storeName = (g: Extract<Gain, { kind: "store" }>) => names.get(g.storeNumber) ?? storeLabel({ storeNumber: g.storeNumber, name: g.store }, lang);

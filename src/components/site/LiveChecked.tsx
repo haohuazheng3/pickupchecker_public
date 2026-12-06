@@ -14,7 +14,7 @@ import { agoFine, never as neverIn } from "@/lib/i18n/format";
 import { useEffect, useState } from "react";
 import { formatAgo } from "./LiveAgo";
 import { liveKey } from "@/lib/liveScope";
-import type { ModelKey } from "@/lib/apple/catalog";
+import type { ProductKey } from "@/lib/apple/catalog";
 import type { CountryCode } from "@/lib/apple/countries";
 
 const POLL_MS = 5000;
@@ -77,7 +77,7 @@ function onVisible() {
   if (!document.hidden) void poll();
 }
 
-export function LiveChecked({ iso, model, stores, country, className = "", never }: { iso: Date | string | null | undefined; model?: ModelKey | null; stores?: string[] | null; country?: CountryCode | null; className?: string; never?: string }) {
+export function LiveChecked({ iso, model, stores, country, className = "", never }: { iso: Date | string | null | undefined; model?: ProductKey | null; stores?: string[] | null; country?: CountryCode | null; className?: string; never?: string }) {
   const lang = useLang();
   const initial = iso instanceof Date ? iso.toISOString() : iso ?? null;
   const key = liveKey({ model, stores, country });

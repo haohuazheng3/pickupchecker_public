@@ -52,7 +52,7 @@ import os from "node:os";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { Agent, fetch as undiciFetch } from "undici";
-import { buildIntlTasks, buildTasks, intlStores, nextCountryBackoff, parsePollCountries, readState, recentMedian, runSweep, singleIdentityEgress, writeHeartbeat, writeState, type Egress } from "../src/lib/stock/sweep";
+import { GEAR_EVERY_ROUNDS, buildGearTasks, buildIntlTasks, buildTasks, intlStores, nextCountryBackoff, parsePollCountries, readState, recentMedian, runSweep, singleIdentityEgress, writeHeartbeat, writeState, type Egress } from "../src/lib/stock/sweep";
 import { NOT_OFFERED_KEY, nextNotOffered, notOfferedDue, persistNotOffered, restoreNotOffered, type NotOfferedState } from "../src/lib/stock/notOffered";
 import { DIRECT_AFTER_MISSES, INTL_COVERAGE_KEY, coverageStep, directStores, excusedStores, persistCoverage, restoreCoverage, uncoveredByPlan, type CoverageState } from "../src/lib/stock/intlCoverage";
 import { INTL_COVERAGE } from "../src/lib/apple/catalog";
@@ -74,6 +74,8 @@ import { ALIVE_EVERY_MS, dutyLabel, duties, promoteStep, readAlive, readCluster,
 
 const CADENCE_SEC = Number(process.env.CADENCE_SEC ?? 15);
 const CONCURRENCY = Number(process.env.CONCURRENCY ?? 14);
+/** Rounds one pass of the other tracked products' slow lane takes (sweep.ts buildGearTasks); GEAR_EVERY_ROUNDS=0 turns it off on this host. */
+const GEAR_EVERY = Number(process.env.GEAR_EVERY_ROUNDS ?? GEAR_EVERY_ROUNDS);
 const SWEEP_TIMEOUT_MS = Number(process.env.SWEEP_TIMEOUT_MS ?? 6000);
 const FAST_CADENCE_SEC = Number(process.env.FAST_CADENCE_SEC ?? 5);
 const FAST_CONCURRENCY = Number(process.env.FAST_CONCURRENCY ?? 8);
@@ -696,7 +698,8 @@ async function main() {
       const egress = mode === "full" && ipv6 ? ipv6 : spare;
       // Spare identities have a few requests per half hour: spend them on watched, stale pairs first.
       // About 50 requests per 35 min between the two (25 each): one every 40 s spreads them evenly.
-      const tasks = egress === spare ? (await fallbackOrder(buildTasks()).catch(() => buildTasks())).slice(0, 1) : undefined;
+      // A full round also asks a rotating slice of anchors for the other tracked products (sweep.ts buildGearTasks).
+      const tasks = egress === spare ? (await fallbackOrder(buildTasks()).catch(() => buildTasks())).slice(0, 1) : [...buildTasks(), ...buildGearTasks(sweepsSinceStart, GEAR_EVERY)];
       // The spare egress keeps the 15 s default (the Vercel hop adds its own latency).
       const r = await runSweep({ egress, tasks, concurrency: mode === "full" ? CONCURRENCY : 1, mode, host: HOST, retryFailed: egress !== spare, confirm: egress !== spare, ...(egress === spare ? {} : { timeoutMs: SWEEP_TIMEOUT_MS }) });
       const throttledShare = r.requests ? r.throttled / r.requests : 0;

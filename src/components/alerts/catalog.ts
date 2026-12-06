@@ -1,4 +1,4 @@
-import { MODELS, catalogFor, storesOf, storeByNumber, type Store } from "@/lib/apple/catalog";
+import { ALL_MODELS, catalogFor, isGearKey, storesOf, storeByNumber, type Store } from "@/lib/apple/catalog";
 import { COUNTRIES, type CountryCode } from "@/lib/apple/countries";
 import type { Lang } from "@/lib/i18n/locales";
 import { price } from "@/lib/i18n/format";
@@ -33,8 +33,11 @@ export function pickerStoresFor(numbers: string[], lang: Lang = "en"): PickerSto
  */
 export function buildPhoneCatalog(cc: CountryCode = "us", lang: Lang = "en"): PhoneCatalog {
   const configs = {} as PhoneCatalog["configs"];
-  for (const m of MODELS) {
-    configs[m.key] = catalogFor(m.key, cc).map((c) => {
+  for (const m of ALL_MODELS) {
+    const list = catalogFor(m.key, cc);
+    // The other tracked products only where the country has them (the US): no empty tab elsewhere.
+    if (isGearKey(m.key) && list.length === 0) continue;
+    configs[m.key] = list.map((c) => {
       const row = { storage: c.storage, color: c.color, price: c.price, partNumber: c.partNumber };
       return lang === "en" ? row : { ...row, colorLabel: colorLabel(c.color, lang), priceLabel: price(lang, COUNTRIES[cc], c.price) };
     });

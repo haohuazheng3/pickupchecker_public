@@ -7,7 +7,7 @@
 import type { Metadata } from "next";
 import { bidi } from "@/lib/i18n/format";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
-import { MODELS, modelByKey, STORE_INDEX, appleFamilyUrl, storesOf, catalogFor, partNumbersFor, placeTarget, mapPath, restocksPath, type ModelKey } from "@/lib/apple/catalog";
+import { MODELS, isGearKey, modelByKey, STORE_INDEX, appleFamilyUrl, storesOf, catalogFor, partNumbersFor, placeTarget, mapPath, restocksPath, type ModelKey } from "@/lib/apple/catalog";
 import { prefixOf, type Country } from "@/lib/apple/countries";
 import { restockFeed, restockCounts, stockByStore, storesWithStockNow } from "@/lib/stock/queries";
 import { HomeAlertSetup } from "@/components/alerts/AlertSetup";
@@ -69,7 +69,8 @@ export function homeMetadata(c: Country, loc: Locale = englishLocale(c.cc)): Met
 export async function HomePage({ country: c, searchParams: sp }: { country: Country; searchParams: SearchParams }) {
   if (c.cc !== "us") return <IntlHome c={c} sp={sp} />;
   const start = wizardStartFrom((k) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined));
-  const model: ModelKey = start.initialModel;
+  // The board is the phones': a link that opens the alert setup on another tracked product keeps the Duo board.
+  const model: ModelKey = isGearKey(start.initialModel) ? "duo" : start.initialModel;
   const usStores = storesOf("us");
   const [facts, sell, recent, rt, duoRows, alerts, duoSell, stockNowAll] = await Promise.all([getFacts(), sellouts({ country: "us" }), recentByConfig({ country: "us" }), duoRestockTimes("us"), stockByStore("duo", {}, "us"), alertsSentAt(usStores.map((s) => s.storeNumber)), sellouts({ country: "us", parts: partNumbersFor("duo") }), storesWithStockNow(undefined, "us")]);
   const now = duoNowFrom({ stores: usStores, stock: stockFromRows(duoRows), others: { pro: stockNowAll["18-pro"], max: stockNowAll["18-pro-max"] }, times: rt, sell: duoSell, alerts, configsTotal: 8 });
@@ -186,7 +187,7 @@ async function IntlHome({ c, sp }: { c: Country; sp: SearchParams }) {
   const N = namesFor(lang, cc);
   const catalog = buildPhoneCatalog(cc, lang);
   const start = startFromPool((k) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined), catalog.stores ?? [], catalog.configs);
-  const model: ModelKey = start.model ?? "duo";
+  const model: ModelKey = start.model && !isGearKey(start.model) ? start.model : "duo";
   const stores = storesOf(cc);
   const [facts0, sell, recent, rt, duoRows, alerts, duoSell, stockNowAll] = await Promise.all([getFacts(cc), sellouts({ country: cc }), recentByConfig({ country: cc }), duoRestockTimes(cc), stockByStore("duo", {}, cc), alertsSentAt(stores.map((s) => s.storeNumber)), sellouts({ country: cc, parts: partNumbersFor("duo", [], [], cc) }), storesWithStockNow(undefined, cc)]);
   const facts = lang === "en" ? facts0 : { ...facts0, lang };

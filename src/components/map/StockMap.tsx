@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type * as maplibregl from "maplibre-gl";
-import { MODELS, PART_INDEX, modelKeyFor, storagesFor, colorsFor, STORAGE_ORDER, COLOR_META, type ModelKey } from "@/lib/apple/catalog-us";
+import { MODELS, PART_INDEX, phoneKeyFor, storagesFor, colorsFor, STORAGE_ORDER, COLOR_META, type ModelKey } from "@/lib/apple/catalog-us";
 import type { MapSnapshot } from "@/lib/stock/queries";
 import { LiveAgo } from "@/components/site/LiveAgo";
 import { MAP_INK, MAP_WORKER_URL as WORKER_URL, mapStyleFor } from "@/lib/map";
@@ -73,7 +73,9 @@ export function StockMap({ stores, initial, focus, country }: { stores: MapStore
   const decode = useCallback((part: string): Decoded | null => {
     if (country) { const x = country.parts[part]; return x ? { ...x, partNumber: part } : null; }
     const item = PART_INDEX.get(part);
-    return item ? { model: modelKeyFor(item.model), storage: item.storage, color: item.color, partNumber: part } : null;
+    // The map is the phones' map: a part of another tracked product has no filter here.
+    const model = item ? phoneKeyFor(item.model) : null;
+    return item && model ? { model, storage: item.storage, color: item.color, partNumber: part } : null;
   }, [country]);
   // A country's own extent replaces the US region buttons.
   const regions = useMemo<Record<string, Bounds>>(() => (country ? { [fill(d.allOf, { country: en ? country.name : countryLabel(cc, lang) })]: boundsOf(stores, 0.6) ?? REGIONS["Lower 48"] } : Object.fromEntries(Object.entries(REGIONS).map(([k, b]) => [d.regions[k] ?? k, b]))), [country, stores, d, en, cc, lang]);

@@ -4,7 +4,7 @@
  * numbers and prices) and its own stores, with every Place and Product carrying `country`, so paths come out
  * as /{cc}/stock/{product}/{region}/{city}/{store} and no link ever crosses into another country's stores.
  */
-import { MODELS, catalogFor, colorsFor, storagesFor, storesOf, citiesWithStores, stateSlug, citySlug, stateCodeOf, storeTimeZone, distanceMiles, type CityEntry, type ModelKey, type Store } from "../apple/catalog";
+import { MODELS, isGearKey, catalogFor, colorsFor, storagesFor, storesOf, citiesWithStores, stateSlug, citySlug, stateCodeOf, storeTimeZone, distanceMiles, type CityEntry, type ModelKey, type ProductKey, type Store } from "../apple/catalog";
 import { COUNTRIES, theName, type CountryCode } from "../apple/countries";
 import * as usTree from "./products";
 import { neighborStates } from "./links";
@@ -18,7 +18,7 @@ export interface Tree {
   products: Product[];
   productBySlug(slug: string): Product | undefined;
   /** The product for a model and (optional) storage / color; an option the model does not have is dropped. */
-  productFor(model: ModelKey, storage?: string, color?: string): Product;
+  productFor(model: ProductKey, storage?: string, color?: string): Product;
   regionPlace(name: string): Place | null;
   /** Two-plus-store cities only (a one-store city is its store). */
   cityPlace(region: string, city: string): Place | null;
@@ -69,7 +69,9 @@ function intlTree(cc: Exclude<CountryCode, "us">): Tree {
     ...catalogFor(m.key, cc).map((x) => make(m.key, x.storage, x.color)),
   ]);
   const bySlug = new Map(products.map((p) => [p.slug, p]));
-  const productFor = (model: ModelKey, storage?: string, color?: string): Product => {
+  // Only the US tracks the other products: asked for one here, the answer is the country's first phone.
+  const productFor = (key: ProductKey, storage?: string, color?: string): Product => {
+    const model: ModelKey = isGearKey(key) ? MODELS[0].key : key;
     const s = storage && storagesFor(model, cc).includes(storage) ? storage : undefined;
     const k = color && colorsFor(model, undefined, cc).includes(color) ? color : undefined;
     return bySlug.get(usTree.productSlug(model, s, k)) ?? bySlug.get(usTree.productSlug(model, s)) ?? bySlug.get(usTree.productSlug(model))!;

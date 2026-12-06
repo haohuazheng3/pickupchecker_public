@@ -16,11 +16,11 @@ import coverageJson from "../../../data/apple/coverage-plan.json";
 import intlCoverageJson from "../../../data/apple/intl-coverage-plan.json";
 import { INTL_CODES, type CountryCode } from "./countries";
 import { createCatalog, intlStoreFrom, type CatalogItem, type CoverageAnchor, type Store } from "./catalog-core";
-import { CATALOG, STORES } from "./catalog-us";
+import { CATALOG, GEAR_CATALOG, STORES } from "./catalog-us";
 import { RAW_INTL_CATALOG, RAW_INTL_STORES } from "./data";
 
 export * from "./catalog-core";
-export { CATALOG, STORES, ALL_PART_NUMBERS } from "./catalog-us";
+export { CATALOG, STORES, ALL_PART_NUMBERS, GEAR_CATALOG, GEAR_PART_NUMBERS } from "./catalog-us";
 
 type Intl18<T> = Record<Exclude<CountryCode, "us">, T>;
 
@@ -34,10 +34,10 @@ const STORES_BY_COUNTRY: Partial<Record<CountryCode, Store[]>> = {
   ...(Object.fromEntries(INTL_CODES.map((cc) => [cc, RAW_INTL_STORES[cc].map((r) => intlStoreFrom(r, cc))])) as Intl18<Store[]>),
 };
 
-const WORLD = createCatalog(STORES_BY_COUNTRY, CATALOGS);
+const WORLD = createCatalog(STORES_BY_COUNTRY, CATALOGS, { us: GEAR_CATALOG });
 
 export const {
-  catalogOf, catalogFor, storagesFor, colorsFor, partNumbersFor, PART_INDEX, partNumbersOf, priceFor, itemFor, hasOwnPartNumbers,
+  catalogOf, gearOf, catalogFor, storagesFor, colorsFor, partNumbersFor, PART_INDEX, partNumbersOf, gearPartsOf, priceFor, itemFor, hasOwnPartNumbers,
   storesOf, ALL_STORES, STORE_INDEX, countryOfStore, storeInCountry, partNumbersForStore, storeByNumber,
   statesWithStores, storesNear, citiesWithStores, cityBySlug,
   statePath, hasStatePage, isOneStoreState, cityPath, isOneStoreCity, placeTarget,

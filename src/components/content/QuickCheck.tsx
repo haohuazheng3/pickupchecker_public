@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
-import { STORES, stateCodeOf, appleName, type ModelKey } from "@/lib/apple/catalog-us";
+import { STORES, stateCodeOf, appleName, type ProductKey } from "@/lib/apple/catalog-us";
 import { rankStores, searchAnchor, formatDrive, formatMiles, zipAt, driveMinutes, roadMiles, type Anchor } from "@/lib/geo";
 import { useZipPoint } from "@/lib/useZipPoint";
 import { recallHere, rememberHere } from "@/lib/lastPlace";
@@ -22,14 +22,14 @@ function away(lang: Lang, miles: number, here: string): string {
 
 export interface QuickCheckData {
   /** Configurations available now per store, per model (store number → count). */
-  stock: Record<ModelKey, Record<string, number>>;
+  stock: Record<ProductKey, Record<string, number>>;
   /** Configurations tracked per model (8 / 16 / 16). */
-  configs: Record<ModelKey, number>;
-  models: { key: ModelKey; name: string; short: string }[];
+  configs: Record<ProductKey, number>;
+  models: { key: ProductKey; name: string; short: string }[];
   /** Alert-dialog link per model (built on the server). */
-  alerts: Record<ModelKey, string>;
+  alerts: Record<ProductKey, string>;
   /** Product page per model that store rows link into (a color/storage page passes its own slug). */
-  slugs: Record<ModelKey, string>;
+  slugs: Record<ProductKey, string>;
   /** What the counts are about when it is narrower than the model, e.g. "iPhone 18 Pro Max Burgundy". */
   label?: string;
 }
@@ -40,11 +40,11 @@ const GEO_OPTS: PositionOptions = { enableHighAccuracy: false, timeout: 8000, ma
  * The first-screen tool on A-level pages: pick a model, type a ZIP / city / store or use your location,
  * and see the nearest Apple Stores with live pickup stock, each linking to its own live page.
  */
-export function QuickCheck({ data, initialModel }: { data: QuickCheckData; initialModel: ModelKey }) {
+export function QuickCheck({ data, initialModel }: { data: QuickCheckData; initialModel: ProductKey }) {
   const d = useT().content.quickCheck;
   const lang = useLang();
   const n = (x: number) => (lang === "en" ? String(x) : num(lang, x));
-  const [model, setModel] = useState<ModelKey>(initialModel);
+  const [model, setModel] = useState<ProductKey>(initialModel);
   const [q, setQ] = useState("");
   const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
   const [loc, setLoc] = useState<"idle" | "asking" | "denied" | "unavailable">("idle");

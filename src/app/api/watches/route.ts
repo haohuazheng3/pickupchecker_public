@@ -4,7 +4,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { ensureUser } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
-import { MODELS, STORE_INDEX, catalogFor, type ModelKey } from "@/lib/apple/catalog";
+import { ALL_MODELS, STORE_INDEX, catalogFor, type ProductKey } from "@/lib/apple/catalog";
 import { COUNTRIES } from "@/lib/apple/countries";
 import { userPlan } from "@/lib/billing";
 import { coveredWatchIds, SAVE_CAP } from "@/lib/plans";
@@ -16,7 +16,8 @@ import { alertSetOf, reconcile } from "@/lib/alertSet";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const modelKeys = MODELS.map((m) => m.key) as [ModelKey, ...ModelKey[]];
+// Phones, and the other tracked products (US stores only: unsoldAt refuses them elsewhere).
+const modelKeys = ALL_MODELS.map((m) => m.key) as [ProductKey, ...ProductKey[]];
 const storeNumber = z.string().regex(/^R\d{3,4}$/);
 const phone = z.object({ model: z.enum(modelKeys), storage: z.string().min(1).max(16), color: z.string().min(1).max(32) });
 export type Phone = z.infer<typeof phone>;
@@ -44,7 +45,7 @@ export function storeNumbersOf(b: { storeNumber?: string; storeNumbers?: string[
   return [...new Set([...(b.storeNumbers ?? []), ...(b.storeNumber ? [b.storeNumber] : [])])];
 }
 /** The phones a body asks for, in order, without repeats. */
-export function phonesOf(b: { model?: ModelKey; storage?: string; color?: string; items?: Phone[] }): Phone[] {
+export function phonesOf(b: { model?: ProductKey; storage?: string; color?: string; items?: Phone[] }): Phone[] {
   const all = [...(b.items ?? []), ...(b.model && b.storage && b.color ? [{ model: b.model, storage: b.storage, color: b.color }] : [])];
   const seen = new Set<string>();
   return all.filter((p) => { const k = `${p.model}|${p.storage}|${p.color}`; if (seen.has(k)) return false; seen.add(k); return true; });
@@ -53,7 +54,7 @@ export function phonesOf(b: { model?: ModelKey; storage?: string; color?: string
 /** The single configuration a rule watches, or null for a legacy-shaped row. Part number and price are the store's country's. */
 export function ruleConfig(w: { model: string; storages: string[]; colors: string[]; storeNumbers: string[] }) {
   if (w.storages.length !== 1 || w.colors.length !== 1 || w.storeNumbers.length !== 1) return null;
-  const item = catalogFor(w.model as ModelKey, STORE_INDEX.get(w.storeNumbers[0])?.country ?? "us").find((c) => c.storage === w.storages[0] && c.color === w.colors[0]);
+  const item = catalogFor(w.model as ProductKey, STORE_INDEX.get(w.storeNumbers[0])?.country ?? "us").find((c) => c.storage === w.storages[0] && c.color === w.colors[0]);
   return item ? { storage: w.storages[0], color: w.colors[0], storeNumber: w.storeNumbers[0], partNumber: item.partNumber, price: item.price } : null;
 }
 

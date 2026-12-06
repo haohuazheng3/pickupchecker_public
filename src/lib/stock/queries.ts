@@ -1,7 +1,7 @@
 import { desc, eq, gt, inArray, sql, and, isNull, type SQL } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db, hasDatabase, schema } from "../db";
-import { PART_INDEX, STORE_INDEX, MODELS, itemFor, modelKeyFor, partNumbersFor, partNumbersOf, storesOf, countryOfStore, hasOwnPartNumbers, type ModelKey, type CatalogItem, type Store } from "../apple/catalog";
+import { PART_INDEX, STORE_INDEX, MODELS, gearPartsOf, itemFor, modelKeyFor, phoneKeyFor, partNumbersFor, partNumbersOf, storesOf, countryOfStore, hasOwnPartNumbers, type ModelKey, type ProductKey, type CatalogItem, type Store } from "../apple/catalog";
 import type { CountryCode } from "../apple/countries";
 import { recordError, errorMessage } from "../errors";
 import { reportSeries, type ReportInput, type ReportSeries } from "../restockReports";
@@ -38,11 +38,15 @@ function wholeCountry(cc: CountryCode, storeNumbers: string[] | null | undefined
 
 /**
  * Pure: the filters that confine a read to `cc`. `storeNumbers` null/absent or covering the whole country means
- * "the country"; `parts` null means "every configuration". Returns null for a filter that is not needed.
+ * "the country"; `parts` null means "every phone configuration". Returns null for a filter that is not needed.
+ *
+ * Where a country also tracks other products (the US: Apple HomeView, Apple TV 4K), a store list alone would
+ * let their rows into every phone statistic of a state, city or store page, so there `parts` null becomes the
+ * country's phone part numbers. A read of those products always names its parts.
  */
 export function countryScope(cc: CountryCode, storeNumbers: string[] | null | undefined, parts: string[] | null | undefined): { stores: string[] | null; parts: string[] | null } {
   const p = parts ?? null;
-  if (!wholeCountry(cc, storeNumbers)) return { stores: storeNumbers!, parts: p };
+  if (!wholeCountry(cc, storeNumbers)) return { stores: storeNumbers!, parts: p ?? (gearPartsOf(cc).length ? partNumbersOf(cc) : null) };
   if (hasOwnPartNumbers(cc)) return { stores: null, parts: p ?? partNumbersOf(cc) };
   return { stores: countryStoreNumbers(cc), parts: p };
 }
@@ -391,8 +395,11 @@ export async function storesStock(storeNumbers: string[]): Promise<Map<string, S
   for (const r of rows) {
     const item = PART_INDEX.get(r.partNumber);
     if (!item) continue;
+    // Phones only: the other products a store carries have their own pages and their own reads.
+    const key = phoneKeyFor(item.model);
+    if (!key) continue;
     const e = map.get(r.storeNumber) ?? { storeNumber: r.storeNumber, lastCheckedAt: null, perModel: blank() };
-    const m = e.perModel[modelKeyFor(item.model)];
+    const m = e.perModel[key];
     m.total++;
     if (r.status === "available") { m.available++; m.parts.push(r.partNumber); }
     if (r.lastCheckedAt && (!e.lastCheckedAt || r.lastCheckedAt > e.lastCheckedAt)) e.lastCheckedAt = r.lastCheckedAt;
@@ -532,7 +539,7 @@ const cachedStockNow = unstable_cache(
       db().selectDistinct({ storeNumber: schema.storeSkuStatus.storeNumber, partNumber: schema.storeSkuStatus.partNumber }).from(schema.storeSkuStatus).where(and(...conds)),
     );
     const sets = Object.fromEntries(MODELS.map((m) => [m.key, new Set<string>()])) as Record<ModelKey, Set<string>>;
-    for (const r of rows) { const item = PART_INDEX.get(r.partNumber); if (item) sets[modelKeyFor(item.model)].add(r.storeNumber); }
+    for (const r of rows) { const item = PART_INDEX.get(r.partNumber); const k = item && phoneKeyFor(item.model); if (k) sets[k].add(r.storeNumber); }
     for (const m of MODELS) out[m.key] = sets[m.key].size;
     return out;
   },
@@ -598,7 +605,7 @@ const sec = (d: Date | null | undefined) => (d ? Math.round(new Date(d).getTime(
 const fromSec = (n: number) => (n ? new Date(n * 1000).toISOString() : null);
 
 const cachedModelStock = unstable_cache(
-  async (model: ModelKey, cc: CountryCode): Promise<PackedStatus[]> => {
+  async (model: ProductKey, cc: CountryCode): Promise<PackedStatus[]> => {
     const parts = partNumbersFor(model, [], [], cc);
     const rows = await must("model stock", () =>
       db().select({ s: schema.storeSkuStatus.storeNumber, p: schema.storeSkuStatus.partNumber, st: schema.storeSkuStatus.status, q: schema.storeSkuStatus.quote, since: schema.storeSkuStatus.since, lc: schema.storeSkuStatus.lastCheckedAt, la: schema.storeSkuStatus.lastAvailableAt }).from(schema.storeSkuStatus).where(and(...scopeConds(countryScope(cc, null, parts), SSS))),
@@ -615,7 +622,7 @@ const STATUS = ["unavailable", "available", "unknown"] as const;
 const memo = new Map<string, { at: number; rows: Promise<PartStatus[]> }>();
 
 /** Every store's status for every configuration of a model in one country (≤ 16 × 269 rows): cached 15 s, and memoised 5 s per process. */
-export async function modelStock(model: ModelKey, country: CountryCode = "us"): Promise<PartStatus[]> {
+export async function modelStock(model: ProductKey, country: CountryCode = "us"): Promise<PartStatus[]> {
   if (!hasDatabase()) return [];
   const key = `${country}|${model}`;
   const hit = memo.get(key);

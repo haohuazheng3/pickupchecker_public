@@ -3,17 +3,18 @@
  * cached status rows of the three models (stock/queries.ts modelStock), so a page costs no extra reads.
  * A place's country (seo/tree.ts) decides the catalogue, the stores and the links: nothing crosses a border.
  */
-import { MODELS, catalogFor, colorsFor, distanceMiles, itemFor, storagesFor, type CatalogItem, type ModelKey, type Store } from "../apple/catalog";
+import { GEAR, MODELS, catalogFor, colorsFor, distanceMiles, isGearKey, itemFor, storagesFor, type CatalogItem, type ProductKey, type Store } from "../apple/catalog";
 import type { PartStatus } from "../stock/queries";
 import type { Place, Product } from "./products";
 import { treeFor } from "./tree";
 
-export type StockByModel = Record<ModelKey, PartStatus[]>;
+/** The status rows a page loaded: the three phones, or (a page of another tracked product) those products. */
+export type StockByModel = Partial<Record<ProductKey, PartStatus[]>>;
 
 /** storeNumber → partNumber → status row, per model. */
 export function indexStock(stock: StockByModel): Map<string, Map<string, PartStatus>> {
   const out = new Map<string, Map<string, PartStatus>>();
-  for (const m of MODELS) for (const r of stock[m.key] ?? []) {
+  for (const rows of Object.values(stock)) for (const r of rows ?? []) {
     const e = out.get(r.storeNumber) ?? new Map<string, PartStatus>();
     e.set(r.partNumber, r);
     out.set(r.storeNumber, e);
@@ -41,19 +42,27 @@ export function chipCount(ix: StockIndex, product: Product, place: Place): numbe
 export interface Facet { product: Product; label: string; count: number; on: boolean; swatch?: string }
 export interface Facets { models: Facet[]; storages: Facet[]; colors: Facet[] }
 
-/** The three chip rows: switch model (keeping storage / color where the model has them), storage, color. */
+/**
+ * The three chip rows: switch model (keeping storage / color where the model has them), storage, color.
+ * A page of another tracked product switches between those products instead of the phones; a row with nothing to
+ * choose (Apple TV 4K's one configuration; an Apple HomeView finish before its style is chosen, which has no page
+ * of its own) is left empty.
+ */
 export function facetsFor(ix: StockIndex, product: Product, place: Place): Facets {
   const t = treeFor(place);
   const productFor = t.productFor;
-  const models = MODELS.map((m) => {
+  const gear = isGearKey(product.model);
+  const models = (gear ? GEAR : MODELS).map((m) => {
     const p = productFor(m.key, product.storage, product.color);
     return { product: p, label: m.short === "Duo" ? "iPhone Duo" : m.short, count: chipCount(ix, p, place), on: m.key === product.model };
   });
-  const storages = [undefined, ...storagesFor(product.model, t.cc)].map((s) => {
+  const styles = storagesFor(product.model, t.cc);
+  const storages = gear && styles.length < 2 ? [] : [undefined, ...styles].map((s) => {
     const p = productFor(product.model, s, product.color);
     return { product: p, label: s ?? "All", count: chipCount(ix, p, place), on: product.storage === s };
   });
-  const colors = [undefined, ...colorsFor(product.model, undefined, t.cc)].map((c) => {
+  const finishes = gear ? (product.storage ? colorsFor(product.model, product.storage, t.cc) : []) : colorsFor(product.model, undefined, t.cc);
+  const colors = finishes.length === 0 ? [] : [undefined, ...finishes].map((c) => {
     const p = productFor(product.model, product.storage, c);
     return { product: p, label: c ?? "All", count: chipCount(ix, p, place), on: product.color === c, swatch: c };
   });

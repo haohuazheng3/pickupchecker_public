@@ -4,7 +4,7 @@
  * zone, nearest stores across state lines, narrative paragraphs, FAQs, JSON-LD and page titles.
  * Everything here is deterministic and unit-tested (tests/seo-enrich.test.ts); nothing touches the DB.
  */
-import { STORES, MODELS, DEFAULT_MODEL, STORAGE_ORDER, catalogFor, modelByKey, stateCodeOf, distanceMiles, storePath, storesOf, type Store, type ModelKey, type CatalogItem, appleName } from "../apple/catalog";
+import { STORES, MODELS, DEFAULT_MODEL, STORAGE_ORDER, catalogFor, modelByKey, stateCodeOf, distanceMiles, storePath, storesOf, type Store, type ModelKey, type ProductKey, type CatalogItem, appleName } from "../apple/catalog";
 import { COUNTRIES, prefixOf, type CountryCode } from "../apple/countries";
 import { localizePath, type Lang } from "../i18n/locales";
 import { dict } from "../i18n/dict";
@@ -178,7 +178,7 @@ export function fullAddress(store: Store, lang: Lang = "en"): string {
  * Wizard deep link: one alert is one store × one model × one storage × one color. Another country's pages link
  * to their own home (/uk?…#notify), whose alert setup lists that country's stores.
  */
-export function alertHref(o: { model?: ModelKey; storage?: string; color?: string; store?: string; state?: string; city?: string; country?: CountryCode } = {}): string {
+export function alertHref(o: { model?: ProductKey; storage?: string; color?: string; store?: string; state?: string; city?: string; country?: CountryCode } = {}): string {
   const q = new URLSearchParams();
   q.set("model", o.model ?? DEFAULT_MODEL);
   if (o.storage) q.set("storage", o.storage);

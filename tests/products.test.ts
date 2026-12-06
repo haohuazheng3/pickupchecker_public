@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG, STORES, catalogFor, citiesWithStores } from "@/lib/apple/catalog";
-import { PRODUCTS, US, productBySlug, productFor, productPath, resolvePlace, placeChain, storePlace } from "@/lib/seo/products";
+import { GEAR_PRODUCTS, PHONE_PRODUCTS, PRODUCTS, US, productBySlug, productFor, productPath, resolvePlace, placeChain, storePlace } from "@/lib/seo/products";
 import { publicRouteCheck } from "@/lib/seo/routes";
 import { alertHref } from "@/components/site/AlertBar";
 import { indexStock, facetsFor, storeLines, chipCount, configGrid, childPlaces } from "@/lib/seo/productData";
 import type { PartStatus } from "@/lib/stock/queries";
 
 describe("products", () => {
-  it("65 unique slugs: 3 models, 12 storages, 10 colors, 40 configurations", () => {
-    expect(PRODUCTS.length).toBe(65);
-    expect(new Set(PRODUCTS.map((p) => p.slug)).size).toBe(65);
-    expect(PRODUCTS.filter((p) => p.kind === "config").length).toBe(CATALOG.length);
+  it("65 unique phone slugs: 3 models, 12 storages, 10 colors, 40 configurations", () => {
+    expect(PHONE_PRODUCTS.length).toBe(65);
+    expect(new Set(PRODUCTS.map((p) => p.slug)).size).toBe(PRODUCTS.length);
+    expect(PHONE_PRODUCTS.filter((p) => p.kind === "config").length).toBe(CATALOG.length);
+    expect(PRODUCTS.slice(0, 65)).toEqual(PHONE_PRODUCTS);
+    expect(PRODUCTS.slice(65)).toEqual(GEAR_PRODUCTS);
     for (const p of PRODUCTS) expect(productBySlug(p.slug)).toBe(p);
   });
   it("18 Pro and 18 Pro Max never collide", () => {

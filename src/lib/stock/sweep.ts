@@ -10,7 +10,7 @@
  * otherwise add ~1M rows a day). stock/intlCoverage.ts watches that every expected store keeps appearing.
  */
 import { randomUUID } from "node:crypto";
-import { COVERAGE, INTL_COVERAGE, ALL_PART_NUMBERS, STORES, storesOf, partNumbersOf, type CoverageAnchor } from "../apple/catalog";
+import { COVERAGE, INTL_COVERAGE, ALL_PART_NUMBERS, GEAR_PART_NUMBERS, STORES, storesOf, partNumbersOf, type CoverageAnchor } from "../apple/catalog";
 import { INTL_CODES, isCountryCode, type CountryCode } from "../apple/countries";
 import { batchParts, fetchPickup, fetchPickupAtStore, isNoStoreAnswer, type FetchLike, type PickupResponse } from "../apple/client";
 import { db, schema } from "../db";
@@ -34,6 +34,30 @@ export function buildTasks(parts: string[] = ALL_PART_NUMBERS, anchors: Coverage
   const tasks: SweepTask[] = [];
   for (const anchor of anchors) batches.forEach((b, i) => tasks.push({ anchor, batchIndex: i, parts: b }));
   return tasks;
+}
+
+/** Rounds one pass over the anchors takes for the other tracked products (buildGearTasks); 0 = not polled. */
+export const GEAR_EVERY_ROUNDS = 4;
+
+/**
+ * The slow lane of the other tracked products (Apple HomeView, Apple TV 4K: catalog-us GEAR_PART_NUMBERS).
+ *
+ * The 40 phone parts fill both requests an anchor gets per round (Apple takes 20 parts a call), and the US host
+ * has no room for a third request at every anchor: 84 requests took ~11.5 s of the 15 s cadence on 2026-12-06.
+ * So a round asks these parts at every `every`-th anchor only, a different slice each round: 10 or 11 more
+ * requests, and every anchor (so every store) is asked again within `every` rounds, about once a minute; sooner
+ * where anchors overlap. A store a paid alert points at is on the 5-second fast lane like any other, because the
+ * fast lane takes its parts from the rules (fastlane.ts). Never part of the default tasks: the spare egress and
+ * the serverless fallback spend their few requests on phones.
+ */
+export function buildGearTasks(round: number, every: number = GEAR_EVERY_ROUNDS, parts: string[] = GEAR_PART_NUMBERS, anchors: CoverageAnchor[] = COVERAGE): SweepTask[] {
+  if (!(every > 0) || parts.length === 0) return [];
+  const step = Math.floor(every);
+  const slot = ((Math.floor(round) % step) + step) % step;
+  // Batch numbers continue after the phones' (poll_log tells the lanes apart by them).
+  const first = batchParts(ALL_PART_NUMBERS).length;
+  const batches = batchParts(parts);
+  return anchors.filter((_, i) => i % step === slot).flatMap((anchor) => batches.map((b, i) => ({ anchor, batchIndex: first + i, parts: b })));
 }
 
 /**

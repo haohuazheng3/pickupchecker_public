@@ -23,6 +23,7 @@ import { countryOfStore, partNumbersForStore, type ModelKey } from "../apple/cat
 import { COUNTRIES, INTL_CODES, type CountryCode } from "../apple/countries";
 import { coveredWatchIds, effectivePlan } from "../plans";
 import type { SweepTask } from "./sweep";
+import { notGear } from "./phoneOnly";
 
 export const HEARTBEAT_STALE_MS = 75_000;
 /**
@@ -90,6 +91,7 @@ export function freshnessFromRows(rows: FreshnessRow[], intlCadenceSec = INTL_CA
   return out;
 }
 
+/** Phones only: the other tracked products are on a once-a-minute lane and would read as stale stores here. */
 export async function freshness(opts: { intlCadenceSec?: number } = {}): Promise<Freshness> {
   const intlCadence = opts.intlCadenceSec && opts.intlCadenceSec > 0 ? opts.intlCadenceSec : INTL_CADENCE_SEC;
   const rows = (await db().execute(sql`
@@ -97,7 +99,7 @@ export async function freshness(opts: { intlCadenceSec?: number } = {}): Promise
            count(*) filter (where last_checked_at > now() - make_interval(secs => ${FRESH_SEC}))::int as fresh,
            count(*) filter (where last_checked_at > now() - make_interval(secs => ${INTL_FRESH_FACTOR * intlCadence}))::int as fresh_intl,
            extract(epoch from now() - min(last_checked_at))::int as oldest
-    from store_sku_status group by store_number`)).rows as unknown as FreshnessRow[];
+    from store_sku_status where ${notGear()} group by store_number`)).rows as unknown as FreshnessRow[];
   return freshnessFromRows(rows, intlCadence);
 }
 

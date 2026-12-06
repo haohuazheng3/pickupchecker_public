@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { unstable_cache } from "next/cache";
 import { sql } from "drizzle-orm";
 import { db, hasDatabase } from "@/lib/db";
-import { PART_INDEX, STORE_INDEX, catalogOf, countryOfStore, modelKeyFor, partNumbersFor, storesOf, type ModelKey } from "@/lib/apple/catalog";
+import { PART_INDEX, STORE_INDEX, catalogOf, countryOfStore, gearOf, modelKeyFor, partNumbersFor, storesOf, type ProductKey } from "@/lib/apple/catalog";
 import { COUNTRIES, type CountryCode } from "@/lib/apple/countries";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { recordError, errorMessage } from "@/lib/errors";
@@ -76,9 +76,9 @@ export async function POST(req: Request) {
   const configs = [...new Map(sel.parts.map(configOf).filter((c): c is Config => c !== null).map((c) => [configKey(c), c])).values()];
   const chosen = sel.stores.map((n) => STORE_INDEX.get(n)!);
   const cc: CountryCode = chosen[0].country;
-  const models = [...new Set(configs.map((c) => c.model as ModelKey))];
+  const models = [...new Set(configs.map((c) => c.model as ProductKey))];
   // The selection's country decides what can be added: its catalogue for the chosen models, its nearest stores.
-  const offered = catalogOf(cc).map((c) => ({ model: modelKeyFor(c.model), storage: c.storage, color: c.color })).filter((c) => models.includes(c.model));
+  const offered = [...catalogOf(cc), ...gearOf(cc)].map((c) => ({ model: modelKeyFor(c.model), storage: c.storage, color: c.color })).filter((c) => models.includes(c.model));
   const anchor = anchorFor(chosen, sel.here);
   const near = anchor ? nearestStores(anchor, storesOf(cc), new Set(sel.stores)) : [];
   const candidates = [...configCandidates(configs, offered), ...near];
@@ -110,7 +110,7 @@ export async function POST(req: Request) {
     byPair.set(k, list);
   }
   const r = pickupWindows({ byPair, configs, stores: sel.stores, candidates, from, to: now });
-  const partIn = (c: Config) => catalogOf(cc).find((x) => modelKeyFor(x.model) === c.model && x.storage === c.storage && x.color === c.color)?.partNumber ?? null;
+  const partIn = (c: Config) => [...catalogOf(cc), ...gearOf(cc)].find((x) => modelKeyFor(x.model) === c.model && x.storage === c.storage && x.color === c.color)?.partNumber ?? null;
 
   const out: WindowsResponse = {
     generatedAt: new Date(now).toISOString(),

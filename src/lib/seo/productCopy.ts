@@ -1,5 +1,5 @@
 /** Titles, descriptions, FAQ and structured data for the product × place pages. Short, and only what the data says. */
-import { catalogFor, itemFor, modelByKey, stateCodeOf, storeLocality, appleName } from "../apple/catalog";
+import { catalogFor, itemFor, productModelByKey, stateCodeOf, storeLocality, appleName } from "../apple/catalog";
 import { COUNTRIES, formatDistance, formatPrice, type CountryCode } from "../apple/countries";
 import type { PlaceStats, RestockStats } from "../stock/queries";
 import { fitTitle, fmtDuration, fmtPrice, listWords, peakOf, plural, type FaqItem } from "./enrich";
@@ -71,7 +71,7 @@ export function productFaq(product: Product, place: Place, lines: StoreLine[], s
 }
 
 export function productJsonLdFor(product: Product, place: Place, inStock: number) {
-  const m = modelByKey(product.model)!;
+  const m = productModelByKey(product.model)!;
   const cc = ccOf(product);
   const items = catalogFor(product.model, cc).filter((c) => product.parts.includes(c.partNumber));
   const prices = items.map((i) => i.price);

@@ -1,5 +1,5 @@
 import { PendingLink as Link } from "@/components/ui/PendingLink";
-import { PART_INDEX, MODELS, modelKeyFor } from "@/lib/apple/catalog";
+import { PART_INDEX, ALL_MODELS, modelKeyFor } from "@/lib/apple/catalog";
 import { bidi } from "@/lib/i18n/format";
 import type { CountryCode } from "@/lib/apple/countries";
 import type { PlaceStats } from "@/lib/stock/queries";
@@ -21,7 +21,7 @@ export function RestocksByConfig({ stats, label, store, limit = 10, country }: {
       <ul className="mt-3 space-y-2">
         {rows.map((r) => {
           const key = modelKeyFor(r.item.model);
-          const short = MODELS.find((m) => m.key === key)?.short ?? r.item.model;
+          const short = ALL_MODELS.find((m) => m.key === key)?.short ?? r.item.model;
           return (
             <li key={r.partNumber} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 text-sm">
               <Swatch color={r.item.color} />

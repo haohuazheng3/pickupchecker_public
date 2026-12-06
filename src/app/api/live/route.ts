@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, inArray, sql } from "drizzle-orm";
 import { db, hasDatabase, schema } from "@/lib/db";
-import { PART_INDEX, STORE_INDEX, modelKeyFor, partNumbersFor, type ModelKey } from "@/lib/apple/catalog";
+import { PART_INDEX, STORE_INDEX, modelKeyFor, partNumbersFor, type ProductKey } from "@/lib/apple/catalog";
 import type { CountryCode } from "@/lib/apple/countries";
 import { countryScope } from "@/lib/stock/queries";
 import { parseLiveKey, type LiveScope } from "@/lib/liveScope";
@@ -26,12 +26,12 @@ export async function GET(req: Request) {
   const changed: Record<string, string | null> = {};
   if (scopes.length && hasDatabase()) {
     const stores = [...new Set(scopes.flatMap(([, s]) => s.stores))].filter((n) => STORE_INDEX.has(n)).slice(0, MAX_STORES);
-    const models = [...new Set(scopes.filter(([, s]) => s.stores.length === 0 && s.model && !s.country).map(([, s]) => s.model as ModelKey))];
+    const models = [...new Set(scopes.filter(([, s]) => s.stores.length === 0 && s.model && !s.country).map(([, s]) => s.model as ProductKey))];
     // Another country's model: its part numbers, and its stores where those parts are shared with other countries.
     const intl = [...new Set(scopes.filter(([, s]) => s.country && s.model).map(([, s]) => `${s.country}|${s.model}`))].slice(0, 6);
     const d = db();
     const intlRows = Promise.all(intl.map(async (k) => {
-      const [cc, model] = k.split("|") as [CountryCode, ModelKey];
+      const [cc, model] = k.split("|") as [CountryCode, ProductKey];
       const sc = countryScope(cc, null, partNumbersFor(model, [], [], cc));
       const conds = [inArray(schema.storeSkuStatus.partNumber, sc.parts ?? []), ...(sc.stores ? [inArray(schema.storeSkuStatus.storeNumber, sc.stores)] : [])];
       const [r] = await d.select({ at: sql<Date | null>`max(${schema.storeSkuStatus.lastCheckedAt})`, changed: sql<Date | null>`max(${schema.storeSkuStatus.lastChangedAt})` }).from(schema.storeSkuStatus).where(and(...conds));

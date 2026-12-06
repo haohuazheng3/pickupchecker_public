@@ -1,8 +1,8 @@
 /** Where an alert setup starts: from an "Alert me" link's query (?model ?storage ?color ?store ?state ?city). */
-import { DEFAULT_MODEL, MODELS, slugify, stateCodeOf, type ModelKey, type Store } from "./apple/catalog-us";
+import { ALL_MODELS, DEFAULT_MODEL, slugify, stateCodeOf, type ProductKey, type Store } from "./apple/catalog-us";
 import { wizardStartFrom } from "./wizardStart";
 
-export interface AlertStart { model?: ModelKey; storage?: string; color?: string; store?: string; state?: string; city?: string }
+export interface AlertStart { model?: ProductKey; storage?: string; color?: string; store?: string; state?: string; city?: string }
 
 /** Store slugs, state and city slugs resolved; a model only when the link named one. */
 export function startFrom(get: (k: string) => string | null | undefined): AlertStart {
@@ -16,10 +16,10 @@ type PoolStore = Pick<Store, "storeNumber" | "name" | "city" | "state"> & { slug
  * The same, against another country's stores and catalogue (its pages hand both in): a store number or slug of
  * that country, a region by slug or code, a city of that region, and only configurations that country sells.
  */
-export function startFromPool(get: (k: string) => string | null | undefined, stores: PoolStore[], configs: Partial<Record<ModelKey, { storage: string; color: string }[]>>): AlertStart {
+export function startFromPool(get: (k: string) => string | null | undefined, stores: PoolStore[], configs: Partial<Record<ProductKey, { storage: string; color: string }[]>>): AlertStart {
   const m = get("model");
-  const requested = Boolean(m && MODELS.some((x) => x.key === m));
-  const model = (requested ? m : DEFAULT_MODEL) as ModelKey;
+  const requested = Boolean(m && ALL_MODELS.some((x) => x.key === m));
+  const model = (requested ? m : DEFAULT_MODEL) as ProductKey;
   const list = configs[model] ?? [];
   const st = get("storage");
   const storage = st && list.some((c) => c.storage === st) ? st : undefined;

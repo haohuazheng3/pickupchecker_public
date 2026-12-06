@@ -1,0 +1,9 @@
+[
+  { "model": "Apple HomeView", "storage": "Tabletop", "color": "Silver", "partNumber": "MDH14LL/A", "sku": "MDH14", "price": 299.0 },
+  { "model": "Apple HomeView", "storage": "Tabletop", "color": "Space Gray", "partNumber": "MDH24LL/A", "sku": "MDH24", "price": 299.0 },
+  { "model": "Apple HomeView", "storage": "Tabletop", "color": "Starlight", "partNumber": "MDH34LL/A", "sku": "MDH34", "price": 299.0 },
+  { "model": "Apple HomeView", "storage": "Tabletop", "color": "Rose Pink", "partNumber": "MDH44LL/A", "sku": "MDH44", "price": 299.0 },
+  { "model": "Apple HomeView", "storage": "Wall-mounted", "color": "Silver", "partNumber": "MDV64LL/A", "sku": "MDV64", "price": 299.0 },
+  { "model": "Apple HomeView", "storage": "Wall-mounted", "color": "Space Gray", "partNumber": "MDV74LL/A", "sku": "MDV74", "price": 299.0 },
+  { "model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4LL/A", "sku": "MLFF4", "price": 299.0 }
+]

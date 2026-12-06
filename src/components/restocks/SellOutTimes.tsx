@@ -79,7 +79,7 @@ function MarkChip({ mark, label }: { mark: AlertMark; label: string }) {
   );
 }
 
-export function SellOutTimes({ data, label, showStore = false, limit = 10, marks, markLabels }: { data: Sellouts; label: string; showStore?: boolean; limit?: number; marks?: Record<number, AlertMark>; markLabels?: Record<AlertMark, string> }) {
+export function SellOutTimes({ data, label, showStore = false, limit = 10, marks, markLabels, definition }: { data: Sellouts; label: string; showStore?: boolean; limit?: number; marks?: Record<number, AlertMark>; markLabels?: Record<AlertMark, string>; /** In place of the phones' sentence on what a listing time is. */ definition?: string }) {
   const w = t().modules.sellout;
   const lang = pageLocale().lang;
   const models = MODELS.filter((m) => data.byModel[m.key]?.n);
@@ -96,7 +96,7 @@ export function SellOutTimes({ data, label, showStore = false, limit = 10, marks
     <div>
       <p className="text-sm font-medium text-ink">{headline(data, label, duo, w, lang)}</p>
       {/* What the number is and is not (2026-11-09): a listing on Apple's page, bounded by two checks; not units sold, not a deadline. */}
-      <p className="mt-1 max-w-3xl text-xs leading-snug text-ink-3">{w.definition}</p>
+      <p className="mt-1 max-w-3xl text-xs leading-snug text-ink-3">{definition ?? w.definition}</p>
 
       {have && (
         <StatGrid cols={4} className="mt-3">
