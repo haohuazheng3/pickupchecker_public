@@ -2,6 +2,7 @@ import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { adminTokenFrom, verifyAdminToken } from "@/lib/admin/session";
 import { publicRouteCheck } from "@/lib/seo/routes";
+import { POLLER_MESSAGE, isPagePoller } from "@/lib/pagePollers";
 import { APP_LOCALE_HEADER, LANG_COOKIE, LOCALE_HEADER, isAppPath, localeFromSegment, nativeLocale, signInHome } from "@/lib/i18n/locales";
 
 const isProtected = createRouteMatcher(["/account", "/account/(.*)", "/checkout/success", "/checkout/success/(.*)"]);
@@ -14,6 +15,11 @@ const isAdminPublic = createRouteMatcher(["/admin/login", "/api/admin/login", "/
  * Internal .md files never exist as routes (404 by Next).
  */
 export default clerkMiddleware(async (auth, req) => {
+  // Scripts re-reading store pages every few seconds get a short pointer to the public API (src/lib/pagePollers.ts).
+  // Never cached: the CDN keys pages by URL, and a cached 403 would reach real readers.
+  if (!req.nextUrl.pathname.startsWith("/api/") && isPagePoller(req.headers.get("user-agent"))) {
+    return new NextResponse(POLLER_MESSAGE, { status: 403, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "private, no-store" } });
+  }
   const check = publicRouteCheck(req.nextUrl.pathname, req.nextUrl.search);
   // Languages (docs/i18n.md §6): a native tree (/ja-jp/…) is its language, an app page the person's (cookie),
   // everything else English. The root layout reads the result for <html lang>, the header and the footer.
@@ -65,6 +71,9 @@ export default clerkMiddleware(async (auth, req) => {
   return withLang(NextResponse.next({ request: { headers: langHeaders() } }));
 });
 
+// The public, CDN-cached APIs (/api/live, /api/v1/…, /api/version, /api/geo, /api/search-index, /api/alert-catalog/…)
+// never read the session and skip the proxy: it ran on every one of their requests, cache hits included (2026-12-07).
+// The matcher must stay a literal (Next reads it at build time); tests/proxy-matcher.test.ts checks the built regexes.
 export const config = {
-  matcher: ["/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|txt|xml|mjs)).*)", "/(api|trpc)(.*)", "/stock/:path*", "/stores/:path*", "/:cc/stock/:path*", "/:cc/stores/:path*"],
+  matcher: ["/((?!_next|api/(?:live|v1/|version|search-index|alert-catalog/|geo)|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|txt|xml|mjs)).*)", "/(api(?!/(?:live|v1/|version|search-index|alert-catalog/|geo))|trpc)(.*)", "/stock/:path*", "/stores/:path*", "/:cc/stock/:path*", "/:cc/stores/:path*"],
 };
