@@ -16,7 +16,7 @@ import type { KeywordSection } from "@/components/content/KeywordSections";
 import type { FaqItem } from "@/lib/seo/enrich";
 import { alertHref, fmtDuration } from "@/lib/seo/enrich";
 import { fitTitleW, list, num, plural, price, stamp, hour } from "@/lib/i18n/format";
-import { appleStoreLabel, cityLabel, colorLabel, regionLabel } from "@/lib/i18n/places";
+import { appleStoreLabel, cityLabel, configLabel, regionLabel } from "@/lib/i18n/places";
 import { IN, NAME, L, cap, dans, noun } from "./util";
 
 /* ------------------------------------------------------------------ small helpers */
@@ -238,7 +238,7 @@ function scarcest(i: IntlPlaceInput, model: ModelKey, k = 2): { label: string; s
   const counts = new Map<string, number>(items.map((c) => [c.partNumber, 0]));
   for (const s of i.stores) for (const p of i.stock.get(s.storeNumber)?.perModel[model].parts ?? []) if (counts.has(p)) counts.set(p, (counts.get(p) ?? 0) + 1);
   const by = new Map(items.map((c) => [c.partNumber, c]));
-  return [...counts.entries()].map(([p, n]) => ({ label: `${by.get(p)!.storage} ${colorLabel(by.get(p)!.color, L(i.cc))}`, stores: n })).sort((a, b) => a.stores - b.stores).slice(0, k);
+  return [...counts.entries()].map(([p, n]) => ({ label: configLabel(by.get(p)!, L(i.cc)), stores: n })).sort((a, b) => a.stores - b.stores).slice(0, k);
 }
 
 function duoLead(i: IntlPlaceInput): string {

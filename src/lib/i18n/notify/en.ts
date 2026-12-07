@@ -34,8 +34,8 @@ export const notifyEn = {
     htmlTip: "Pickup stock moves fast — reserve in the Apple Store app or on apple.com, choose <b>Pick up</b> and select the store.",
     htmlManage: "Manage or pause this alert",
     /** The plan's way out, under every alert: `url` = /account/cancel (lands on the plan's cancel step). */
-    cancel: (url: string) => `Got your iPhone? Cancel anytime: ${url}`,
-    htmlGotIt: "Got your iPhone?",
+    cancel: (url: string) => `Already bought it? Cancel anytime: ${url}`,
+    htmlGotIt: "Already bought it?",
     htmlCancel: "Cancel anytime",
     /** Under every alert that went by e-mail: the faster way exists. `url` = /install. */
     nudge: (url: string) => `This came by email because no phone has notifications on for your account. A phone notification lands about 3 seconds after a restock — open PickupChecker from your Home Screen and tap "Turn on notifications": ${url}`,

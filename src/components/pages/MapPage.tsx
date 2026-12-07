@@ -1,6 +1,10 @@
-/** The live map of a country (/map, /{cc}/map): ?store=R095 · ?stores=R095,R032 · ?state=NY · ?model=duo|18-pro|18-pro-max|all — all optional. */
+/**
+ * The live map of a country (/map, /{cc}/map): ?store=R095 · ?stores=R095,R032 · ?state=NY ·
+ * ?model=duo|18-pro|18-pro-max|homeview|apple-tv-4k|all — all optional; "all" is every phone, and the other two
+ * products only where the country sells them.
+ */
 import type { Metadata } from "next";
-import { storesOf, storeInCountry, stateCodeOf, storePath, cityPath, statePath, modelByKey, phoneKeyFor, catalogOf, DEFAULT_MODEL, mapPath, type ModelKey } from "@/lib/apple/catalog";
+import { storesOf, storeInCountry, stateCodeOf, storePath, cityPath, statePath, modelByKey, modelKeyFor, catalogOf, gearOf, GEAR, catalogFor, DEFAULT_MODEL, mapPath, type ProductKey } from "@/lib/apple/catalog";
 import type { Country } from "@/lib/apple/countries";
 import { mapSnapshot } from "@/lib/stock/queries";
 import { StockMap, type MapStore, type MapFocus, type MapCountry } from "@/components/map/StockMap";
@@ -40,7 +44,7 @@ export async function MapPage({ country: c, searchParams: sp }: { country: Count
   const codes = new Set(stores.map((s) => s.code));
   const st = typeof sp.state === "string" ? sp.state : undefined;
   const focus: MapFocus = {
-    model: modelParam === "all" ? "all" : modelByKey(modelParam) ? (modelParam as ModelKey) : DEFAULT_MODEL,
+    model: modelParam === "all" ? "all" : modelByKey(modelParam) || GEAR.some((g) => g.key === modelParam && catalogFor(g.key, cc).length > 0) ? (modelParam as ProductKey) : DEFAULT_MODEL,
     store: typeof sp.store === "string" && storeInCountry(sp.store, cc) ? sp.store : undefined,
     stores: typeof sp.stores === "string" ? sp.stores.split(",").filter((n) => storeInCountry(n, cc)) : undefined,
     // US state codes upper-case; another country's region code or name as its pages link it.
@@ -49,7 +53,7 @@ export async function MapPage({ country: c, searchParams: sp }: { country: Count
   const initial = await mapSnapshot(cc);
   const country: MapCountry | undefined = cc === "us" ? undefined : {
     cc, ...V.country(c),
-    parts: Object.fromEntries(catalogOf(cc).map((i) => [i.partNumber, { model: phoneKeyFor(i.model)!, storage: i.storage, color: i.color }])),
+    parts: Object.fromEntries([...catalogOf(cc), ...gearOf(cc)].map((i) => [i.partNumber, { model: modelKeyFor(i.model), storage: i.storage, color: i.color }])),
   };
   if (!country) return <StockMap stores={stores} initial={initial} focus={focus} />;
   // Another country's map also lists its store pages in plain links (the map itself is drawn in the browser).

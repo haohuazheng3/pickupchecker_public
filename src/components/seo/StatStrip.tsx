@@ -4,7 +4,7 @@ import type { PlaceStats } from "@/lib/stock/queries";
 import { countIn, fmtDuration } from "@/lib/seo/enrich";
 import { t, pageLocale } from "@/lib/i18n/server";
 import { num, bidi } from "@/lib/i18n/format";
-import { colorLabel, storeLabel } from "@/lib/i18n/places";
+import { configLabel, storeLabel } from "@/lib/i18n/places";
 import { LiveAgo } from "@/components/site/LiveAgo";
 import { Dot } from "@/components/stock/StatusBits";
 
@@ -59,6 +59,6 @@ export function PlaceStatStrip({ stores, cities, stockNow, stats, storeMode = fa
   const lr = stats.lastRestock;
   const lrStore = lr ? STORE_INDEX.get(lr.storeNumber) : undefined;
   const lrItem = lr ? PART_INDEX.get(lr.partNumber) : undefined;
-  items.push({ label: sc(d.lastRestock), value: lr ? <LiveAgo iso={lr.at} /> : d.noneYet, hint: lr && lrItem ? `${lrItem.storage} ${colorLabel(lrItem.color, lang)}${lrStore && !storeMode ? ` · ${storeLabel(lrStore, lang)}` : ""}` : d.inLastDays(s(stats.days)) });
+  items.push({ label: sc(d.lastRestock), value: lr ? <LiveAgo iso={lr.at} /> : d.noneYet, hint: lr && lrItem ? `${configLabel(lrItem, lang)}${lrStore && !storeMode ? ` · ${storeLabel(lrStore, lang)}` : ""}` : d.inLastDays(s(stats.days)) });
   return <StatStrip items={items} cols={model ? 4 : 6} />;
 }

@@ -10,7 +10,7 @@ export const map: CDict["map"] = {
   inCountry: "{country}",
   updated: "{ago} 업데이트",
   waiting: "첫 확인을 기다리는 중",
-  allModels: "전체 모델",
+  allModels: "모든 iPhone",
   storage: "용량",
   anyStorage: "전체 용량",
   color: "색상",

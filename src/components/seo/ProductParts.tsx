@@ -17,7 +17,7 @@ import { LiveAgo } from "@/components/site/LiveAgo";
 import { t, pageLocale } from "@/lib/i18n/server";
 import type { Lang } from "@/lib/i18n/locales";
 import { distance, num, price, secs, unit, bidi } from "@/lib/i18n/format";
-import { cityLabel, colorLabel, configLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
+import { cityLabel, colorLabel, configLabel, regionLabel, storageLabel, storeLabel } from "@/lib/i18n/places";
 
 /** Road distance from straight-line miles, in the country's unit ("12 mi" / "19 km"); other languages always km. */
 function distLabel(miles: number, cc: keyof typeof COUNTRIES | undefined, lang: Lang = "en"): string {
@@ -52,7 +52,7 @@ export function ProductNav({ facets, place, unit, labels }: { facets: Facets; pl
   const d = t().content.product;
   const lang = pageLocale().lang;
   // Facet labels come in English ("All", colour names); other languages relabel them.
-  const facetLabel = (f: Facet, kind: "storage" | "color") => (lang === "en" ? f.label : kind === "color" ? (f.swatch ? colorLabel(f.swatch, lang) : d.all) : f.product.storage ? f.label : d.all);
+  const facetLabel = (f: Facet, kind: "storage" | "color") => (lang === "en" ? f.label : kind === "color" ? (f.swatch ? colorLabel(f.swatch, lang) : d.all) : f.product.storage ? storageLabel(f.product.storage, lang) : d.all);
   const row = (label: string, items: Facet[], kind: "storage" | "color") => (
     <div className="flex items-center gap-2">
       <span className="w-14 shrink-0 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-3">{label}</span>

@@ -272,7 +272,7 @@ export const views: Dict["views"] = {
     metaDescription: (c: Country) => `${dom(c)} Apple Store의 iPhone Duo, 18 Pro, Pro Max 매장 픽업 재입고를 모두 기록해요. 정확한 시각, 구성, 지도와 함께.`,
     h1: (c: Country) => `${dom(c)} 재입고 기록`,
     summary: (day: number, week: number, model?: string, region?: string) => <>24시간 재입고 {n(day)}회 · 이번 주 {n(week)}회{model ? ` · ${model}` : ""}{region ? ` · ${region}` : ""}. 시간은 내 시간대 기준이에요.</>,
-    allModels: "전체 모델",
+    allModels: "모든 iPhone",
     restocks: "재입고",
     withSoldOut: "재입고 + 품절",
     regionLabel: (c: Country) => rw(c),

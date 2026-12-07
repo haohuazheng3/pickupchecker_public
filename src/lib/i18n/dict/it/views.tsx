@@ -249,7 +249,7 @@ export const views: Dict["views"] = {
     metaDescription: (c: Country, n: number) => `Ogni rifornimento di iPhone Duo, 18 Pro e Pro Max ${n === 1 ? "nell'Apple Store" : "negli Apple Store"} ${inPaese(c.cc)} per il Ritiro in negozio, con ora esatta, configurazione e mappa.`,
     h1: (c: Country) => `Registro dei rifornimenti ${inPaese(c.cc)}`,
     summary: (day: number, week: number, model?: string, region?: string) => <>{pl(day, "rifornimento", "rifornimenti")} in 24 ore · {N(week)} questa settimana{model ? ` · ${model}` : ""}{region ? ` · ${region}` : ""}. Orari nel tuo fuso orario.</>,
-    allModels: "Tutti i modelli",
+    allModels: "Tutti gli iPhone",
     restocks: "Rifornimenti",
     withSoldOut: "Rifornimenti + esauriti",
     regionLabel: (c: Country) => cap(regione(c)),

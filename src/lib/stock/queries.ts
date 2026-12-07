@@ -180,15 +180,19 @@ export async function overview(country: CountryCode = "us") {
 
 export interface MapSnapshot {
   at: string;
-  /** storeNumber → available part numbers (all models) and the newest check time. */
+  /** storeNumber → available part numbers (the phones, Apple HomeView and Apple TV 4K) and the newest check time. */
   stores: Record<string, { a: string[]; c: string | null }>;
 }
 
-/** One aggregated row per store for the map: cheap enough to poll every 15 s from every open tab. */
+/**
+ * One aggregated row per store for the map: cheap enough to poll every 15 s from every open tab. It carries the other
+ * products too (the map has a chip for each); the map's own counts keep to the phones unless one of those is picked.
+ */
 export async function mapSnapshot(country: CountryCode = "us"): Promise<MapSnapshot> {
   const at = new Date().toISOString();
   if (!hasDatabase()) return { at, stores: {} };
-  const scope = scopeConds(countryScope(country, null, null), SSS);
+  const gear = gearPartsOf(country);
+  const scope = scopeConds(countryScope(country, null, gear.length ? [...partNumbersOf(country), ...gear] : null), SSS);
   return safe("map snapshot", { at, stores: {} }, async () => {
   const rows = await db()
     .select({
@@ -210,7 +214,8 @@ export async function mapSnapshot(country: CountryCode = "us"): Promise<MapSnaps
 export interface RestockRow { id: number; at: Date; kind: string; quote: string | null; storeNumber: string; partNumber: string; item: CatalogItem; store: Store; /** Is that configuration in stock at that store right now (null = unknown). */ nowAvailable: boolean | null }
 
 export interface RestockQuery {
-  model?: ModelKey;
+  /** A phone, or Apple HomeView / Apple TV 4K; absent = every phone. */
+  model?: ProductKey;
   /** Exact part numbers (a product page); wins over `model`. */
   parts?: string[];
   /** Exact store set (a product page); wins over state/city/store. */

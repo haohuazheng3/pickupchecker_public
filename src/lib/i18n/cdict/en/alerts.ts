@@ -13,7 +13,7 @@ export const alerts = {
   /** The home page's block (AlertSetup). */
   setup: {
     title: "Get an alert",
-    lead: "Tick the phones you want and the stores you can get to. Every phone is watched at every store.",
+    lead: "Tick the products you want and the stores you can get to. Every product is watched at every store.",
   },
   /** The lightbox's steps (phones → stores → turn on): the progress line and the buttons. */
   steps: { of: "Step {n} of {total}", next: "Next", back: "Back", finish: "Turn on" },
@@ -22,22 +22,22 @@ export const alerts = {
   editor: {
     /** Joins the two or three names a folded section lists. */
     listSep: ", ",
-    phonesTitle: "Phones",
+    phonesTitle: "Products",
     storesTitle: "Stores",
     phonesNone: "None yet: tick a configuration",
     storesNone: "None yet: tick the stores you can get to",
-    phones: { one: "# phone", other: "# phones" } as Forms,
+    phones: { one: "# product", other: "# products" } as Forms,
     stores: { one: "# store", other: "# stores" } as Forms,
     alerts: { one: "# alert", other: "# alerts" } as Forms,
     /** "1 phone × 3 stores = 3 alerts" ({phones}, {stores}, {alerts}: the three forms above). */
     sum: "{phones} × {stores} = {alerts}",
-    pickBoth: "Pick at least one phone and one store.",
+    pickBoth: "Pick at least one product and one store.",
     /** {price}: "$5". */
     fits: "Fits {plan}: {limit} alerts for {price}/month.",
     overAny: "More than any plan holds ({most}).",
-    tickStore: "Now tick a store: each phone is watched at each store you tick.",
-    tickPhone: "Now tick a phone: it is watched at each store you ticked.",
-    tickEach: "Tick a phone and a store: each phone is watched at each store.",
+    tickStore: "Now tick a store: each product is watched at each store you tick.",
+    tickPhone: "Now tick a product: it is watched at each store you ticked.",
+    tickEach: "Tick a product and a store: each product is watched at each store.",
     offUntilPlan: "Saved, but off until you choose a plan.",
     onWith: "{on} of {limit} on with {plan}",
     /** After onWith: " · {n} off". */

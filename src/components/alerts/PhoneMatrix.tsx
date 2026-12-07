@@ -10,7 +10,7 @@ import type { GeoStore } from "@/lib/geo";
 import { phoneKey, type Phone } from "@/lib/alertSet";
 import { useLang, useT } from "@/components/i18n/LangProvider";
 import { fill, price, bidi } from "@/lib/i18n/format";
-import { colorLabel } from "@/lib/i18n/places";
+import { colorLabel, configLabel } from "@/lib/i18n/places";
 import type { Lang } from "@/lib/i18n/locales";
 
 /**
@@ -109,5 +109,5 @@ export function PhoneMatrix({ catalog, selected, onToggle, initialModel, disable
 /** "iPhone Duo 256GB Night Sky", or "Duo 256GB Night Sky" short; the colour in Apple's name for it in `lang`. */
 export function phoneName(p: Phone, short = false, lang: Lang = "en"): string {
   const m = ALL_MODELS.find((x) => x.key === p.model);
-  return `${short ? bidi(m?.short ?? p.model, lang) : m?.name ?? p.model} ${p.storage} ${colorLabel(p.color, lang)}`;
+  return `${short ? bidi(m?.short ?? p.model, lang) : m?.name ?? p.model} ${configLabel(p, lang)}`;
 }

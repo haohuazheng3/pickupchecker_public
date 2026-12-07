@@ -1,5 +1,5 @@
 import { PendingLink as Link } from "@/components/ui/PendingLink";
-import { cityLine, mapPath, modelKeyFor, appleBuyUrl, type ModelKey, type Store, appleName } from "@/lib/apple/catalog";
+import { cityLine, mapPath, modelKeyFor, appleBuyUrl, type ProductKey, type Store, appleName } from "@/lib/apple/catalog";
 import type { RestockRow } from "@/lib/stock/queries";
 import { productFor, productPath, storePlace } from "@/lib/seo/products";
 import { t, pageLocale } from "@/lib/i18n/server";
@@ -22,7 +22,7 @@ const cityIn = (s: Store, lang: Lang) => (lang === "en" || s.country === "us" ? 
  * Restocks and sell-outs as separate cards. The tag is the state now ("Available" / "Sold out"); the
  * line under it says when it changed. A card whose configuration has sold out again is dimmed.
  */
-export function RestockFeed({ rows, model, showModel = true, emptyText }: { rows: RestockRow[]; model?: ModelKey; showModel?: boolean; emptyText?: string }) {
+export function RestockFeed({ rows, model, showModel = true, emptyText }: { rows: RestockRow[]; model?: ProductKey; showModel?: boolean; emptyText?: string }) {
   const d = t().modules.feed;
   const lang = pageLocale().lang;
   if (rows.length === 0) return <p className="py-6 text-center text-sm text-ink-3">{emptyText ?? d.empty}</p>;

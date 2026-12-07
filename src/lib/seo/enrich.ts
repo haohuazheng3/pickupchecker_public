@@ -9,7 +9,7 @@ import { COUNTRIES, prefixOf, type CountryCode } from "../apple/countries";
 import { localizePath, type Lang } from "../i18n/locales";
 import { dict } from "../i18n/dict";
 import { num, plural as pluralIn, unit, secs, hour as hourIn, weekdays, list as listIn, distance as distanceIn, price as priceIn, fitTitleW, type Forms } from "../i18n/format";
-import { addressLabel, appleStoreLabel, cityLabel, colorLabel, countryLabel } from "../i18n/places";
+import { addressLabel, appleStoreLabel, cityLabel, colorLabel, countryLabel, storageLabel } from "../i18n/places";
 
 /* ------------------------------------------------------------------ language helpers (docs/i18n.md §7) */
 
@@ -265,7 +265,7 @@ export function listWords(items: string[], max = 6, lang: Lang = "en"): string {
 }
 
 export function configName(item: CatalogItem, lang: Lang = "en"): string {
-  return `${item.model} ${item.storage} ${colorLabel(item.color, lang)}`;
+  return `${item.model} ${storageLabel(item.storage, lang)} ${colorLabel(item.color, lang)}`;
 }
 
 export function sortConfigs<T extends { storage: string; color: string }>(items: T[]): T[] {

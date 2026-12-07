@@ -6,7 +6,7 @@ import type { AlertLine } from "../mail/resend";
 import { appleBuyUrl, storePath, storeLocality, appleName } from "../apple/catalog-us";
 import { COUNTRIES_WITH_PAGES, type CountryCode } from "../apple/countries";
 import { baseLang, localizePath, type Lang } from "../i18n/locales";
-import { appleStoreLabel, cityLabel, colorLabel, countryLabel } from "../i18n/places";
+import { appleStoreLabel, cityLabel, colorLabel, countryLabel, storageLabel } from "../i18n/places";
 import { notifyText } from "../i18n/notify";
 import { phoneConfirms } from "./platform";
 
@@ -26,7 +26,7 @@ const QUOTE_LANG: Partial<Record<CountryCode, string>> = { jp: "ja", kr: "ko", t
 
 /** "iPhone Duo 256GB Night Sky" as a reader of `lang` writes it (Apple's colour names). */
 export function configText(item: { model: string; storage: string; color: string }, lang: Lang = "en"): string {
-  return `${item.model} ${item.storage} ${colorLabel(item.color, lang)}`;
+  return `${item.model} ${storageLabel(item.storage, lang)} ${colorLabel(item.color, lang)}`;
 }
 /** "Apple SoHo · New York, NY" / "Apple 銀座 · 東京, 日本". */
 export function whereText(store: AlertLine["store"], lang: Lang = "en", long = false): string {
@@ -262,7 +262,7 @@ export function restockTitle(lines: AlertLine[], lang: Lang = "en"): string {
   const items = lines.map((l) => l.item).filter((i) => { const k = i.partNumber; if (seen.has(k)) return false; seen.add(k); return true; });
   if (items.length <= 1) return configText(items[0] ?? lines[0].item, lang);
   const sameLine = items.every((i) => i.model === items[0].model && i.storage === items[0].storage);
-  if (sameLine) return `${items[0].model} ${items[0].storage} ${items.map((i) => colorLabel(i.color, lang)).join(" & ")}`;
+  if (sameLine) return `${items[0].model} ${storageLabel(items[0].storage, lang)} ${items.map((i) => colorLabel(i.color, lang)).join(" & ")}`;
   return items.map((i) => configText(i, lang)).join(" + ");
 }
 

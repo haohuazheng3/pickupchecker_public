@@ -1,7 +1,10 @@
-/** The restock log of a country (/restocks, /{cc}/restocks): filter by model, region and sold-outs; paged; times in the reader's zone. */
+/**
+ * The restock log of a country (/restocks, /{cc}/restocks): filter by model, region and sold-outs; paged; times in the
+ * reader's zone. "All iPhones" is the phones; Apple HomeView and Apple TV 4K have a chip each where the country sells them.
+ */
 import type { Metadata } from "next";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
-import { MODELS, DEFAULT_MODEL, modelByKey, statesWithStores, storesOf, mapPath, restocksPath, type ModelKey } from "@/lib/apple/catalog";
+import { MODELS, GEAR, DEFAULT_MODEL, modelByKey, productModelByKey, isGearKey, catalogFor, statesWithStores, storesOf, mapPath, restocksPath, type ProductKey } from "@/lib/apple/catalog";
 import { prefixOf, type Country } from "@/lib/apple/countries";
 import { restockFeed, restockCounts } from "@/lib/stock/queries";
 import { RestockFeed } from "@/components/restocks/RestockFeed";
@@ -42,7 +45,10 @@ export async function RestocksPage({ country: c, searchParams: sp }: { country: 
   const D = t().views;
   const V = D.restocks;
   const modelParam = typeof sp.model === "string" ? sp.model : DEFAULT_MODEL;
-  const model: ModelKey | undefined = modelParam === "all" ? undefined : modelByKey(modelParam) ? (modelParam as ModelKey) : DEFAULT_MODEL;
+  const gear = GEAR.filter((g) => catalogFor(g.key, cc).length > 0);
+  const known = modelByKey(modelParam) || gear.some((g) => g.key === modelParam);
+  const model: ProductKey | undefined = modelParam === "all" ? undefined : known ? (modelParam as ProductKey) : DEFAULT_MODEL;
+  const phone = model && !isGearKey(model) ? model : undefined;
   const states = statesWithStores(cc);
   const state = typeof sp.state === "string" ? states.find((s) => s.slug === sp.state)?.name : undefined;
   const kind = sp.kind === "all" ? "all" : "restock";
@@ -69,10 +75,12 @@ export async function RestocksPage({ country: c, searchParams: sp }: { country: 
     <div className="mx-auto max-w-4xl px-4 pt-8">
       <JsonLd data={dataset} />
       <h1 className="display text-3xl sm:text-5xl">{us ? "Restock log" : V.h1(c)}</h1>
-      <p className="mt-2 text-ink-2">{V.summary(counts.day, counts.week, model ? modelByKey(model)!.name : undefined, state ? regionName(cc, state, lang) : undefined)}</p>
+      <p className="mt-2 text-ink-2">{V.summary(counts.day, counts.week, model ? productModelByKey(model)!.name : undefined, state ? regionName(cc, state, lang) : undefined)}</p>
       <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
         <Link href={base({ model: "all", page: undefined })} className="chip px-3 py-1.5 text-xs" data-on={!model}>{V.allModels}</Link>
         {MODELS.map((m) => <Link key={m.key} href={base({ model: m.key, page: undefined })} className="chip px-3 py-1.5 text-xs" data-on={model === m.key}>{m.name}</Link>)}
+        {gear.length > 0 && <span className="mx-1 text-ink-3">·</span>}
+        {gear.map((g) => <Link key={g.key} href={base({ model: g.key, page: undefined })} className="chip px-3 py-1.5 text-xs" data-on={model === g.key}>{g.name}</Link>)}
         <span className="mx-1 text-ink-3">·</span>
         <Link href={base({ kind: undefined, page: undefined })} className="chip px-3 py-1.5 text-xs" data-on={kind === "restock"}>{V.restocks}</Link>
         <Link href={base({ kind: "all", page: undefined })} className="chip px-3 py-1.5 text-xs" data-on={kind === "all"}>{V.withSoldOut}</Link>
@@ -100,7 +108,7 @@ export async function RestocksPage({ country: c, searchParams: sp }: { country: 
       </div>
       <RelatedBlock title={V.byPlace}>
         {us ? <BrowseStates current={state} title="By state" /> : states.length > 1 ? <BrowseCountryRegions country={c} current={state} title={V.byRegion(c)} /> : <BrowseCountryPopular country={c} />}
-        {us ? <BrowseModels current={model} /> : <BrowseCountryModels country={c} current={model} />}
+        {us ? <BrowseModels current={phone} /> : <BrowseCountryModels country={c} current={phone} />}
         {loc.native && <LinkRow title={D.common.more} links={[{ href: `${prefixOf(cc)}/iphone-duo-restock-times`, label: t().place.home.restockTimesChip }]} />}
       </RelatedBlock>
     </div>

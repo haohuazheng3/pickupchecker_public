@@ -10,7 +10,7 @@ export const map: CDict["map"] = {
   inCountry: "{country}の",
   updated: "{ago}に更新",
   waiting: "最初のチェックを待っています",
-  allModels: "すべての機種",
+  allModels: "すべてのiPhone",
   storage: "容量",
   anyStorage: "すべての容量",
   color: "カラー",

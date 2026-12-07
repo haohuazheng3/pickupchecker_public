@@ -76,8 +76,9 @@ const COLOR: Partial<Record<Lang, Record<string, string>>> = {
   "zh-HK": { "Night Sky": "夜空色", "Star White": "星光白色", Black: "黑色", Burgundy: "布根地紅色", Glacier: "冰川色", Silver: "銀色" },
   de: { "Night Sky": "Nachthimmel", "Star White": "Sternenweiß", Black: "Schwarz", Burgundy: "Burgunder", Glacier: "Polar", Silver: "Silber" },
   "de-CH": { "Night Sky": "Nachthimmel", "Star White": "Sternenweiss", Black: "Schwarz", Burgundy: "Burgunder", Glacier: "Polar", Silver: "Silber" },
-  fr: { "Night Sky": "Ciel nocturne", "Star White": "Blanc stellaire", Black: "Noir", Burgundy: "Bordeaux", Glacier: "Glacier", Silver: "Argent" },
-  "fr-CA": { "Night Sky": "Ciel nocturne", "Star White": "Blanc stellaire", Black: "Noir", Burgundy: "Bordeaux", Glacier: "Glacier", Silver: "Argent" },
+  // The Apple HomeView's finishes (Starlight, Rose Pink, Space Gray): apple.com/ca/fr/apple-homeview, 2026-12-07.
+  fr: { "Night Sky": "Ciel nocturne", "Star White": "Blanc stellaire", Black: "Noir", Burgundy: "Bordeaux", Glacier: "Glacier", Silver: "Argent", Starlight: "Comète", "Rose Pink": "Rose", "Space Gray": "Gris cosmique" },
+  "fr-CA": { "Night Sky": "Ciel nocturne", "Star White": "Blanc stellaire", Black: "Noir", Burgundy: "Bordeaux", Glacier: "Glacier", Silver: "Argent", Starlight: "Comète", "Rose Pink": "Rose", "Space Gray": "Gris cosmique" },
   it: { "Night Sky": "Cielo notturno", "Star White": "Bianco stellare", Black: "Nero", Burgundy: "Borgogna", Glacier: "Ghiacciaio", Silver: "Argento" },
   es: { "Night Sky": "Cielo nocturno", "Star White": "Blanco estelar", Black: "Negro", Burgundy: "Burdeos", Glacier: "Azul glacial", Silver: "Plata" },
   // apple.com/mx and apple.com/tr buy pages, 2026-11-21.
@@ -118,9 +119,21 @@ export function regionLabel(cc: CountryCode, region: string, lang: Lang): string
 export function colorLabel(color: string, lang: Lang): string {
   return COLOR[lang]?.[color] ?? color;
 }
-/** "256GB Night Sky" → "256GB ナイトスカイ". */
+/**
+ * The Apple HomeView's two styles sit where a phone's storage does. Apple's Canadian French page calls the wall one
+ * "Apple HomeView (montage mural)" and gives the tabletop one no word of its own (it is just "Apple HomeView"), so
+ * "De table" is ours. Only Canada reads HomeView pages in French; storage ("256GB") stays as it is everywhere.
+ */
+const STYLE: Partial<Record<Lang, Record<string, string>>> = {
+  fr: { Tabletop: "De table", "Wall-mounted": "Montage mural" },
+  "fr-CA": { Tabletop: "De table", "Wall-mounted": "Montage mural" },
+};
+export function storageLabel(storage: string, lang: Lang): string {
+  return STYLE[lang]?.[storage] ?? storage;
+}
+/** "256GB Night Sky" → "256GB ナイトスカイ"; "Wall-mounted Space Gray" → "Montage mural Gris cosmique". */
 export function configLabel(item: { storage: string; color: string }, lang: Lang): string {
-  return `${item.storage} ${colorLabel(item.color, lang)}`;
+  return `${storageLabel(item.storage, lang)} ${colorLabel(item.color, lang)}`;
 }
 const names = new Map<string, Intl.DisplayNames>();
 /** The country's name in the language (Intl), English: the site's own name ("United Kingdom"). */

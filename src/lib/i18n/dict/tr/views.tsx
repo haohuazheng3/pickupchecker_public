@@ -302,7 +302,7 @@ export const views: Dict["views"] = {
     metaDescription: (c: Country, k: number) => `${ulkedeki(c.cc)} ${k === 1 ? "Apple Store'da" : "Apple Store'larda"} iPhone Duo, 18 Pro ve Pro Max için her mağazadan teslim alma stok yenilemesi: tam saati, yapılandırması ve haritasıyla.`,
     h1: (c: Country) => `${ulkede(c.cc)} stok yenileme kaydı`,
     summary: (day: number, week: number, model?: string, region?: string) => <>24 saatte {yenileme(day)} · bu hafta {n(week)}{model ? ` · ${model}` : ""}{region ? ` · ${region}` : ""}. Saatler sizin saat diliminize göre.</>,
-    allModels: "Tüm modeller",
+    allModels: "Tüm iPhone'lar",
     restocks: "Stok yenilemeleri",
     withSoldOut: "Stok yenilemeleri + tükenenler",
     regionLabel: (c: Country) => cap(noun(c)),

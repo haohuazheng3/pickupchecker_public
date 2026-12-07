@@ -14,7 +14,7 @@ export const map: CDict["map"] = {
   // {ago} is the live counter ("7 sn önce").
   updated: "{ago} güncellendi",
   waiting: "İlk tarama bekleniyor",
-  allModels: "Tüm modeller",
+  allModels: "Tüm iPhone'lar",
   storage: "Depolama alanı",
   anyStorage: "Tüm depolama alanları",
   color: "Renk",

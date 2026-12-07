@@ -269,7 +269,7 @@ export const views: Dict["views"] = {
     metaDescription: (c: Country, n: number) => `كل حالة توفر لأجهزة iPhone Duo و18 Pro وPro Max للاستلام من ${n === 1 ? "متجر Apple" : "متاجر Apple"} ${inC(c)}، بالوقت الدقيق والخيار والخريطة.`,
     h1: (c: Country) => `سجل التوفر ${inC(c)}`,
     summary: (day: number, week: number, model?: string, region?: string) => <>{day === 0 ? "لا توفر" : `توفر ${count(day, TIMES)}`} خلال 24 ساعة · {N(week)} هذا الأسبوع{model ? ` · ${model}` : ""}{region ? ` · ${region}` : ""}. الأوقات بتوقيتك المحلي.</>,
-    allModels: "كل الطرازات",
+    allModels: "كل أجهزة iPhone",
     restocks: "التوفر",
     withSoldOut: "التوفر + النفاد",
     regionLabel: (c: Country) => `ال${regionNoun(c)}`,

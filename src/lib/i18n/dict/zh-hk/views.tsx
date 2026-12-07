@@ -223,7 +223,7 @@ export const views: Dict["views"] = {
     metaDescription: (c: Country, k: number) => `${cnOf(c)}${k === 1 ? " Apple Store " : "各間 Apple Store "}每一次 iPhone Duo、18 Pro 及 Pro Max 店舖取貨補貨，附準確時間、款式及地圖。`,
     h1: (c: Country) => `${cnOf(c)}補貨記錄`,
     summary: (day: number, week: number, model?: string, region?: string) => <>24 小時內補貨 {n(day)} 次 · 本週 {n(week)} 次{model ? ` · ${model}` : ""}{region ? ` · ${region}` : ""}。時間以你的時區顯示。</>,
-    allModels: "所有型號",
+    allModels: "所有 iPhone",
     restocks: "補貨",
     withSoldOut: "補貨 + 售罄",
     regionLabel: (c: Country) => rn(c),

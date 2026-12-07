@@ -19,15 +19,16 @@ import type { PlaceStats, RestockStats } from "@/lib/stock/queries";
 import { hourShare, type DayRow, type SelloutFacts } from "@/lib/content/restockTimes";
 import { PATTERN_MIN, PATTERN_MIN_DAYS, WEEKDAY_MIN_SPAN, localStamp } from "@/lib/content/siteFacts";
 import { distance, fitTitleW, hour, list, num, pct, plural, price, stamp, weekdays } from "@/lib/i18n/format";
-import { appleStoreLabel, cityLabel, colorLabel, countryLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
+import { appleStoreLabel, cityLabel, colorLabel, configLabel, countryLabel, regionLabel, storageLabel, storeLabel } from "@/lib/i18n/places";
 import { IN, NAME, L, NOUN_FORMS, cap, dans, noun } from "./util";
 import { taxNote } from "./place";
 
 /* ---------------------------------------------------------------- French names for English data */
 
-const COLORS = ["Night Sky", "Star White", "Black", "Burgundy", "Glacier", "Silver"];
-/** "iPhone Duo 512GB Night Sky" → "iPhone Duo 512GB Ciel nocturne". */
-const fx = (s: string) => COLORS.reduce((a, c) => a.replace(new RegExp(`\\b${c}\\b`, "g"), colorLabel(c, "fr")), s);
+const COLORS = ["Night Sky", "Star White", "Black", "Burgundy", "Glacier", "Silver", "Starlight", "Rose Pink", "Space Gray"];
+const STYLES = ["Tabletop", "Wall-mounted"];
+/** "iPhone Duo 512GB Night Sky" → "iPhone Duo 512GB Ciel nocturne"; "Apple HomeView Wall-mounted Space Gray" → "Apple HomeView Montage mural Gris cosmique". */
+const fx = (s: string) => STYLES.reduce((a, x) => a.replace(new RegExp(`\\b${x}\\b`, "g"), storageLabel(x, "fr")), COLORS.reduce((a, c) => a.replace(new RegExp(`\\b${c}\\b`, "g"), colorLabel(c, "fr")), s));
 const ccOf = (p: { country?: CountryCode }) => p.country ?? "us";
 const apple = (s: Store) => appleStoreLabel(s, L(s.country));
 /** A place's French name: "France", "Rhône", "Paris", "Apple Opéra". */
@@ -108,7 +109,7 @@ function productFaq(product: Product, place: Place, lines: StoreLine[], stats: P
     out.push({
       q: `L’${name} est-il en stock ${at} ?`,
       a: l && l.available.length > 0
-        ? `Oui${product.parts.length > 1 ? ` : ${list("fr", l.available.map((i) => `${i.storage} ${colorLabel(i.color, "fr")}`), 4)}` : ""}, à la dernière vérification.`
+        ? `Oui${product.parts.length > 1 ? ` : ${list("fr", l.available.map((i) => configLabel(i, "fr")), 4)}` : ""}, à la dernière vérification.`
         : `Pas à la dernière vérification${near ? ` ; le magasin le plus proche qui l’a est ${near}` : ""}.`,
     });
   } else {
@@ -278,7 +279,7 @@ export const views: Dict["views"] = {
     metaDescription: (c, n) => `Chaque retour en stock d’iPhone Duo, 18 Pro et Pro Max ${n === 1 ? "à l’Apple Store" : "dans les Apple Store"} ${IN[c.cc]} pour le retrait en magasin, avec l’heure exacte, la configuration et la carte.`,
     h1: (c) => `Journal des retours en stock ${IN[c.cc]}`,
     summary: (day, week, model, region) => <>{nRestocks(day)} en 24 heures · {num("fr", week)} cette semaine{model ? ` · ${fx(model)}` : ""}{region ? ` · ${region}` : ""}. Heures dans votre fuseau horaire.</>,
-    allModels: "Tous les modèles",
+    allModels: "Tous les iPhone",
     restocks: "Retours en stock",
     withSoldOut: "Retours en stock + ruptures",
     regionLabel: (c) => cap(noun(c).one),

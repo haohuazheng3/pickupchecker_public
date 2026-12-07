@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type * as maplibregl from "maplibre-gl";
-import { MODELS, PART_INDEX, phoneKeyFor, storagesFor, colorsFor, STORAGE_ORDER, COLOR_META, type ModelKey } from "@/lib/apple/catalog-us";
+import { MODELS, GEAR, ALL_MODELS, PART_INDEX, modelKeyFor, isGearKey, storagesFor, colorsFor, STORAGE_ORDER, COLOR_META, type ModelKey, type ProductKey } from "@/lib/apple/catalog-us";
 import type { MapSnapshot } from "@/lib/stock/queries";
 import { LiveAgo } from "@/components/site/LiveAgo";
 import { MAP_INK, MAP_WORKER_URL as WORKER_URL, mapStyleFor } from "@/lib/map";
@@ -17,20 +17,20 @@ import { rememberHere } from "@/lib/lastPlace";
 import { useLang, useT } from "@/components/i18n/LangProvider";
 import { Rich } from "@/components/i18n/Rich";
 import { LANG_TAG, fill, num, plural, bidi } from "@/lib/i18n/format";
-import { cityLabel, colorLabel, countryLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
+import { cityLabel, colorLabel, countryLabel, regionLabel, storageLabel, storeLabel } from "@/lib/i18n/places";
 import type { CountryCode } from "@/lib/apple/countries";
 
 export interface MapStore { n: string; name: string; city: string; state: string; code: string; path: string; cityHref: string; stateHref: string; lat: number; lng: number }
 function dotColor(t: Theme) { const ink = MAP_INK[t]; return ["match", ["get", "state"], "ok", ink.ok, "unknown", ink.unknown, ink.none] as unknown as string; }
 
-export interface MapFocus { model: ModelKey | "all"; store?: string; stores?: string[]; stateCode?: string }
+export interface MapFocus { model: ProductKey | "all"; store?: string; stores?: string[]; stateCode?: string }
 
 /**
  * Another country's map: its name and region noun, and its part numbers decoded (the browser has only the US
  * catalogue; the page hands this country's in). Absent = the US.
  */
-export interface MapCountry { cc: string; name: string; inName: string; regionNoun: string | null; regionNounPlural: string | null; parts: Record<string, { model: ModelKey; storage: string; color: string }> }
-type Decoded = { model: ModelKey; storage: string; color: string; partNumber: string };
+export interface MapCountry { cc: string; name: string; inName: string; regionNoun: string | null; regionNounPlural: string | null; parts: Record<string, { model: ProductKey; storage: string; color: string }> }
+type Decoded = { model: ProductKey; storage: string; color: string; partNumber: string };
 
 type Bounds = [[number, number], [number, number]];
 const REGIONS: Record<string, Bounds> = {
@@ -41,7 +41,8 @@ const REGIONS: Record<string, Bounds> = {
 };
 const REFRESH_MS = 10_000;
 
-type ModelFilter = ModelKey | "all";
+/** "all" = every phone; Apple HomeView and Apple TV 4K are picked one at a time. */
+type ModelFilter = ProductKey | "all";
 interface Filter { model: ModelFilter; storage: string; color: string }
 
 interface StoreView extends MapStore { parts: string[]; checked: string | null }
@@ -67,15 +68,14 @@ export function StockMap({ stores, initial, focus, country }: { stores: MapStore
     /** A region's code; where a country has none it is the region's (English) name, so it reads in the language too. */
     code: (code: string, region: string) => (en || code !== region ? code : regionLabel(cc, region, lang)),
     color: (c: string) => colorLabel(c, lang),
+    storage: (x: string) => storageLabel(x, lang),
     n: (x: number) => (en ? String(x) : num(lang, x)),
     in: country ? (en ? country.inName : fill(d.inCountry, { country: countryLabel(cc, lang) })) : "",
   }), [en, lang, cc, country, d]);
   const decode = useCallback((part: string): Decoded | null => {
     if (country) { const x = country.parts[part]; return x ? { ...x, partNumber: part } : null; }
     const item = PART_INDEX.get(part);
-    // The map is the phones' map: a part of another tracked product has no filter here.
-    const model = item ? phoneKeyFor(item.model) : null;
-    return item && model ? { model, storage: item.storage, color: item.color, partNumber: part } : null;
+    return item ? { model: modelKeyFor(item.model), storage: item.storage, color: item.color, partNumber: part } : null;
   }, [country]);
   // A country's own extent replaces the US region buttons.
   const regions = useMemo<Record<string, Bounds>>(() => (country ? { [fill(d.allOf, { country: en ? country.name : countryLabel(cc, lang) })]: boundsOf(stores, 0.6) ?? REGIONS["Lower 48"] } : Object.fromEntries(Object.entries(REGIONS).map(([k, b]) => [d.regions[k] ?? k, b]))), [country, stores, d, en, cc, lang]);
@@ -111,7 +111,7 @@ export function StockMap({ stores, initial, focus, country }: { stores: MapStore
   const matches = useCallback((part: string) => {
     const item = decode(part);
     if (!item) return false;
-    if (filter.model !== "all" && item.model !== filter.model) return false;
+    if (filter.model === "all" ? isGearKey(item.model) : item.model !== filter.model) return false;
     if (filter.storage && item.storage !== filter.storage) return false;
     if (filter.color && item.color !== filter.color) return false;
     return true;
@@ -262,10 +262,14 @@ export function StockMap({ stores, initial, focus, country }: { stores: MapStore
   }, [stores, flyTo]);
 
   const sel = selected ? views.find((v) => v.n === selected) ?? null : null;
-  const modelMeta = filter.model === "all" ? null : MODELS.find((m) => m.key === filter.model)!;
+  const modelMeta = filter.model === "all" ? null : ALL_MODELS.find((m) => m.key === filter.model)!;
+  // The other products this map can show: every one in the US, where a country sells it elsewhere.
+  const gear = country ? GEAR.filter((g) => Object.values(country.parts).some((x) => x.model === g.key)) : GEAR;
+  // A phone's storage and colour menus; the other products are picked whole.
+  const phoneMeta = modelMeta && !isGearKey(modelMeta.key) ? modelMeta : null;
   const own = country ? Object.values(country.parts).filter((x) => x.model === filter.model) : [];
-  const storages = filter.model === "all" ? [] : country ? STORAGE_ORDER.filter((s) => own.some((x) => x.storage === s)) : storagesFor(filter.model);
-  const colors = filter.model === "all" ? [] : country ? [...new Set(own.map((x) => x.color))] : colorsFor(filter.model);
+  const storages = !phoneMeta ? [] : country ? STORAGE_ORDER.filter((s) => own.some((x) => x.storage === s)) : storagesFor(phoneMeta.key as ModelKey);
+  const colors = !phoneMeta ? [] : country ? [...new Set(own.map((x) => x.color))] : colorsFor(phoneMeta.key as ModelKey);
   // What the stores are grouped by: English keeps the country data's words; another language its own.
   const noun = country ? (en ? { one: country.regionNoun ?? "area", other: country.regionNounPlural ?? "areas" } : d.nouns[country.regionNoun ?? "area"] ?? d.nouns.area) : { one: d.usNoun, other: d.usNouns };
   const regionNoun = noun.one;
@@ -285,7 +289,9 @@ export function StockMap({ stores, initial, focus, country }: { stores: MapStore
       <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
         {MODELS.map((m) => <button key={m.key} type="button" className="chip" aria-pressed={filter.model === m.key} onClick={() => setFilter({ model: m.key, storage: "", color: "" })}>{m.name}</button>)}
         <button type="button" className="chip" aria-pressed={filter.model === "all"} onClick={() => setFilter({ model: "all", storage: "", color: "" })}>{d.allModels}</button>
-        {modelMeta && (
+        {gear.length > 0 && <span className="mx-1 text-ink-3">·</span>}
+        {gear.map((g) => <button key={g.key} type="button" className="chip" aria-pressed={filter.model === g.key} onClick={() => setFilter({ model: g.key, storage: "", color: "" })}>{g.name}</button>)}
+        {phoneMeta && (
           <>
             <span className="mx-1 text-ink-3">·</span>
             <select className="input py-2.5" style={{ width: "auto" }} value={filter.storage} onChange={(e) => setFilter((f) => ({ ...f, storage: e.target.value }))} aria-label={d.storage}>
@@ -349,7 +355,7 @@ export function StockMap({ stores, initial, focus, country }: { stores: MapStore
                   </div>
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSelected(null)} aria-label={d.close}>✕</button>
                 </div>
-                <SelectedParts parts={sel.parts} decode={decode} empty={d.nothingMatching} color={L.color} />
+                <SelectedParts parts={sel.parts} decode={decode} empty={d.nothingMatching} color={L.color} storage={L.storage} />
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Link href={sel.path} className="btn btn-primary btn-sm">{d.openStore}</Link>
                   <Link href={`${country ? `/${country.cc}` : "/"}?model=${modelMeta?.key ?? "duo"}&store=${sel.n}#notify`} className="btn btn-ghost btn-sm">{d.alertHere}</Link>
@@ -398,17 +404,17 @@ export function StockMap({ stores, initial, focus, country }: { stores: MapStore
   );
 }
 
-function SelectedParts({ parts, decode, empty, color }: { parts: string[]; decode: (part: string) => Decoded | null; empty: string; color: (c: string) => string }) {
+function SelectedParts({ parts, decode, empty, color, storage }: { parts: string[]; decode: (part: string) => Decoded | null; empty: string; color: (c: string) => string; storage: (s: string) => string }) {
   const items = parts.map((p) => decode(p)).filter((x): x is Decoded => Boolean(x));
   if (items.length === 0) return <p className="mt-3 text-sm text-ink-3">{empty}</p>;
-  const groups = MODELS.map((m) => ({ m, items: items.filter((i) => i.model === m.key).sort((a, b) => STORAGE_ORDER.indexOf(a.storage) - STORAGE_ORDER.indexOf(b.storage) || a.color.localeCompare(b.color)) })).filter((g) => g.items.length);
+  const groups = ALL_MODELS.map((m) => ({ m, items: items.filter((i) => i.model === m.key).sort((a, b) => STORAGE_ORDER.indexOf(a.storage) - STORAGE_ORDER.indexOf(b.storage) || a.color.localeCompare(b.color)) })).filter((g) => g.items.length);
   return (
     <div className="mt-3 space-y-3">
       {groups.map((g) => (
         <div key={g.m.key}>
           <div className="text-xs font-semibold uppercase tracking-wide text-ink-3">{g.m.name} · {g.items.length}</div>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {g.items.map((i) => <span key={i.partNumber} className="inline-flex items-center gap-1.5 rounded-full bg-ink/6 px-2 py-0.5 text-xs text-ink-2"><span className="h-2.5 w-2.5 rounded-full border border-ink/15" style={{ background: COLOR_META[i.color]?.hex ?? "#888" }} />{i.storage} {color(i.color)}</span>)}
+            {g.items.map((i) => <span key={i.partNumber} className="inline-flex items-center gap-1.5 rounded-full bg-ink/6 px-2 py-0.5 text-xs text-ink-2"><span className="h-2.5 w-2.5 rounded-full border border-ink/15" style={{ background: COLOR_META[i.color]?.hex ?? "#888" }} />{storage(i.storage)} {color(i.color)}</span>)}
           </div>
         </div>
       ))}

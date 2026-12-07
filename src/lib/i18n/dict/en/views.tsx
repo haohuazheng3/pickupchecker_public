@@ -264,7 +264,7 @@ export const views = {
     h1: (c: Country) => `Restock log ${c.inName}`,
     /** "4 restocks in 24 hours · 21 this week · iPhone Duo · Tokyo. Times in your time zone." (`model`, `region`: the active filters). */
     summary: (day: number, week: number, model?: string, region?: string) => <>{day} restock{day === 1 ? "" : "s"} in 24 hours · {week} this week{model ? ` · ${model}` : ""}{region ? ` · ${region}` : ""}. Times in your time zone.</>,
-    allModels: "All models",
+    allModels: "All iPhones",
     restocks: "Restocks",
     withSoldOut: "Restocks + sold out",
     /** The region filter's label ("County") and first option ("All counties"). */
