@@ -58,7 +58,7 @@ import { NATIVE_LOCALES, englishLocale, pathInLocale, type Lang, type Locale } f
 import { dict, type Dict } from "@/lib/i18n/dict";
 import { pageLocale, t as dictT } from "@/lib/i18n/server";
 import { distance, bidi } from "@/lib/i18n/format";
-import { appleStoreLabel, cityLabel, configLabel, countryLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
+import { appleStoreLabel, cityLabel, configLabel, countryLabel, productLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
 
 const BASE = "https://pickupchecker.com";
 
@@ -246,7 +246,7 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
         <JsonLd data={{ "@context": "https://schema.org", "@type": "ItemList", name: V.itemList(product.name, label), numberOfItems: Math.min(50, lines.length), itemListElement: lines.slice(0, 50).map((l, i) => ({ "@type": "ListItem", position: i + 1, name: lang === "en" ? `${appleName(l.store)}` : appleStoreLabel(l.store, lang), url: `${BASE}${inLoc(productPath(product, storePlace(l.store)))}` })) }} />
       )}
       {chain.length > 1 ? <Breadcrumbs items={chain.map((x, i) => ({ href: i < chain.length - 1 ? productPath(product, x) : undefined, label: placeName(x, lang, true) }))} />
-        : intlTop && <Breadcrumbs items={[{ href: prefixOf(c.cc), label: short }, { label: product.name }]} />}
+        : intlTop && <Breadcrumbs items={[{ href: prefixOf(c.cc), label: short }, { label: productLabel(product.name, lang) }]} />}
 
       <h1 className="display mt-2 text-3xl sm:text-5xl">{h1}</h1>
       {/* A place's iPhone Duo page: the answer straight under the title (owner 2026-11-18), in place of the stores-in-stock line. */}

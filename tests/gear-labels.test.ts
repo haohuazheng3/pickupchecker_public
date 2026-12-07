@@ -3,7 +3,7 @@
  * apple.com/ca/fr page names them, everywhere a configuration is spelled out (chips, tables, banner titles).
  */
 import { describe, expect, it } from "vitest";
-import { colorLabel, configLabel, storageLabel } from "@/lib/i18n/places";
+import { colorLabel, configLabel, productLabel, storageLabel } from "@/lib/i18n/places";
 import { configText } from "@/lib/push/payload";
 
 describe("HomeView labels in French", () => {
@@ -23,5 +23,13 @@ describe("HomeView labels in French", () => {
 
   it("titles a banner in the reader's language", () => {
     expect(configText({ model: "Apple HomeView", storage: "Wall-mounted", color: "Silver" }, "fr-CA")).toBe("Apple HomeView Montage mural Argent");
+  });
+
+  it("renames a whole product name the way the H1 does (breadcrumb)", () => {
+    expect(productLabel("Apple HomeView Wall-mounted Space Gray", "fr-CA")).toBe("Apple HomeView Montage mural Gris cosmique");
+    expect(productLabel("Apple HomeView Tabletop", "fr-CA")).toBe("Apple HomeView De table");
+    expect(productLabel("iPhone Duo 256GB Night Sky", "fr")).toBe("iPhone Duo 256GB Ciel nocturne");
+    expect(productLabel("Apple HomeView Wall-mounted Space Gray", "en")).toBe("Apple HomeView Wall-mounted Space Gray");
+    expect(productLabel("Apple TV 4K", "fr-CA")).toBe("Apple TV 4K");
   });
 });

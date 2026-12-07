@@ -135,6 +135,15 @@ export function storageLabel(storage: string, lang: Lang): string {
 export function configLabel(item: { storage: string; color: string }, lang: Lang): string {
   return `${storageLabel(item.storage, lang)} ${colorLabel(item.color, lang)}`;
 }
+/** A product's name ("Apple HomeView Wall-mounted Space Gray") with its style and colour as the H1 says them ("… Montage mural Gris cosmique"); the model stays Apple's. */
+export function productLabel(name: string, lang: Lang): string {
+  const words: Record<string, string> = { ...(STYLE[lang] ?? {}), ...(COLOR[lang] ?? {}) };
+  const keys = Object.keys(words).sort((a, b) => b.length - a.length);
+  if (!keys.length) return name;
+  const alt = keys.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  const re = new RegExp("\\b(" + alt + ")\\b", "g");
+  return name.replace(re, (k) => words[k]);
+}
 const names = new Map<string, Intl.DisplayNames>();
 /** The country's name in the language (Intl), English: the site's own name ("United Kingdom"). */
 /** Where Intl's name is the long official one ("中國香港特別行政區", "Sonderverwaltungsregion Hongkong"): what people say. */

@@ -119,7 +119,7 @@ export function ProductGrid({ grid, place, current }: { grid: { storages: string
   return (
     <div className="overflow-hidden rounded-2xl border border-line">
       <div className="grid gap-x-1.5 border-b border-line px-3 py-2 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-3" style={{ gridTemplateColumns: cols }}>
-        <span>{d.color}</span>{grid.storages.map((s) => <span key={s} className="text-center">{s}</span>)}
+        <span>{d.color}</span>{grid.storages.map((s) => <span key={s} className="text-center">{storageLabel(s, lang)}</span>)}
       </div>
       <ul className="divide-y divide-line">
         {grid.colors.map((c) => (
