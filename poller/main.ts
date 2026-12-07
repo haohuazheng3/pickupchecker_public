@@ -1,7 +1,8 @@
 /**
  * PickupChecker poller — runs on the VPS host (Linode or Hetzner, systemd), full mode.
  *
- *  • every CADENCE_SEC (15) a sweep: 42 anchors × 2 part batches = 84 requests, CONCURRENCY at once (14)
+ *  • every CADENCE_SEC (15) a sweep: 42 anchors × 2 phone batches = 84 requests, plus 42 for Apple HomeView and
+ *    Apple TV 4K (a third request per anchor; fewer while the pace guard has widened it), CONCURRENCY at once (14)
  *  • the fast lane (stock/fastlane.ts): every FAST_CADENCE_SEC (5) each store a paid alert points at is
  *    asked on its own (`store=R###`, ~7 KB); a first "available" anywhere is re-asked within a second
  *    (instant confirm) so an alert follows a sighting in ~1–2 s. Runs only in full mode (IPv6 egress), on each host
@@ -52,7 +53,7 @@ import os from "node:os";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { Agent, fetch as undiciFetch } from "undici";
-import { GEAR_EVERY_ROUNDS, buildGearTasks, buildIntlTasks, buildTasks, intlStores, nextCountryBackoff, parsePollCountries, readState, recentMedian, runSweep, singleIdentityEgress, writeHeartbeat, writeState, type Egress } from "../src/lib/stock/sweep";
+import { GEAR_EVERY_ROUNDS, buildGearTasks, nextGearPace, buildIntlTasks, buildTasks, intlStores, nextCountryBackoff, parsePollCountries, readState, recentMedian, runSweep, singleIdentityEgress, writeHeartbeat, writeState, type Egress } from "../src/lib/stock/sweep";
 import { NOT_OFFERED_KEY, nextNotOffered, notOfferedDue, persistNotOffered, restoreNotOffered, type NotOfferedState } from "../src/lib/stock/notOffered";
 import { DIRECT_AFTER_MISSES, INTL_COVERAGE_KEY, coverageStep, directStores, excusedStores, persistCoverage, restoreCoverage, uncoveredByPlan, type CoverageState } from "../src/lib/stock/intlCoverage";
 import { INTL_COVERAGE } from "../src/lib/apple/catalog";
@@ -74,8 +75,12 @@ import { ALIVE_EVERY_MS, dutyLabel, duties, promoteStep, readAlive, readCluster,
 
 const CADENCE_SEC = Number(process.env.CADENCE_SEC ?? 15);
 const CONCURRENCY = Number(process.env.CONCURRENCY ?? 14);
-/** Rounds one pass of the other tracked products' slow lane takes (sweep.ts buildGearTasks); GEAR_EVERY_ROUNDS=0 turns it off on this host. */
+/**
+ * Rounds one pass over the anchors takes for the other tracked products (sweep.ts buildGearTasks; 1 = every round,
+ * the phones' rhythm). GEAR_EVERY_ROUNDS=0 stops asking them on this host, in the US round and the other countries'.
+ */
 const GEAR_EVERY = Number(process.env.GEAR_EVERY_ROUNDS ?? GEAR_EVERY_ROUNDS);
+const GEAR_ON = GEAR_EVERY > 0;
 const SWEEP_TIMEOUT_MS = Number(process.env.SWEEP_TIMEOUT_MS ?? 6000);
 const FAST_CADENCE_SEC = Number(process.env.FAST_CADENCE_SEC ?? 5);
 const FAST_CONCURRENCY = Number(process.env.FAST_CONCURRENCY ?? 8);
@@ -337,7 +342,7 @@ const intlRestartTimes: number[] = [];
  * (398 tasks / 12 at a time × 6 s ≈ 200 s) — with half again as slack, and never shorter than STUCK_MS:
  * a dead foreign endpoint makes rounds slow, not stuck. A stuck one only starts their loop over.
  */
-const INTL_STUCK_MS = Math.max(STUCK_MS, Math.ceil(buildIntlTasks(POLL_COUNTRIES).length / Math.max(1, INTL_CONCURRENCY)) * INTL_TIMEOUT_MS * 1.5 + 60_000);
+const INTL_STUCK_MS = Math.max(STUCK_MS, Math.ceil(buildIntlTasks(POLL_COUNTRIES, { gear: GEAR_ON }).length / Math.max(1, INTL_CONCURRENCY)) * INTL_TIMEOUT_MS * 1.5 + 60_000);
 
 /**
  * Every INTL_CADENCE_SEC: the anchors of POLL_COUNTRIES (INTL_COVERAGE, each returning the nearest ≤12 stores)
@@ -360,9 +365,9 @@ async function intlLoop(egress: Egress, active: () => boolean, generation: numbe
   } catch (e) {
     console.warn(`[intl] could not read ${INTL_COVERAGE_KEY}: ${errorMessage(e)}`);
   }
-  let tasks = buildIntlTasks(POLL_COUNTRIES, { direct: directStores(coverage) });
+  let tasks = buildIntlTasks(POLL_COUNTRIES, { direct: directStores(coverage), gear: GEAR_ON });
   const refreshTasks = () => {
-    tasks = buildIntlTasks(POLL_COUNTRIES, { direct: directStores(coverage) });
+    tasks = buildIntlTasks(POLL_COUNTRIES, { direct: directStores(coverage), gear: GEAR_ON });
     intlStats.tasks = tasks.length; intlStats.stores = known.size;
     intlStats.anchors = new Set(tasks.filter((t) => !t.store).map((t) => t.anchor.location)).size;
     intlStats.direct = directStores(coverage);
@@ -641,6 +646,8 @@ async function main() {
     });
   }
   let sweepsSinceStart = 0;
+  // How many rounds a pass of the other products takes right now (sweep.ts nextGearPace: wider while the host is pressed).
+  let gearPace = { every: GEAR_ON ? Math.max(1, Math.floor(GEAR_EVERY)) : 0, calm: 0 };
   // A sweep that never returns (a hung socket, a stuck query) would keep the process alive and silent:
   // exit instead, and systemd (Restart=always) starts a clean one.
   let lastProgress = Date.now();
@@ -698,17 +705,27 @@ async function main() {
       const egress = mode === "full" && ipv6 ? ipv6 : spare;
       // Spare identities have a few requests per half hour: spend them on watched, stale pairs first.
       // About 50 requests per 35 min between the two (25 each): one every 40 s spreads them evenly.
-      // A full round also asks a rotating slice of anchors for the other tracked products (sweep.ts buildGearTasks).
-      const tasks = egress === spare ? (await fallbackOrder(buildTasks()).catch(() => buildTasks())).slice(0, 1) : [...buildTasks(), ...buildGearTasks(sweepsSinceStart, GEAR_EVERY)];
+      // A full round also asks every anchor for the other tracked products (sweep.ts buildGearTasks; fewer anchors
+      // a round while the pace guard has widened it).
+      const tasks = egress === spare ? (await fallbackOrder(buildTasks()).catch(() => buildTasks())).slice(0, 1) : [...buildTasks(), ...buildGearTasks(sweepsSinceStart, gearPace.every)];
       // The spare egress keeps the 15 s default (the Vercel hop adds its own latency).
       const r = await runSweep({ egress, tasks, concurrency: mode === "full" ? CONCURRENCY : 1, mode, host: HOST, retryFailed: egress !== spare, confirm: egress !== spare, ...(egress === spare ? {} : { timeoutMs: SWEEP_TIMEOUT_MS }) });
       const throttledShare = r.requests ? r.throttled / r.requests : 0;
       const failedShare = r.tasks ? r.unresolved / r.tasks : 0;
+      if (egress !== spare && GEAR_ON) {
+        const pace = nextGearPace(gearPace, GEAR_EVERY, { ms: r.durationMs, cadenceMs: CADENCE_SEC * 1000, fastP50Ms: FAST_CADENCE_SEC > 0 ? fastStats.p50Ms10m : null, fastCadenceMs: FAST_CADENCE_SEC * 1000 });
+        if (pace.every !== gearPace.every) {
+          const wider = pace.every > gearPace.every;
+          console.log(`[sweep] other products: a pass now takes ${pace.every} round(s) (was ${gearPace.every}); last round ${r.durationMs}ms, fast lane p50 ${fastStats.p50Ms10m ?? "-"}ms`);
+          void logOps("poller", wider ? "warn" : "info", wider ? `other products slowed to one pass in ${pace.every} rounds (round ${r.durationMs} ms, fast lane p50 ${fastStats.p50Ms10m ?? "-"} ms)` : `other products back to one pass in ${pace.every} round(s)`, { host: HOST, every: pace.every, was: gearPace.every, roundMs: r.durationMs, fastP50Ms: fastStats.p50Ms10m }).catch(() => undefined);
+        }
+        gearPace = pace;
+      }
       await writeHeartbeat({
         at: new Date().toISOString(), host: HOST, mode, cadenceSec: CADENCE_SEC, lastSweepId: r.id,
         requests: r.requests, failures: r.failures, recovered: r.recovered, unresolved: r.unresolved, throttled: r.throttled, storesCovered: r.storesCovered,
         transitions: r.transitions, held: r.held, confirmed: r.confirmed, notified: r.notified, durationMs: r.durationMs, egress: egress.name,
-        ipv6Stats: ipv6 ? ipv6.stats : null, fast: ipv6 && FAST_CADENCE_SEC > 0 ? fastStats : null, ...(duty.intl ? { intl: intlStats } : {}), sys: hostVitals(), sweeps: ++sweepsSinceStart, consecutiveBad, role: ROLE,
+        ipv6Stats: ipv6 ? ipv6.stats : null, fast: ipv6 && FAST_CADENCE_SEC > 0 ? fastStats : null, ...(duty.intl ? { intl: intlStats } : {}), sys: hostVitals(), sweeps: ++sweepsSinceStart, consecutiveBad, role: ROLE, gearEvery: gearPace.every,
       });
       lastProgress = Date.now();
       console.log(`[sweep ${r.id.slice(0, 8)}] ${mode}/${egress.name} req=${r.requests} fail=${r.failures} recovered=${r.recovered} unresolved=${r.unresolved} 541=${r.throttled} stores=${r.storesCovered} trans=${r.transitions} confirmed=${r.confirmed} held=${r.held} sent=${r.notified.sent} ${r.durationMs}ms`);

@@ -101,7 +101,9 @@ describe("sitemap: every indexable country page, once, and nothing else", () => 
     // 2026-11-08: + the restock-times pages of each region and two-plus-store city with a /stores page of its own
     // (ca 8, uk 9, au 4, de 7, fr 5, it 5, es 3, jp 2, kr 1, ae 3, ch 1, nl 1; none where the country is one place).
     // 2026-11-18: + every storage, colour and configuration page of the country (65 products − 3 models = 62 each).
-    expect(counts).toEqual({ ca: 116, uk: 129, au: 101, de: 102, fr: 102, it: 99, es: 90, jp: 87, kr: 81, hk: 78, sg: 75, ae: 83, ch: 78, nl: 77, se: 75, tw: 74, at: 72, be: 72, mx: 74, tr: 75 });
+    // 2026-12-07: + the Apple TV 4K page of every country (1), and where Apple sells the HomeView (ca, uk, au, sg) its
+    // model page, two styles and six configurations (9).
+    expect(counts).toEqual({ ca: 126, uk: 139, au: 111, de: 103, fr: 103, it: 100, es: 91, jp: 88, kr: 82, hk: 79, sg: 85, ae: 84, ch: 79, nl: 78, se: 76, tw: 75, at: 73, be: 73, mx: 75, tr: 76 });
     for (const cc of INTL_CODES) for (const slug of ["iphone-duo-restock-times", "which-iphone-duo-restocks-most", "iphone-duo-stock-api"]) expect(per[cc]).toContain(`${base}/${cc}/${slug}`);
   });
   it("lists no URL the proxy would redirect or reject, and every store", () => {
@@ -110,7 +112,7 @@ describe("sitemap: every indexable country page, once, and nothing else", () => 
         const u = new URL(url);
         expect(publicRouteCheck(u.pathname, u.search), url).toBeNull();
         // Product pages: national ones only (the place-level ones are in /sitemap-places.xml and /sitemap-store-products.xml).
-        if (u.pathname.includes("/stock/") && !u.pathname.includes("stock-api")) expect(u.pathname).toMatch(new RegExp(`^/${cc}/stock/iphone-[a-z0-9-]+$`));
+        if (u.pathname.includes("/stock/") && !u.pathname.includes("stock-api")) expect(u.pathname).toMatch(new RegExp(`^/${cc}/stock/(iphone|apple)-[a-z0-9-]+$`));
       }
       for (const s of storesOf(cc)) expect(per[cc]).toContain(`${base}${storePath(s)}`);
     }

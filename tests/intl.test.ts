@@ -214,9 +214,9 @@ describe("fast lane targets for other countries", () => {
 
 describe("the store-by-store round of the other countries (the shape before anchors, still used for stores no anchor returns)", () => {
   it("asks every store on its own, its country's 40 parts in two batches", () => {
-    const tasks = buildIntlTasks([...INTL_CODES], { anchors: {} });
+    const tasks = buildIntlTasks([...INTL_CODES], { anchors: {}, gear: false });
     expect(tasks).toHaveLength(204 * 2);
-    expect(buildIntlTasks([...INTL_CODES])).toHaveLength(98 + 2); // 49 anchors × 2 batches + Chermside on its own
+    expect(buildIntlTasks([...INTL_CODES], { gear: false })).toHaveLength(98 + 2); // 49 anchors × 2 batches + Chermside on its own
     for (const t of tasks) {
       expect(t.store).toBe(t.anchor.anchorStore);
       expect(countryOfStore(t.store!)).toBe(t.country);
@@ -227,8 +227,8 @@ describe("the store-by-store round of the other countries (the shape before anch
     const uk = tasks.filter((t) => t.store === "R092");
     expect(uk.map((t) => t.batchIndex)).toEqual([0, 1]);
     expect(new Set(uk.flatMap((t) => t.parts))).toEqual(new Set(partNumbersOf("uk")));
-    expect(buildIntlTasks(["us"])).toEqual([]);
-    expect(buildIntlTasks(["us"], { anchors: {} })).toEqual([]);
+    expect(buildIntlTasks(["us"], { gear: false })).toEqual([]);
+    expect(buildIntlTasks(["us"], { anchors: {}, gear: false })).toEqual([]);
     expect(buildTasks()).toHaveLength(84); // the US anchor sweep is untouched
   });
   it("POLL_COUNTRIES is opt-in: unset or empty = none, \"all\" = every other country, a list = those (US and junk ignored)", () => {
@@ -249,7 +249,8 @@ describe("country-scoped reads (pure part)", () => {
     expect(countryScope("us", ["R085", "R032"], duo)).toEqual({ stores: ["R085", "R032"], parts: duo });
   });
   it("a country whose part numbers others share is narrowed to its store list", () => {
-    expect(countryScope("de", null, null)).toEqual({ stores: countryStoreNumbers("de"), parts: null });
+    // Since 2026-12-07 every country tracks Apple TV 4K too, so "every phone" names the phones (stock/phoneOnly.ts).
+    expect(countryScope("de", null, null)).toEqual({ stores: countryStoreNumbers("de"), parts: partNumbersOf("de") });
     expect(countryStoreNumbers("de")).toHaveLength(16);
     const parts = partNumbersFor("duo", [], [], "de");
     expect(countryScope("de", null, parts)).toEqual({ stores: countryStoreNumbers("de"), parts });

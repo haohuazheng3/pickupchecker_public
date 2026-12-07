@@ -5,7 +5,7 @@
  * restock?" can be answered from one file. Live numbers from siteFacts and serviceStats (both cached an hour); never
  * the refund policy, never "fastest" (2026-11-09: other trackers state the same 5 s; only a measurement counts).
  */
-import { ALL_STORES, GEAR, MODELS, STORES, storesOf, placeTarget, storePath, storeLocality, type Store } from "../apple/catalog";
+import { ALL_STORES, GEAR, MODELS, STORES, catalogFor, storesOf, placeTarget, storePath, storeLocality, type Store } from "../apple/catalog";
 import { COUNTRIES, INTL_CODES, type CountryCode } from "../apple/countries";
 import { PLANS, SPEED } from "../plans";
 import { GEAR_CHECKS } from "@/content/gear-pages";
@@ -80,7 +80,13 @@ function head(f: SiteFacts, st: ServiceStats): string[] {
     "## Live stock (US)",
     `- [iPhone stock checker](${BASE}/): every US Apple Store, all three models, live`,
     ...MODELS.map((m) => `- [${m.name} in stock](${BASE}/stock/${m.slug}): which of the ${STORES.length} stores have it now, by storage and color, with restock history`),
-    ...GEAR.map((m) => `- [${m.name} in stock](${BASE}/stock/${m.slug}): which of the ${STORES.length} US stores list it for pickup now; ${GEAR_CHECKS.charAt(0).toLowerCase()}${GEAR_CHECKS.slice(1)}`),
+    ...GEAR.map((m) => {
+      const elsewhere = INTL_CODES.filter((cc) => catalogFor(m.key, cc).length > 0);
+      const abroad = elsewhere.length === INTL_CODES.length
+        ? `the same page for all ${elsewhere.length} other countries under their prefix`
+        : `the same page for ${elsewhere.map((cc) => COUNTRIES[cc].name).join(", ")} under their prefix (Apple sells it in no other tracked country)`;
+      return `- [${m.name} in stock](${BASE}/stock/${m.slug}): which of the ${STORES.length} US stores list it for pickup now; ${abroad}. ${GEAR_CHECKS}`;
+    }),
     `- [Restock log](${BASE}/restocks): every confirmed restock and sell-out with time, store and configuration`,
     `- [Apple Stores by state](${BASE}/stores): every state, city and store page, with live stock, restock times, hours and address`,
     `- [How it works](${BASE}/how-it-works): the ${SPEED.fastSec}-second plan next to the measured interval, how a restock is confirmed, and what is recorded`,

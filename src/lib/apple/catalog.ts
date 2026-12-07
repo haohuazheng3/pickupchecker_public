@@ -17,7 +17,7 @@ import intlCoverageJson from "../../../data/apple/intl-coverage-plan.json";
 import { INTL_CODES, type CountryCode } from "./countries";
 import { createCatalog, intlStoreFrom, type CatalogItem, type CoverageAnchor, type Store } from "./catalog-core";
 import { CATALOG, GEAR_CATALOG, STORES } from "./catalog-us";
-import { RAW_INTL_CATALOG, RAW_INTL_STORES } from "./data";
+import { RAW_INTL_CATALOG, RAW_INTL_GEAR, RAW_INTL_STORES } from "./data";
 
 export * from "./catalog-core";
 export { CATALOG, STORES, ALL_PART_NUMBERS, GEAR_CATALOG, GEAR_PART_NUMBERS } from "./catalog-us";
@@ -34,14 +34,26 @@ const STORES_BY_COUNTRY: Partial<Record<CountryCode, Store[]>> = {
   ...(Object.fromEntries(INTL_CODES.map((cc) => [cc, RAW_INTL_STORES[cc].map((r) => intlStoreFrom(r, cc))])) as Intl18<Store[]>),
 };
 
-const WORLD = createCatalog(STORES_BY_COUNTRY, CATALOGS, { us: GEAR_CATALOG });
+/** The products that are not phones, per country: Apple TV 4K everywhere, Apple HomeView where Apple sells it (US, CA, UK, AU, SG). */
+const GEAR_BY_COUNTRY: Partial<Record<CountryCode, CatalogItem[]>> = {
+  us: GEAR_CATALOG,
+  ...(Object.fromEntries(INTL_CODES.map((cc) => [cc, RAW_INTL_GEAR[cc].map((c) => ({ ...c }))])) as Intl18<CatalogItem[]>),
+};
+
+const WORLD = createCatalog(STORES_BY_COUNTRY, CATALOGS, GEAR_BY_COUNTRY);
 
 export const {
-  catalogOf, gearOf, catalogFor, storagesFor, colorsFor, partNumbersFor, PART_INDEX, partNumbersOf, gearPartsOf, priceFor, itemFor, hasOwnPartNumbers,
+  catalogOf, gearOf, catalogFor, storagesFor, colorsFor, partNumbersFor, PART_INDEX, partNumbersOf, gearPartsOf, priceFor, itemFor, hasOwnPartNumbers, hasOwnGearParts,
   storesOf, ALL_STORES, STORE_INDEX, countryOfStore, storeInCountry, partNumbersForStore, storeByNumber,
   statesWithStores, storesNear, citiesWithStores, cityBySlug,
   statePath, hasStatePage, isOneStoreState, cityPath, isOneStoreCity, placeTarget,
 } = WORLD;
+
+/**
+ * Every country's part numbers of the products that are not phones, each once (several countries share one:
+ * MLFF4FD/A is the Apple TV 4K of six of them). What a phone-only read excludes (stock/phoneOnly.ts).
+ */
+export const ALL_GEAR_PART_NUMBERS: string[] = [...new Set((["us", ...INTL_CODES] as CountryCode[]).flatMap((cc) => WORLD.gearPartsOf(cc)))];
 
 /** The US sweep's coverage anchors (42 ZIPs). */
 export const COVERAGE: CoverageAnchor[] = coverageJson as CoverageAnchor[];

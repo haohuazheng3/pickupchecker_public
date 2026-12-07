@@ -2,7 +2,8 @@
  * One sweep = every coverage anchor × every ≤20-part batch, fetched through an egress provider,
  * ingested, notified, logged. Shared by the VPS poller (full mode) and the serverless fallback.
  *
- * The US is swept by ZIP anchors (42 × 2 batches, every 15 s). Other countries are swept by their own anchors
+ * The US is swept by ZIP anchors (42 × 2 phone batches, plus a third request per anchor for Apple HomeView and
+ * Apple TV 4K, every 15 s). Other countries are swept by their own anchors
  * since 2026-11-08 (INTL_COVERAGE: 47 locations × 2 batches = 94 requests for 198 stores, every INTL_CADENCE_SEC;
  * until then store by store, 398 requests): buildIntlTasks makes that round — anchor requests on each country's
  * endpoint, plus `store=R###` requests for the stores no anchor returns — and runSweep runs it in mode "intl",
@@ -10,7 +11,7 @@
  * otherwise add ~1M rows a day). stock/intlCoverage.ts watches that every expected store keeps appearing.
  */
 import { randomUUID } from "node:crypto";
-import { COVERAGE, INTL_COVERAGE, ALL_PART_NUMBERS, GEAR_PART_NUMBERS, STORES, storesOf, partNumbersOf, type CoverageAnchor } from "../apple/catalog";
+import { COVERAGE, INTL_COVERAGE, ALL_PART_NUMBERS, GEAR_PART_NUMBERS, STORES, storesOf, partNumbersOf, gearPartsOf, type CoverageAnchor } from "../apple/catalog";
 import { INTL_CODES, isCountryCode, type CountryCode } from "../apple/countries";
 import { batchParts, fetchPickup, fetchPickupAtStore, isNoStoreAnswer, type FetchLike, type PickupResponse } from "../apple/client";
 import { db, schema } from "../db";
@@ -36,19 +37,50 @@ export function buildTasks(parts: string[] = ALL_PART_NUMBERS, anchors: Coverage
   return tasks;
 }
 
-/** Rounds one pass over the anchors takes for the other tracked products (buildGearTasks); 0 = not polled. */
-export const GEAR_EVERY_ROUNDS = 4;
+/**
+ * Rounds one pass over the anchors takes for the other tracked products (buildGearTasks): 1 = every anchor every
+ * round, the phones' rhythm (since 2026-12-07; it was 4, about once a minute, for the first day); 0 = not polled.
+ */
+export const GEAR_EVERY_ROUNDS = 1;
+/** The widest the pace guard spreads them (nextGearPace): a pass in 4 rounds, about once a minute. */
+export const GEAR_EVERY_MAX = 4;
+/** Rounds in a row with room to spare before the guard narrows a step again (8 rounds = 2 minutes). */
+export const GEAR_CALM_ROUNDS = 8;
+
+export interface GearPace { every: number; calm: number }
 
 /**
- * The slow lane of the other tracked products (Apple HomeView, Apple TV 4K: catalog-us GEAR_PART_NUMBERS).
+ * Pure: the pace of the other products for the next US round, from how the last one went. The phones come first:
+ * a round that ran into the last second of its cadence (the capacity warning's own line, capacity.ts), or a fast
+ * lane within 3% of its cadence, halves how many anchors the next rounds ask about these products (every 2nd,
+ * then every 4th: buildGearTasks rotates the slice, so every store is still asked within that many rounds). It
+ * narrows back one step after GEAR_CALM_ROUNDS rounds that each left 2.5 s spare with the fast lane 6% under.
+ * `base` is the host's GEAR_EVERY_ROUNDS (0 keeps it off).
+ */
+export function nextGearPace(prev: GearPace, base: number, round: { ms: number; cadenceMs: number; fastP50Ms?: number | null; fastCadenceMs?: number }): GearPace {
+  if (!(base > 0)) return { every: 0, calm: 0 };
+  const floor = Math.max(1, Math.floor(base));
+  const every = Math.max(floor, prev.every || floor);
+  const fast = round.fastP50Ms ?? null;
+  const fastCadence = round.fastCadenceMs ?? 0;
+  const pressed = round.ms > round.cadenceMs - 1000 || (fast !== null && fastCadence > 0 && fast > fastCadence * 0.97);
+  if (pressed) return { every: Math.min(Math.max(GEAR_EVERY_MAX, floor), every * 2), calm: 0 };
+  const roomy = round.ms < round.cadenceMs - 2500 && (fast === null || fastCadence <= 0 || fast < fastCadence * 0.94);
+  const calm = roomy && every > floor ? prev.calm + 1 : 0;
+  if (every > floor && calm >= GEAR_CALM_ROUNDS) return { every: Math.max(floor, Math.floor(every / 2)), calm: 0 };
+  return { every, calm };
+}
+
+/**
+ * The other tracked products' requests of a US round (Apple HomeView, Apple TV 4K: catalog-us GEAR_PART_NUMBERS).
  *
- * The 40 phone parts fill both requests an anchor gets per round (Apple takes 20 parts a call), and the US host
- * has no room for a third request at every anchor: 84 requests took ~11.5 s of the 15 s cadence on 2026-12-06.
- * So a round asks these parts at every `every`-th anchor only, a different slice each round: 10 or 11 more
- * requests, and every anchor (so every store) is asked again within `every` rounds, about once a minute; sooner
- * where anchors overlap. A store a paid alert points at is on the 5-second fast lane like any other, because the
- * fast lane takes its parts from the rules (fastlane.ts). Never part of the default tasks: the spare egress and
- * the serverless fallback spend their few requests on phones.
+ * The 40 phone parts fill both requests an anchor gets per round (Apple takes 20 parts a call), so these 7 parts
+ * are a third request per anchor: 42 more a round at `every` = 1, which is every store every round, the phones'
+ * rhythm. A larger `every` asks every `every`-th anchor only, a different slice each round, so every anchor (so
+ * every store) is asked again within `every` rounds: the pace guard uses that when the host is pressed
+ * (nextGearPace). A store a paid alert points at is on the 5-second fast lane like any other, because the fast
+ * lane takes its parts from the rules (fastlane.ts). Never part of the default tasks: the spare egress and the
+ * serverless fallback spend their few requests on phones.
  */
 export function buildGearTasks(round: number, every: number = GEAR_EVERY_ROUNDS, parts: string[] = GEAR_PART_NUMBERS, anchors: CoverageAnchor[] = COVERAGE): SweepTask[] {
   if (!(every > 0) || parts.length === 0) return [];
@@ -78,11 +110,14 @@ export interface IntlTaskOptions {
   anchors?: Partial<Record<CountryCode, CoverageAnchor[]>>;
   /** Stores to ask on their own as well, whatever the anchors cover (intlCoverage.ts: stores the anchors stopped returning). */
   direct?: Iterable<string>;
+  /** Ask the country's other tracked products too (Apple TV 4K; Apple HomeView where sold). Default on; the host's GEAR_EVERY_ROUNDS=0 turns it off. */
+  gear?: boolean;
 }
 
 /**
  * One round of the other countries: each country's anchors by location (the nearest ≤12 stores each, the
- * country's 40 part numbers in two batches — 47 × 2 = 94 requests for all 18 countries), then `store=R###`
+ * country's 40 phone part numbers in two batches and its other products in a third — 47 × 3 = 141 requests for
+ * all 20 countries; 94 before 2026-12-07, phones only), then `store=R###`
  * requests for the stores no anchor of that country lists (Chermside) and for `direct` stores. A task's batches
  * are adjacent, so a location is complete as early as possible within the round. Without a plan for a country,
  * every store of it is asked on its own.
@@ -93,7 +128,8 @@ export function buildIntlTasks(countries: CountryCode[], opts: IntlTaskOptions =
   const tasks: SweepTask[] = [];
   for (const cc of countries) {
     if (cc === "us") continue;
-    const batches = batchParts(partNumbersOf(cc));
+    // The phones fill the first two batches exactly as before; the other products are a third (1 or 7 parts).
+    const batches = [...batchParts(partNumbersOf(cc)), ...(opts.gear === false ? [] : batchParts(gearPartsOf(cc)))];
     const plan = anchors[cc] ?? [];
     const covered = new Set(plan.flatMap((a) => a.covers));
     for (const anchor of plan) batches.forEach((b, i) => tasks.push({ anchor, batchIndex: i, parts: b, country: cc }));

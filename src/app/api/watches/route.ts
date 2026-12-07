@@ -16,7 +16,7 @@ import { alertSetOf, reconcile } from "@/lib/alertSet";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Phones, and the other tracked products (US stores only: unsoldAt refuses them elsewhere).
+// Phones, and the other tracked products (unsoldAt refuses one at a store of a country that does not sell it).
 const modelKeys = ALL_MODELS.map((m) => m.key) as [ProductKey, ...ProductKey[]];
 const storeNumber = z.string().regex(/^R\d{3,4}$/);
 const phone = z.object({ model: z.enum(modelKeys), storage: z.string().min(1).max(16), color: z.string().min(1).max(32) });

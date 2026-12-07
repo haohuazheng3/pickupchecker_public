@@ -174,7 +174,7 @@ describe("Mexico and Turkey", () => {
     expect(INTL_COVERAGE.mx).toEqual([{ anchorStore: "R740", anchorName: "Antara", location: "11520", covers: ["R708", "R740"] }]);
     expect(INTL_COVERAGE.tr?.[0].covers).toEqual(["R583", "R588", "R724"]);
     for (const cc of ["mx", "tr"] as const) {
-      const tasks = buildIntlTasks([cc]);
+      const tasks = buildIntlTasks([cc], { gear: false });
       expect(tasks).toHaveLength(2);
       expect(tasks.every((t) => t.country === cc && !t.store)).toBe(true);
       expect(tasks.flatMap((t) => t.parts).sort()).toEqual([...partNumbersOf(cc)].sort());

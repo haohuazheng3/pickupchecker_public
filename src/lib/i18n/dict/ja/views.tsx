@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import type { Point } from "@/components/ui/Viz";
 import type { Faq } from "@/lib/content/types";
-import { catalogFor, modelByKey, storePath, type Store } from "@/lib/apple/catalog";
+import { catalogFor, productModelByKey, storePath, type Store } from "@/lib/apple/catalog";
 import { COUNTRIES, type Country, type CountryCode } from "@/lib/apple/countries";
 import { faq as placeFaq, fmtDuration, peakOf, type FaqContext, type FaqItem } from "@/lib/seo/enrich";
 import type { Place, Product } from "@/lib/seo/products";
@@ -49,7 +49,7 @@ function taxNoteJa(c: Country): string {
 const ccOf = (p: { country?: CountryCode }) => p.country ?? "us";
 /** 「iPhone Duo 512GB ナイトスカイ」。 */
 function productName(p: Product, short = false): string {
-  const m = modelByKey(p.model)!;
+  const m = productModelByKey(p.model)!;
   return `${short ? m.short : m.name}${p.storage ? ` ${p.storage}` : ""}${p.color ? ` ${colorLabel(p.color, L)}` : ""}`;
 }
 /** 店舗名に都市名が含まれないときだけ「（東京）」を添える。 */

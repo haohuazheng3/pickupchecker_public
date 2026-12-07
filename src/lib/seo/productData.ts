@@ -52,7 +52,8 @@ export function facetsFor(ix: StockIndex, product: Product, place: Place): Facet
   const t = treeFor(place);
   const productFor = t.productFor;
   const gear = isGearKey(product.model);
-  const models = (gear ? GEAR : MODELS).map((m) => {
+  // Of the other products, only those the country's stores sell (Apple HomeView in five countries).
+  const models = (gear ? GEAR.filter((m) => catalogFor(m.key, t.cc).length > 0) : MODELS).map((m) => {
     const p = productFor(m.key, product.storage, product.color);
     return { product: p, label: m.short === "Duo" ? "iPhone Duo" : m.short, count: chipCount(ix, p, place), on: m.key === product.model };
   });

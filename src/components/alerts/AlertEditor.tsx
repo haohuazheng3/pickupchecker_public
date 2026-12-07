@@ -7,9 +7,8 @@
 import { useApiError } from "@/components/i18n/useApiError";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { MODELS, STORE_INDEX, isGearKey, type ProductKey } from "@/lib/apple/catalog-us";
+import { MODELS, STORE_INDEX, type ProductKey } from "@/lib/apple/catalog-us";
 import { PAID_PLANS, PLANS, SPEED, type PaidPlanKey } from "@/lib/plans";
-import { gearSpeedLine } from "@/content/gear-pages";
 import { alertSetOf, phoneKey, togglePhone, toggleStore, type AlertSet, type Phone } from "@/lib/alertSet";
 import { fetchMe, forgetMe } from "@/lib/me";
 import { afterSignInPath } from "@/lib/signInRoute";
@@ -249,7 +248,7 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
   const storeRoom = Math.max(0, Math.floor(max / Math.max(1, set.phones.length)) - set.stores.length);
   const names = useMemo(() => new Map([...(catalog.stores ?? []), ...(known ?? [])].map((x) => [x.storeNumber, x.label ?? storeLabel(x, lang)])), [catalog.stores, known, lang]);
   const summaryLine = useMemo(() => fill(d.sum, { phones: plural(lang, set.phones.length, d.phones), stores: plural(lang, set.stores.length, d.stores), alerts: plural(lang, count, d.alerts) }), [set, count, d, lang]);
-  const speed = lang === "en" && set.phones.some((p) => isGearKey(p.model)) ? gearSpeedLine(SPEED.fastSec, SPEED.alertSec) : speedLine(d, lang);
+  const speed = speedLine(d, lang);
 
   if (signInOnly && !signedIn) {
     return (

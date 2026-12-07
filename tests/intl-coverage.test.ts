@@ -29,16 +29,16 @@ describe("data/apple/intl-coverage-plan.json", () => {
   it("is 49 anchors, 98 requests a round, against 408 store by store", () => {
     const anchors = Object.values(INTL_COVERAGE).reduce((n, a) => n + a!.length, 0);
     expect(anchors).toBe(49); // 47 + Mexico 1 + Turkey 1 (2026-11-21)
-    const tasks = buildIntlTasks([...INTL_CODES]);
+    const tasks = buildIntlTasks([...INTL_CODES], { gear: false });
     expect(tasks.filter((t) => !t.store)).toHaveLength(98);
     expect(tasks.filter((t) => t.store).map((t) => t.store)).toEqual(["R384", "R384"]);
-    expect(buildIntlTasks([...INTL_CODES], { anchors: {} })).toHaveLength(408);
+    expect(buildIntlTasks([...INTL_CODES], { anchors: {}, gear: false })).toHaveLength(408);
   });
 });
 
 describe("buildIntlTasks with anchors", () => {
   it("asks each anchor's location on the country's endpoint, then the stores the plan misses and the direct ones", () => {
-    const tasks = buildIntlTasks(["au"], { direct: ["R405"] });
+    const tasks = buildIntlTasks(["au"], { direct: ["R405"], gear: false });
     const anchors = tasks.filter((t) => !t.store);
     expect(anchors).toHaveLength(INTL_COVERAGE.au!.length * 2);
     for (const t of anchors) { expect(t.country).toBe("au"); expect(t.parts.length).toBeLessThanOrEqual(20); }
@@ -49,7 +49,7 @@ describe("buildIntlTasks with anchors", () => {
     for (const s of storesOf("au")) expect(reach.has(s.storeNumber), s.storeNumber).toBe(true);
   });
   it("without a plan for a country, every store is asked on its own (the shape before 2026-11-08)", () => {
-    const tasks = buildIntlTasks(["sg"], { anchors: {} });
+    const tasks = buildIntlTasks(["sg"], { anchors: {}, gear: false });
     expect(tasks).toHaveLength(storesOf("sg").length * 2);
     for (const t of tasks) expect(t.store).toBeDefined();
   });

@@ -34,7 +34,7 @@ describe("runSweep — the other countries' per-store round", () => {
 
   it("asks each store on its own country's endpoint, retries a failure, and logs only failures", async () => {
     const { runSweep, buildIntlTasks } = await import("@/lib/stock/sweep");
-    const tasks = buildIntlTasks(["uk"], { anchors: {} }).slice(0, 4); // two stores × two batches
+    const tasks = buildIntlTasks(["uk"], { anchors: {}, gear: false }).slice(0, 4); // two stores × two batches
     const stores = [...new Set(tasks.map((t) => t.store!))];
     const urls: string[] = [];
     let failedOnce = false, n = 0;
@@ -85,7 +85,7 @@ describe("runSweep — the other countries' per-store round", () => {
 
   it("a one-store answer without that store is a failure: logged, retried, counted per country", async () => {
     const { runSweep, buildIntlTasks } = await import("@/lib/stock/sweep");
-    const tasks = buildIntlTasks(["ca"], { anchors: {} }).slice(0, 6); // three stores × two batches
+    const tasks = buildIntlTasks(["ca"], { anchors: {}, gear: false }).slice(0, 6); // three stores × two batches
     const stores = [...new Set(tasks.map((t) => t.store!))];
     let missing = 0;
     const egress = { name: "t", async acquire() { return { label: "t", release() {}, fetch: async (url: string) => {
@@ -107,7 +107,7 @@ describe("runSweep — the other countries' per-store round", () => {
 
   it("Apple's \"no store associated with this search\" is an answer, not a failure: not retried, logged or counted", async () => {
     const { runSweep, buildIntlTasks } = await import("@/lib/stock/sweep");
-    const all = buildIntlTasks(["au"], { anchors: {} });
+    const all = buildIntlTasks(["au"], { anchors: {}, gear: false });
     const tasks = all.filter((t) => t.store === "R384" || t.store === all[0].store); // Chermside + one more, two batches each
     const other = all[0].store!;
     const asked: string[] = [];
@@ -130,9 +130,9 @@ describe("runSweep — the other countries' per-store round", () => {
 
   it("a country whose round mostly failed is not retried (an outage), the others are; one error per message per round", async () => {
     const { runSweep, buildIntlTasks } = await import("@/lib/stock/sweep");
-    const tasks = [...buildIntlTasks(["sg"], { anchors: {} }), ...buildIntlTasks(["hk"], { anchors: {} })]; // SG 3 stores, HK 6 stores
-    const sg = new Set(buildIntlTasks(["sg"], { anchors: {} }).map((t) => t.store!));
-    const hk = buildIntlTasks(["hk"], { anchors: {} }).map((t) => t.store!);
+    const tasks = [...buildIntlTasks(["sg"], { anchors: {}, gear: false }), ...buildIntlTasks(["hk"], { anchors: {}, gear: false })]; // SG 3 stores, HK 6 stores
+    const sg = new Set(buildIntlTasks(["sg"], { anchors: {}, gear: false }).map((t) => t.store!));
+    const hk = buildIntlTasks(["hk"], { anchors: {}, gear: false }).map((t) => t.store!);
     let hkFailedOnce = false;
     const asked: string[] = [];
     const egress = { name: "t", async acquire() { return { label: "t", release() {}, fetch: async (url: string) => {
@@ -153,7 +153,7 @@ describe("runSweep — the other countries' per-store round", () => {
 
   it("the instant confirm of other countries uses the round's timeout and a shared bound; the US passes neither", async () => {
     const { runSweep, buildIntlTasks, buildTasks } = await import("@/lib/stock/sweep");
-    const tasks = buildIntlTasks(["uk"], { anchors: {} }).slice(0, 1);
+    const tasks = buildIntlTasks(["uk"], { anchors: {}, gear: false }).slice(0, 1);
     const store = tasks[0].store!;
     nextPending.push([{ storeNumber: store, partNumber: tasks[0].parts[0], status: "available" }]);
     const egress = { name: "t", async acquire() { return { label: "t", release() {}, fetch: async () => ({ status: 200, text: async () => body(store) }) }; } };
@@ -172,7 +172,7 @@ describe("runSweep — the other countries' per-store round", () => {
   it("anchor mode: writes only known stores, reports anchorCovered from location answers and failedLocations", async () => {
     const { runSweep, buildIntlTasks } = await import("@/lib/stock/sweep");
     const plan = INTL_COVERAGE.hk!; // one anchor, six stores
-    const tasks = buildIntlTasks(["hk"]);
+    const tasks = buildIntlTasks(["hk"], { gear: false });
     expect(tasks.filter((t) => !t.store)).toHaveLength(2);
     const stores = plan[0].covers;
     const known = new Set(stores);

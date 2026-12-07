@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import type { Point } from "@/components/ui/Viz";
 import type { Faq } from "@/lib/content/types";
-import { catalogFor, modelByKey, storePath, type Store } from "@/lib/apple/catalog";
+import { catalogFor, productModelByKey, storePath, type Store } from "@/lib/apple/catalog";
 import { COUNTRIES, type Country, type CountryCode } from "@/lib/apple/countries";
 import { faq as placeFaq, fmtDuration, peakOf, type FaqContext, type FaqItem } from "@/lib/seo/enrich";
 import type { Place, PlaceLevel, Product } from "@/lib/seo/products";
@@ -33,8 +33,8 @@ const itName = (s: string) => COLORS.reduce((a, c) => a.replace(new RegExp(`\\b$
 const ccOf = (p: { country?: CountryCode }) => p.country ?? "us";
 const apple = (s: Store) => appleStoreLabel(s, IT);
 /** Product names in Italian: model, storage, Apple's Italian colour. */
-const pName = (p: Product) => [modelByKey(p.model)!.name, p.storage, p.color ? colorLabel(p.color, IT) : undefined].filter(Boolean).join(" ");
-const pShort = (p: Product) => [modelByKey(p.model)!.short, p.storage, p.color ? colorLabel(p.color, IT) : undefined].filter(Boolean).join(" ");
+const pName = (p: Product) => [productModelByKey(p.model)!.name, p.storage, p.color ? colorLabel(p.color, IT) : undefined].filter(Boolean).join(" ");
+const pShort = (p: Product) => [productModelByKey(p.model)!.short, p.storage, p.color ? colorLabel(p.color, IT) : undefined].filter(Boolean).join(" ");
 /** A place in Italian (country, region, city or store). */
 function placeIt(place: Place): string {
   const cc = ccOf(place);

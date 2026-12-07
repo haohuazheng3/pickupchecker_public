@@ -4,7 +4,7 @@
  * numbers and prices) and its own stores, with every Place and Product carrying `country`, so paths come out
  * as /{cc}/stock/{product}/{region}/{city}/{store} and no link ever crosses into another country's stores.
  */
-import { MODELS, isGearKey, catalogFor, colorsFor, storagesFor, storesOf, citiesWithStores, stateSlug, citySlug, stateCodeOf, storeTimeZone, distanceMiles, type CityEntry, type ModelKey, type ProductKey, type Store } from "../apple/catalog";
+import { ALL_MODELS, GEAR, MODELS, catalogFor, colorsFor, storagesFor, storesOf, citiesWithStores, stateSlug, citySlug, stateCodeOf, storeTimeZone, distanceMiles, type CityEntry, type ProductKey, type Store } from "../apple/catalog";
 import { COUNTRIES, theName, type CountryCode } from "../apple/countries";
 import * as usTree from "./products";
 import { neighborStates } from "./links";
@@ -55,23 +55,33 @@ function intlTree(cc: Exclude<CountryCode, "us">): Tree {
   const stores = storesOf(cc);
   const root: Place = { level: "country", segments: [], name: theName(c), label: c.short, stores, tz: c.timeZone, ...mid(stores), country: cc };
 
-  const make = (model: ModelKey, storage?: string, color?: string): Product => {
-    const m = MODELS.find((x) => x.key === model)!;
+  const make = (model: ProductKey, storage?: string, color?: string): Product => {
+    const m = ALL_MODELS.find((x) => x.key === model)!;
     const variant = [storage, color].filter(Boolean).join(" ");
     const kind: ProductKind = storage && color ? "config" : storage ? "storage" : color ? "color" : "model";
     const parts = catalogFor(model, cc).filter((x) => (!storage || x.storage === storage) && (!color || x.color === color)).map((x) => x.partNumber);
     return { slug: usTree.productSlug(model, storage, color), kind, model, storage, color, name: variant ? `${m.name} ${variant}` : m.name, short: variant ? `${m.short} ${variant}` : m.short, variant, parts, country: cc };
   };
-  const products = MODELS.flatMap((m) => [
+  const phones = MODELS.flatMap((m) => [
     make(m.key),
     ...storagesFor(m.key, cc).map((s) => make(m.key, s)),
     ...colorsFor(m.key, undefined, cc).map((x) => make(m.key, undefined, x)),
     ...catalogFor(m.key, cc).map((x) => make(m.key, x.storage, x.color)),
   ]);
+  // The other tracked products this country sells (Apple TV 4K everywhere; Apple HomeView in CA, UK, AU, SG), shaped
+  // as in the US tree: the model, then its styles and configurations where it has more than one.
+  const gear = GEAR.flatMap((m) => {
+    const configs = catalogFor(m.key, cc);
+    if (configs.length === 0) return [];
+    if (configs.length < 2) return [make(m.key)];
+    const styles = storagesFor(m.key, cc);
+    return [make(m.key), ...(styles.length > 1 ? styles.map((s) => make(m.key, s)) : []), ...configs.map((x) => make(m.key, x.storage, x.color))];
+  });
+  const products = [...phones, ...gear];
   const bySlug = new Map(products.map((p) => [p.slug, p]));
-  // Only the US tracks the other products: asked for one here, the answer is the country's first phone.
+  // A product this country does not sell (Apple HomeView in most of them) answers with the country's first phone.
   const productFor = (key: ProductKey, storage?: string, color?: string): Product => {
-    const model: ModelKey = isGearKey(key) ? MODELS[0].key : key;
+    const model: ProductKey = bySlug.has(usTree.productSlug(key)) ? key : MODELS[0].key;
     const s = storage && storagesFor(model, cc).includes(storage) ? storage : undefined;
     const k = color && colorsFor(model, undefined, cc).includes(color) ? color : undefined;
     return bySlug.get(usTree.productSlug(model, s, k)) ?? bySlug.get(usTree.productSlug(model, s)) ?? bySlug.get(usTree.productSlug(model))!;

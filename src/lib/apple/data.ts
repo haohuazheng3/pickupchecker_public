@@ -45,6 +45,7 @@ import mxCatalog from "../../../data/apple/mx/catalog.json";
 import mxStores from "../../../data/apple/mx/stores.json";
 import trCatalog from "../../../data/apple/tr/catalog.json";
 import trStores from "../../../data/apple/tr/stores.json";
+import intlGear from "../../../data/apple/gear-intl.json";
 import type { CountryCode } from "./countries";
 import type { RawCatalogItem, RawIntlStore } from "./catalog-core";
 
@@ -59,3 +60,10 @@ export const RAW_INTL_CATALOG: Record<Exclude<CountryCode, "us">, RawCatalogItem
   ca: caCatalog, uk: ukCatalog, au: auCatalog, de: deCatalog, fr: frCatalog, it: itCatalog, es: esCatalog, jp: jpCatalog, kr: krCatalog,
   hk: hkCatalog, sg: sgCatalog, ae: aeCatalog, ch: chCatalog, nl: nlCatalog, se: seCatalog, tw: twCatalog, at: atCatalog, be: beCatalog, mx: mxCatalog, tr: trCatalog,
 };
+
+/**
+ * The other countries' products that are not phones (catalog-core GEAR), read from apple.com's buy pages on
+ * 2026-12-06: Apple TV 4K is sold in all 20, Apple HomeView in Canada, the UK, Australia and Singapore only. One
+ * file for all of them (a country has 1 or 7 rows); the US rows are data/apple/gear.json.
+ */
+export const RAW_INTL_GEAR: Record<Exclude<CountryCode, "us">, RawCatalogItem[]> = intlGear;

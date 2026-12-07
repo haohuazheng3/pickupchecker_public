@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { ALL_MODELS, MODELS, STORES, statesWithStores, citiesWithStores, storePath, cityPath, hasStatePage, storesOf, placeTarget, mapPath, restocksPath } from "@/lib/apple/catalog";
+import { ALL_MODELS, MODELS, STORES, isGearKey, statesWithStores, citiesWithStores, storePath, cityPath, hasStatePage, storesOf, placeTarget, mapPath, restocksPath } from "@/lib/apple/catalog";
 import { INTL_CODES, prefixOf, type CountryCode } from "@/lib/apple/countries";
 import { latestEventPerStore } from "@/lib/stock/queries";
 import { PRODUCTS, US, productPath } from "@/lib/seo/products";
@@ -33,8 +33,10 @@ export function countryEntries(cc: Exclude<CountryCode, "us">, base: string, now
   }
   for (const s of stores) out.push({ url: `${base}${storePath(s)}`, lastModified: latestOf([s.storeNumber]), changeFrequency: "hourly", priority: 0.8 });
   for (const m of MODELS) out.push({ url: `${base}${p}/stock/${m.slug}`, lastModified: now, changeFrequency: "always", priority: 0.75 });
-  // Every storage, colour and exact configuration page of the country (indexable since 2026-11-18, owner).
   const t = treeOf(cc);
+  // The other tracked products the country sells (Apple TV 4K everywhere, Apple HomeView in four of them).
+  for (const pr of t.products.filter((x) => x.kind === "model" && isGearKey(x.model))) out.push({ url: `${base}${productPath(pr, t.root)}`, lastModified: now, changeFrequency: "always", priority: 0.7 });
+  // Every storage, colour and exact configuration page of the country (indexable since 2026-11-18, owner).
   for (const pr of t.products.filter((x) => x.kind !== "model")) out.push({ url: `${base}${productPath(pr, t.root)}`, lastModified: now, changeFrequency: "hourly", priority: 0.5 });
   out.push({ url: `${base}${restocksPath(cc)}`, lastModified: now, changeFrequency: "hourly", priority: 0.5 });
   out.push({ url: `${base}${mapPath(cc)}`, lastModified: now, changeFrequency: "hourly", priority: 0.5 });

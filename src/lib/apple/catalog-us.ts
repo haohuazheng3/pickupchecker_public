@@ -26,13 +26,13 @@ export const ALL_PART_NUMBERS: string[] = CATALOG.map((c) => c.partNumber);
 /** The US products that are not phones: Apple HomeView (6 configurations) and Apple TV 4K (1), USD. See catalog-core.ts GEAR. */
 export const GEAR_CATALOG: CatalogItem[] = (usGear as RawCatalogItem[]).map((c) => ({ ...c }));
 
-/** Their part numbers (the US sweep asks them on its slow lane, stock/sweep.ts buildGearTasks). */
+/** Their part numbers (the US sweep asks them every round, stock/sweep.ts buildGearTasks). */
 export const GEAR_PART_NUMBERS: string[] = GEAR_CATALOG.map((c) => c.partNumber);
 
 const US_ONLY = createCatalog({ us: STORES }, { us: CATALOG }, { us: GEAR_CATALOG });
 
 export const {
-  catalogOf, gearOf, catalogFor, storagesFor, colorsFor, partNumbersFor, PART_INDEX, partNumbersOf, gearPartsOf, priceFor, itemFor, hasOwnPartNumbers,
+  catalogOf, gearOf, catalogFor, storagesFor, colorsFor, partNumbersFor, PART_INDEX, partNumbersOf, gearPartsOf, priceFor, itemFor, hasOwnPartNumbers, hasOwnGearParts,
   storesOf, ALL_STORES, STORE_INDEX, countryOfStore, storeInCountry, partNumbersForStore, storeByNumber,
   statesWithStores, storesNear, citiesWithStores, cityBySlug,
   statePath, hasStatePage, isOneStoreState, cityPath, isOneStoreCity, placeTarget,

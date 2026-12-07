@@ -35,7 +35,7 @@ export function buildPhoneCatalog(cc: CountryCode = "us", lang: Lang = "en"): Ph
   const configs = {} as PhoneCatalog["configs"];
   for (const m of ALL_MODELS) {
     const list = catalogFor(m.key, cc);
-    // The other tracked products only where the country has them (the US): no empty tab elsewhere.
+    // The other tracked products only where the country sells them (Apple HomeView in five countries): no empty tab elsewhere.
     if (isGearKey(m.key) && list.length === 0) continue;
     configs[m.key] = list.map((c) => {
       const row = { storage: c.storage, color: c.color, price: c.price, partNumber: c.partNumber };

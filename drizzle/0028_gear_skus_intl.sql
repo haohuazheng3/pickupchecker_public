@@ -1,0 +1,40 @@
+-- 2026-12-07: Apple HomeView and Apple TV 4K are tracked in every country that sells them (data/apple/gear-intl.json):
+-- Apple TV 4K in all 20 other countries, Apple HomeView in Canada, the UK, Australia and Singapore.
+-- skus is the admin's part list, one row per part number (a part several countries share is one row; price_usd is
+-- for US parts only, as scripts/seed.ts writes it). Stock rows do not depend on it. Idempotent.
+INSERT INTO "skus" ("part_number", "sku", "model", "model_name", "storage", "color", "price_usd", "active") VALUES
+  ('MDH14VC/A', 'MDH14', 'homeview', 'Apple HomeView', 'Tabletop', 'Silver', NULL, true),
+  ('MDH24VC/A', 'MDH24', 'homeview', 'Apple HomeView', 'Tabletop', 'Space Gray', NULL, true),
+  ('MDH34VC/A', 'MDH34', 'homeview', 'Apple HomeView', 'Tabletop', 'Starlight', NULL, true),
+  ('MDH44VC/A', 'MDH44', 'homeview', 'Apple HomeView', 'Tabletop', 'Rose Pink', NULL, true),
+  ('MDV64VC/A', 'MDV64', 'homeview', 'Apple HomeView', 'Wall-mounted', 'Silver', NULL, true),
+  ('MDV74VC/A', 'MDV74', 'homeview', 'Apple HomeView', 'Wall-mounted', 'Space Gray', NULL, true),
+  ('MLFF4VC/A', 'MLFF4', 'apple-tv-4k', 'Apple TV 4K', '128GB', 'Black', NULL, true),
+  ('MDH14B/A', 'MDH14', 'homeview', 'Apple HomeView', 'Tabletop', 'Silver', NULL, true),
+  ('MDH24B/A', 'MDH24', 'homeview', 'Apple HomeView', 'Tabletop', 'Space Gray', NULL, true),
+  ('MDH34B/A', 'MDH34', 'homeview', 'Apple HomeView', 'Tabletop', 'Starlight', NULL, true),
+  ('MDH44B/A', 'MDH44', 'homeview', 'Apple HomeView', 'Tabletop', 'Rose Pink', NULL, true),
+  ('MDV64ZD/A', 'MDV64', 'homeview', 'Apple HomeView', 'Wall-mounted', 'Silver', NULL, true),
+  ('MDV74ZD/A', 'MDV74', 'homeview', 'Apple HomeView', 'Wall-mounted', 'Space Gray', NULL, true),
+  ('MLFF4B/A', 'MLFF4', 'apple-tv-4k', 'Apple TV 4K', '128GB', 'Black', NULL, true),
+  ('MDH14X/A', 'MDH14', 'homeview', 'Apple HomeView', 'Tabletop', 'Silver', NULL, true),
+  ('MDH24X/A', 'MDH24', 'homeview', 'Apple HomeView', 'Tabletop', 'Space Gray', NULL, true),
+  ('MDH34X/A', 'MDH34', 'homeview', 'Apple HomeView', 'Tabletop', 'Starlight', NULL, true),
+  ('MDH44X/A', 'MDH44', 'homeview', 'Apple HomeView', 'Tabletop', 'Rose Pink', NULL, true),
+  ('MDV64ZP/A', 'MDV64', 'homeview', 'Apple HomeView', 'Wall-mounted', 'Silver', NULL, true),
+  ('MDV74ZP/A', 'MDV74', 'homeview', 'Apple HomeView', 'Wall-mounted', 'Space Gray', NULL, true),
+  ('MLFF4X/A', 'MLFF4', 'apple-tv-4k', 'Apple TV 4K', '128GB', 'Black', NULL, true),
+  ('MLFF4FD/A', 'MLFF4', 'apple-tv-4k', 'Apple TV 4K', '128GB', 'Black', NULL, true),
+  ('MLFF4T/A', 'MLFF4', 'apple-tv-4k', 'Apple TV 4K', '128GB', 'Black', NULL, true),
+  ('MLFF4HY/A', 'MLFF4', 'apple-tv-4k', 'Apple TV 4K', '128GB', 'Black', NULL, true),
+  ('MLFF4J/A', 'MLFF4', 'apple-tv-4k', 'Apple TV 4K', '128GB', 'Black', NULL, true),
+  ('MLFF4KH/A', 'MLFF4', 'apple-tv-4k', 'Apple TV 4K', '128GB', 'Black', NULL, true),
+  ('MLFF4ZP/A', 'MLFF4', 'apple-tv-4k', 'Apple TV 4K', '128GB', 'Black', NULL, true),
+  ('MDH14ZP/A', 'MDH14', 'homeview', 'Apple HomeView', 'Tabletop', 'Silver', NULL, true),
+  ('MDH24ZP/A', 'MDH24', 'homeview', 'Apple HomeView', 'Tabletop', 'Space Gray', NULL, true),
+  ('MDH34ZP/A', 'MDH34', 'homeview', 'Apple HomeView', 'Tabletop', 'Starlight', NULL, true),
+  ('MDH44ZP/A', 'MDH44', 'homeview', 'Apple HomeView', 'Tabletop', 'Rose Pink', NULL, true),
+  ('MLFF4TA/A', 'MLFF4', 'apple-tv-4k', 'Apple TV 4K', '128GB', 'Black', NULL, true),
+  ('MLFF4E/A', 'MLFF4', 'apple-tv-4k', 'Apple TV 4K', '128GB', 'Black', NULL, true),
+  ('MLFF4TZ/A', 'MLFF4', 'apple-tv-4k', 'Apple TV 4K', '128GB', 'Black', NULL, true)
+ON CONFLICT ("part_number") DO NOTHING;

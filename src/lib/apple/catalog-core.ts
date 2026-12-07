@@ -292,9 +292,12 @@ export function storesIndexPath(cc: CountryCode = "us"): string {
 
 /** apple.com buy page for a model family (the 18 Pro Max is a display option under iphone-18-pro). */
 export function appleFamilyUrl(model: ProductKey, cc: CountryCode = "us"): string {
-  // Sold in the US only; both URLs are Apple's own buy pages (2026-12-06).
-  if (model === "homeview") return "https://www.apple.com/shop/buy-home/apple-homeview";
-  if (model === "apple-tv-4k") return "https://www.apple.com/shop/buy-tv/apple-tv-4k";
+  // Apple's own buy pages, the same path under every country's store (each read on 2026-12-06).
+  if (isGearKey(model)) {
+    const c = COUNTRIES[cc];
+    const store = cc === "us" || !c?.shopPath ? "" : `/${c.shopPath}`;
+    return `https://www.apple.com${store}/shop/${model === "homeview" ? "buy-home/apple-homeview" : "buy-tv/apple-tv-4k"}`;
+  }
   const family = model === "duo" ? "iphone-duo" : "iphone-18-pro";
   if (cc !== "us") return appleShopUrl(COUNTRIES[cc], family);
   return `https://www.apple.com/shop/buy-iphone/${family}`;
@@ -382,7 +385,7 @@ const own = <T,>(rec: Partial<Record<CountryCode, T>>, cc: string): T | undefine
 export function createCatalog(
   storesBy: Partial<Record<CountryCode, Store[]>>,
   catalogsBy: Partial<Record<CountryCode, CatalogItem[]>>,
-  /** The products that are not phones, per country (GEAR; today the US only). */
+  /** The products that are not phones, per country (GEAR): Apple TV 4K everywhere, Apple HomeView in five countries. */
   gearBy: Partial<Record<CountryCode, CatalogItem[]>> = {},
 ) {
   const codes = ALL_CODES.filter((cc) => Object.hasOwn(storesBy, cc) || Object.hasOwn(catalogsBy, cc));
@@ -394,7 +397,7 @@ export function createCatalog(
     return own(catalogsBy, cc) ?? [];
   }
 
-  /** One country's products that are not phones (the US: HomeView and Apple TV 4K; elsewhere none). */
+  /** One country's products that are not phones: Apple TV 4K, and Apple HomeView where Apple sells it (US, CA, UK, AU, SG). */
   function gearOf(cc: CountryCode = "us"): CatalogItem[] {
     return own(gearBy, cc) ?? [];
   }
@@ -440,7 +443,7 @@ export function createCatalog(
   }
 
   const GEAR_PARTS_OF = new Map<CountryCode, string[]>(codes.map((cc) => [cc, gearOf(cc).map((c) => c.partNumber)]));
-  /** One country's part numbers of the products that are not phones (the US: 7; elsewhere none). */
+  /** One country's part numbers of the products that are not phones (7 where the HomeView is sold, else 1). */
   function gearPartsOf(cc: CountryCode = "us"): string[] {
     return GEAR_PARTS_OF.get(cc) ?? [];
   }
@@ -472,6 +475,16 @@ export function createCatalog(
   }
   function hasOwnPartNumbers(cc: CountryCode): boolean {
     return !SHARED.has(cc);
+  }
+  /** The same for the products that are not phones (MLFF4FD/A is the Apple TV 4K of six countries, MDV64ZP/A a HomeView of two). */
+  const SHARED_GEAR = new Set<CountryCode>();
+  {
+    const owners = new Map<string, Set<CountryCode>>();
+    for (const cc of codes) for (const p of gearPartsOf(cc)) owners.set(p, (owners.get(p) ?? new Set()).add(cc));
+    for (const set of owners.values()) if (set.size > 1) for (const cc of set) SHARED_GEAR.add(cc);
+  }
+  function hasOwnGearParts(cc: CountryCode): boolean {
+    return !SHARED_GEAR.has(cc);
   }
 
   /* ---------------- stores */
@@ -639,7 +652,7 @@ export function createCatalog(
   }
 
   return {
-    catalogOf, gearOf, catalogFor, storagesFor, colorsFor, partNumbersFor, PART_INDEX, partNumbersOf, gearPartsOf, priceFor, itemFor, hasOwnPartNumbers,
+    catalogOf, gearOf, catalogFor, storagesFor, colorsFor, partNumbersFor, PART_INDEX, partNumbersOf, gearPartsOf, priceFor, itemFor, hasOwnPartNumbers, hasOwnGearParts,
     storesOf, ALL_STORES, STORE_INDEX, countryOfStore, storeInCountry, partNumbersForStore, storeByNumber,
     statesWithStores, storesNear, citiesWithStores, cityBySlug,
     statePath, hasStatePage, isOneStoreState, cityPath, isOneStoreCity, placeTarget,

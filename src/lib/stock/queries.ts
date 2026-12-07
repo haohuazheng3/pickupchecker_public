@@ -1,7 +1,7 @@
 import { desc, eq, gt, inArray, sql, and, isNull, type SQL } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db, hasDatabase, schema } from "../db";
-import { PART_INDEX, STORE_INDEX, MODELS, gearPartsOf, itemFor, modelKeyFor, phoneKeyFor, partNumbersFor, partNumbersOf, storesOf, countryOfStore, hasOwnPartNumbers, type ModelKey, type ProductKey, type CatalogItem, type Store } from "../apple/catalog";
+import { PART_INDEX, STORE_INDEX, MODELS, gearPartsOf, itemFor, modelKeyFor, phoneKeyFor, partNumbersFor, partNumbersOf, storesOf, countryOfStore, hasOwnPartNumbers, hasOwnGearParts, type ModelKey, type ProductKey, type CatalogItem, type Store } from "../apple/catalog";
 import type { CountryCode } from "../apple/countries";
 import { recordError, errorMessage } from "../errors";
 import { reportSeries, type ReportInput, type ReportSeries } from "../restockReports";
@@ -40,15 +40,17 @@ function wholeCountry(cc: CountryCode, storeNumbers: string[] | null | undefined
  * Pure: the filters that confine a read to `cc`. `storeNumbers` null/absent or covering the whole country means
  * "the country"; `parts` null means "every phone configuration". Returns null for a filter that is not needed.
  *
- * Where a country also tracks other products (the US: Apple HomeView, Apple TV 4K), a store list alone would
- * let their rows into every phone statistic of a state, city or store page, so there `parts` null becomes the
- * country's phone part numbers. A read of those products always names its parts.
+ * Where a country also tracks other products (Apple TV 4K everywhere, Apple HomeView in five countries), a
+ * store list alone would let their rows into every phone statistic of a country, state, city or store page, so
+ * there `parts` null becomes the country's phone part numbers. A read of those products always names its parts.
  */
 export function countryScope(cc: CountryCode, storeNumbers: string[] | null | undefined, parts: string[] | null | undefined): { stores: string[] | null; parts: string[] | null } {
   const p = parts ?? null;
   if (!wholeCountry(cc, storeNumbers)) return { stores: storeNumbers!, parts: p ?? (gearPartsOf(cc).length ? partNumbersOf(cc) : null) };
+  // Parts of the other products that another country sells too pin nothing: the country's store list does.
+  if (p && !hasOwnGearParts(cc) && p.some((x) => gearPartsOf(cc).includes(x))) return { stores: countryStoreNumbers(cc), parts: p };
   if (hasOwnPartNumbers(cc)) return { stores: null, parts: p ?? partNumbersOf(cc) };
-  return { stores: countryStoreNumbers(cc), parts: p };
+  return { stores: countryStoreNumbers(cc), parts: p ?? (gearPartsOf(cc).length ? partNumbersOf(cc) : null) };
 }
 
 /** The SQL conditions of a countryScope on a table with store_number / part_number columns. */
@@ -604,19 +606,35 @@ type PackedStatus = [string, string, 0 | 1 | 2, string | null, number, number, n
 const sec = (d: Date | null | undefined) => (d ? Math.round(new Date(d).getTime() / 1000) : 0);
 const fromSec = (n: number) => (n ? new Date(n * 1000).toISOString() : null);
 
+/** The read behind modelStock: every store's row for every configuration of a model in one country. */
+const readModelStock = async (model: ProductKey, cc: CountryCode): Promise<PackedStatus[]> => {
+  const parts = partNumbersFor(model, [], [], cc);
+  const rows = await must("model stock", () =>
+    db().select({ s: schema.storeSkuStatus.storeNumber, p: schema.storeSkuStatus.partNumber, st: schema.storeSkuStatus.status, q: schema.storeSkuStatus.quote, since: schema.storeSkuStatus.since, lc: schema.storeSkuStatus.lastCheckedAt, la: schema.storeSkuStatus.lastAvailableAt }).from(schema.storeSkuStatus).where(and(...scopeConds(countryScope(cc, null, parts), SSS))),
+  );
+  // Apple's quote is only shown for an available row; leaving the rest out keeps the entry small.
+  return rows.map((r) => [r.s, r.p, r.st === "available" ? 1 : r.st === "unavailable" ? 0 : 2, r.st === "available" ? r.q : null, sec(r.since), sec(r.lc), sec(r.la)]);
+};
+
 const cachedModelStock = unstable_cache(
-  async (model: ProductKey, cc: CountryCode): Promise<PackedStatus[]> => {
-    const parts = partNumbersFor(model, [], [], cc);
-    const rows = await must("model stock", () =>
-      db().select({ s: schema.storeSkuStatus.storeNumber, p: schema.storeSkuStatus.partNumber, st: schema.storeSkuStatus.status, q: schema.storeSkuStatus.quote, since: schema.storeSkuStatus.since, lc: schema.storeSkuStatus.lastCheckedAt, la: schema.storeSkuStatus.lastAvailableAt }).from(schema.storeSkuStatus).where(and(...scopeConds(countryScope(cc, null, parts), SSS))),
-    );
-    // Apple's quote is only shown for an available row; leaving the rest out keeps the entry small.
-    return rows.map((r) => [r.s, r.p, r.st === "available" ? 1 : r.st === "unavailable" ? 0 : 2, r.st === "available" ? r.q : null, sec(r.since), sec(r.lc), sec(r.la)]);
-  },
+  readModelStock,
   ["seo-model-stock-v2"],
   // The poller sweeps every ~15 s: a 15 s cache keeps thousands of product pages to one read per model.
   { revalidate: 15 },
 );
+
+/**
+ * A cached entry whose newest check is older than this is not shown. The data cache hands a stale entry to the
+ * first request after a quiet spell and refreshes it behind that request, so a page nobody had opened for half an
+ * hour told the next visitor or crawler "Checked 36m ago" with half-hour-old stock while the poller had checked
+ * every store seconds before (seen 2026-12-07 on /stock/apple-homeview and /tr/stock/iphone-18-pro). Such an
+ * entry is read again from the database for that request. When polling of the country really has stopped the
+ * second read says the same and is what the page shows; the 5-second memo bounds it to one read per process.
+ */
+export const MODEL_STOCK_STALE_MS = 45_000;
+export function staleStockEntry(newestCheckSec: number, nowMs: number): boolean {
+  return newestCheckSec > 0 && nowMs - newestCheckSec * 1000 > MODEL_STOCK_STALE_MS;
+}
 
 const STATUS = ["unavailable", "available", "unknown"] as const;
 const memo = new Map<string, { at: number; rows: Promise<PartStatus[]> }>();
@@ -627,7 +645,11 @@ export async function modelStock(model: ProductKey, country: CountryCode = "us")
   const key = `${country}|${model}`;
   const hit = memo.get(key);
   if (hit && Date.now() - hit.at < 5_000) return hit.rows;
-  const rows = outsideCache([] as PackedStatus[], () => cachedModelStock(model, country)).then((packed) =>
+  const rows = outsideCache([] as PackedStatus[], async () => {
+    const cached = await cachedModelStock(model, country);
+    const newest = cached.reduce((m, r) => Math.max(m, r[5]), 0);
+    return staleStockEntry(newest, Date.now()) ? await readModelStock(model, country).catch(() => cached) : cached;
+  }).then((packed) =>
     packed.map(([storeNumber, partNumber, st, quote, since, lc, la]) => ({ storeNumber, partNumber, status: STATUS[st], quote, since: fromSec(since), lastCheckedAt: fromSec(lc), lastAvailableAt: fromSec(la) })),
   );
   memo.set(key, { at: Date.now(), rows });

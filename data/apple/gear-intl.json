@@ -1,0 +1,86 @@
+{
+  "ca": [
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Silver", "partNumber": "MDH14VC/A", "sku": "MDH14", "price": 429, "currency": "CAD"},
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Space Gray", "partNumber": "MDH24VC/A", "sku": "MDH24", "price": 429, "currency": "CAD"},
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Starlight", "partNumber": "MDH34VC/A", "sku": "MDH34", "price": 429, "currency": "CAD"},
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Rose Pink", "partNumber": "MDH44VC/A", "sku": "MDH44", "price": 429, "currency": "CAD"},
+    {"model": "Apple HomeView", "storage": "Wall-mounted", "color": "Silver", "partNumber": "MDV64VC/A", "sku": "MDV64", "price": 429, "currency": "CAD"},
+    {"model": "Apple HomeView", "storage": "Wall-mounted", "color": "Space Gray", "partNumber": "MDV74VC/A", "sku": "MDV74", "price": 429, "currency": "CAD"},
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4VC/A", "sku": "MLFF4", "price": 429, "currency": "CAD"}
+  ],
+  "uk": [
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Silver", "partNumber": "MDH14B/A", "sku": "MDH14", "price": 299, "currency": "GBP"},
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Space Gray", "partNumber": "MDH24B/A", "sku": "MDH24", "price": 299, "currency": "GBP"},
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Starlight", "partNumber": "MDH34B/A", "sku": "MDH34", "price": 299, "currency": "GBP"},
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Rose Pink", "partNumber": "MDH44B/A", "sku": "MDH44", "price": 299, "currency": "GBP"},
+    {"model": "Apple HomeView", "storage": "Wall-mounted", "color": "Silver", "partNumber": "MDV64ZD/A", "sku": "MDV64", "price": 299, "currency": "GBP"},
+    {"model": "Apple HomeView", "storage": "Wall-mounted", "color": "Space Gray", "partNumber": "MDV74ZD/A", "sku": "MDV74", "price": 299, "currency": "GBP"},
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4B/A", "sku": "MLFF4", "price": 299, "currency": "GBP"}
+  ],
+  "au": [
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Silver", "partNumber": "MDH14X/A", "sku": "MDH14", "price": 449, "currency": "AUD"},
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Space Gray", "partNumber": "MDH24X/A", "sku": "MDH24", "price": 449, "currency": "AUD"},
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Starlight", "partNumber": "MDH34X/A", "sku": "MDH34", "price": 449, "currency": "AUD"},
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Rose Pink", "partNumber": "MDH44X/A", "sku": "MDH44", "price": 449, "currency": "AUD"},
+    {"model": "Apple HomeView", "storage": "Wall-mounted", "color": "Silver", "partNumber": "MDV64ZP/A", "sku": "MDV64", "price": 449, "currency": "AUD"},
+    {"model": "Apple HomeView", "storage": "Wall-mounted", "color": "Space Gray", "partNumber": "MDV74ZP/A", "sku": "MDV74", "price": 449, "currency": "AUD"},
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4X/A", "sku": "MLFF4", "price": 449, "currency": "AUD"}
+  ],
+  "de": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4FD/A", "sku": "MLFF4", "price": 349, "currency": "EUR"}
+  ],
+  "fr": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4FD/A", "sku": "MLFF4", "price": 349, "currency": "EUR"}
+  ],
+  "it": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4T/A", "sku": "MLFF4", "price": 349, "currency": "EUR"}
+  ],
+  "es": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4HY/A", "sku": "MLFF4", "price": 349, "currency": "EUR"}
+  ],
+  "jp": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4J/A", "sku": "MLFF4", "price": 49800, "currency": "JPY"}
+  ],
+  "kr": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4KH/A", "sku": "MLFF4", "price": 449000, "currency": "KRW"}
+  ],
+  "hk": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4ZP/A", "sku": "MLFF4", "price": 2399, "currency": "HKD"}
+  ],
+  "sg": [
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Silver", "partNumber": "MDH14ZP/A", "sku": "MDH14", "price": 399, "currency": "SGD"},
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Space Gray", "partNumber": "MDH24ZP/A", "sku": "MDH24", "price": 399, "currency": "SGD"},
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Starlight", "partNumber": "MDH34ZP/A", "sku": "MDH34", "price": 399, "currency": "SGD"},
+    {"model": "Apple HomeView", "storage": "Tabletop", "color": "Rose Pink", "partNumber": "MDH44ZP/A", "sku": "MDH44", "price": 399, "currency": "SGD"},
+    {"model": "Apple HomeView", "storage": "Wall-mounted", "color": "Silver", "partNumber": "MDV64ZP/A", "sku": "MDV64", "price": 399, "currency": "SGD"},
+    {"model": "Apple HomeView", "storage": "Wall-mounted", "color": "Space Gray", "partNumber": "MDV74ZP/A", "sku": "MDV74", "price": 399, "currency": "SGD"},
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4ZP/A", "sku": "MLFF4", "price": 399, "currency": "SGD"}
+  ],
+  "ae": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4B/A", "sku": "MLFF4", "price": 1199, "currency": "AED"}
+  ],
+  "ch": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4FD/A", "sku": "MLFF4", "price": 299, "currency": "CHF"}
+  ],
+  "nl": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4FD/A", "sku": "MLFF4", "price": 349, "currency": "EUR"}
+  ],
+  "se": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4HY/A", "sku": "MLFF4", "price": 3995, "currency": "SEK"}
+  ],
+  "tw": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4TA/A", "sku": "MLFF4", "price": 9900, "currency": "TWD"}
+  ],
+  "at": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4FD/A", "sku": "MLFF4", "price": 349, "currency": "EUR"}
+  ],
+  "be": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4FD/A", "sku": "MLFF4", "price": 349, "currency": "EUR"}
+  ],
+  "mx": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4E/A", "sku": "MLFF4", "price": 6299, "currency": "MXN"}
+  ],
+  "tr": [
+    {"model": "Apple TV 4K", "storage": "128GB", "color": "Black", "partNumber": "MLFF4TZ/A", "sku": "MLFF4", "price": 22499, "currency": "TRY"}
+  ]
+}
