@@ -8,6 +8,8 @@ import type { Locale } from "@/lib/i18n/locales";
 import { dict } from "@/lib/i18n/dict";
 import { cityPages, regionPages, storeRefs } from "@/lib/seo/countryLinks";
 import { cityLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
+import { GEAR } from "@/lib/apple/catalog-core";
+import { gearQuestionsOf } from "@/content/gear-questions";
 
 /** English pages keep the US-wide footer; a native version gets its own country's links in its language. */
 export function Footer({ loc }: { loc: Locale }) {
@@ -78,6 +80,15 @@ export function Footer({ loc }: { loc: Locale }) {
             <li><Link href="/iphone-duo-stock-api" className="hover:text-ink">Free stock API</Link></li>
           </ul>
         </div>
+        {GEAR.map((g) => (
+          <div key={g.key} className="hairline mt-6 pt-5 text-sm">
+            <div className="eyebrow mb-3">{g.name} questions</div>
+            <ul className="flex flex-wrap gap-x-4 gap-y-2 text-ink-2">
+              <li><Link href={`/stock/${g.slug}`} className="hover:text-ink">{g.name} stock</Link></li>
+              {gearQuestionsOf(g.key).map((q) => <li key={q.slug}><Link href={`/${q.slug}`} className="hover:text-ink">{q.label}</Link></li>)}
+            </ul>
+          </div>
+        ))}
         <div className="hairline mt-6 pt-5 text-sm">
           <div className="eyebrow mb-3">Countries</div>
           <ul className="flex flex-wrap gap-x-4 gap-y-2 text-ink-2">

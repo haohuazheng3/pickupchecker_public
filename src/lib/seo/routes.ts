@@ -1,9 +1,10 @@
-import { MODELS, STORES, citySlug, citiesWithStores, stateSlug, statesWithStores, storePath, statePath, hasStatePage, storesOf, placeTarget } from "@/lib/apple/catalog";
+import { MODELS, STORES, catalogFor, citySlug, citiesWithStores, stateSlug, statesWithStores, storePath, statePath, hasStatePage, storesOf, placeTarget } from "@/lib/apple/catalog";
 import { countryFromPrefix, type CountryCode } from "@/lib/apple/countries";
 import { nativeLocale, pathInLocale } from "@/lib/i18n/locales";
 import { productBySlug, productFor, productPath, resolvePlace } from "./products";
 import { treeOf } from "./tree";
 import { restockPlaceTarget } from "@/lib/content/restockPlaces";
+import { GEAR_COUNTRY_QUESTION_SLUGS, GEAR_QUESTION_SLUGS, gearQuestion } from "@/content/gear-questions";
 /** The old blog had one thin post; its topic lives on the 18 Pro stock page. Everything else under /blog goes home. */
 const RETIRED: Record<string, string> = { "/blog/how-to-find-iphone-18-pro-in-stock-near-you": "/stock/iphone-18-pro" };
 /**
@@ -39,6 +40,8 @@ export const TOP_LEVEL: ReadonlySet<string> = new Set([
   "iphone-duo-stock-api",
   // The proof pages (2026-11-09): the live service report and the dated tracker comparison.
   "service-report", "iphone-stock-tracker-comparison",
+  // The question pages of the other tracked products (Apple HomeView, Apple TV 4K; content/gear-questions.ts).
+  ...GEAR_QUESTION_SLUGS,
 ]);
 
 /** Question pages that exist for every country under its prefix (/ca/iphone-duo-restock-times …). */
@@ -75,7 +78,7 @@ export function publicRouteCheck(pathname: string, search = ""): { notFound: tru
   if (parts[0] && /^[a-z]{2}-[a-z]{2}$/.test(parts[0])) {
     const loc = nativeLocale(parts[0]);
     if (!loc) return { notFound: true };
-    const r = countryRouteCheck(loc.cc, parts.slice(1), search);
+    const r = countryRouteCheck(loc.cc, parts.slice(1), search, true);
     return r && "redirect" in r ? { redirect: pathInLocale(r.redirect, loc) } : r;
   }
   // Two letters first: another country's tree (/ca, /uk/stores/…). No top-level route of the site has two letters.
@@ -148,9 +151,14 @@ export function publicRouteCheck(pathname: string, search = ""): { notFound: tru
  * restock log and map. Anything else under the prefix is a 404; a place URL that is not its place's page 308s
  * to the one that is (Glasgow's region → its city, Austria's store index → its only store, Tokyo → Tokyo city…).
  */
-function countryRouteCheck(cc: CountryCode, rest: string[], search: string): { notFound: true } | { redirect: string } | null {
+function countryRouteCheck(cc: CountryCode, rest: string[], search: string, native = false): { notFound: true } | { redirect: string } | null {
   if (rest.length === 0) return null;
   const [head, ...tail] = rest;
+  // /{cc}/apple-tv-4k-restock-times: the English tree of a country that sells the product, nowhere else.
+  if (GEAR_COUNTRY_QUESTION_SLUGS.includes(head)) {
+    const q = gearQuestion(head);
+    return tail.length === 0 && !native && q && catalogFor(q.key, cc).length > 0 ? null : { notFound: true };
+  }
   if (head === "stores") {
     if (tail.length <= 2) {
       const t = placeTarget(cc, tail[0], tail[1]);

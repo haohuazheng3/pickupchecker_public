@@ -43,6 +43,7 @@ import { Dot } from "@/components/stock/StatusBits";
 import { PRODUCT_TITLES } from "@/content/titles";
 import { PRODUCT_COPY } from "@/content/product-pages";
 import { GEAR_CHECKS, GEAR_FACETS, GEAR_FACETS_FR, GEAR_LISTING_TIME, gearCopy, gearIntro } from "@/content/gear-pages";
+import { GEAR_COUNTRY_QUESTION_SLUGS, gearQuestionsOf } from "@/content/gear-questions";
 import { getFacts, emptyFacts } from "@/lib/content/facts";
 import { Inline } from "@/components/content/Inline";
 import { Figure } from "@/components/content/Figure";
@@ -394,6 +395,10 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
         {place.level === "state" && siblings.length > 0 && <LinkRow title={us ? "Neighboring states" : V.otherRegions(c)} links={siblings.map((s) => ({ href: productPath(product, s.place), label: placeName(s.place, lang), meta: `${s.inStock}/${s.stores}` }))} />}
         {(place.level === "city" || place.level === "store") && place.state && t.regionPlace(place.state) && (
           <LinkRow title={V.elsewhereIn(regionLabel(c.cc, place.state, lang))} links={[t.regionPlace(place.state)!, ...(place.level === "store" && place.city ? [t.cityPlace(place.state, place.city)].filter((x): x is Place => Boolean(x)) : [])].map((x) => ({ href: productPath(product, x), label: placeName(x, lang) }))} />
+        )}
+        {/* The product's question pages (English trees): every one in the US, the restock-times page elsewhere. */}
+        {gearKey && gear && !loc.native && (
+          <LinkRow title={`${product.name} questions`} links={gearQuestionsOf(gearKey).filter((q) => us || GEAR_COUNTRY_QUESTION_SLUGS.includes(q.slug)).map((q) => ({ href: `${prefixOf(c.cc)}/${q.slug}`, label: q.label }))} />
         )}
         <LinkRow title={C.more} links={[
           { href: placePagePath(place), label: top ? (us ? "Every Apple Store" : V.everyAppleStoreIn(c)) : gear ? `Apple Stores ${where}` : V.everyIphone(where) },

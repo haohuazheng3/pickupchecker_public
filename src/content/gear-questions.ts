@@ -1,0 +1,66 @@
+/**
+ * The question pages of the other tracked products (Apple HomeView, Apple TV 4K): the same set of questions the
+ * iPhone Duo has a page for, one page per product and question, all drawn by one template
+ * (components/pages/GearQuestionPage.tsx) from the product's own live rows. English only.
+ *
+ * The restock-times page also exists per country that sells the product (/{cc}/{slug}-restock-times, the English
+ * tree only); the others are US pages, as the Duo's are. "Which version restocks most" needs more than one version,
+ * so only the Apple HomeView has it.
+ */
+import { GEAR, type GearKey } from "@/lib/apple/catalog-core";
+
+export type GearQuestionKind = "restock-times" | "back-in-stock" | "stock-checker" | "stock-alerts" | "near-me" | "where-to-buy" | "sell-out-times" | "restocks-most";
+
+export interface GearQuestion {
+  key: GearKey;
+  kind: GearQuestionKind;
+  /** The path segment: "apple-homeview-restock-times". */
+  slug: string;
+  /** <title>, without the site name (≤ 60 characters). */
+  title: string;
+  /** The question the page answers, as its H1. */
+  h1: string;
+  /** The link text other pages use for it. */
+  label: string;
+}
+
+const KINDS: { kind: GearQuestionKind; slug: (base: string) => string; title: (n: string) => string; h1: (n: string) => string; label: (n: string) => string; only?: GearKey }[] = [
+  { kind: "restock-times", slug: (b) => `${b}-restock-times`, title: (n) => `When Does Apple Restock the ${n}? Hour by Hour`, h1: (n) => `When does Apple restock the ${n}?`, label: (n) => `When Apple restocks the ${n}` },
+  { kind: "back-in-stock", slug: (b) => `${b}-back-in-stock`, title: (n) => `Is the ${n} Back in Stock? Apple Stores, Live`, h1: (n) => `Is the ${n} back in stock right now?`, label: (n) => `Is the ${n} back in stock?` },
+  { kind: "stock-checker", slug: (b) => `${b}-stock-checker`, title: (n) => `${n} Stock Checker: Every Apple Store, Live`, h1: (n) => `${n} stock checker: which Apple Stores have it right now?`, label: (n) => `${n} stock checker` },
+  { kind: "stock-alerts", slug: (b) => `${b}-stock-alerts`, title: (n) => `${n} Stock Alerts: A Push When a Store Restocks`, h1: (n) => `How do I get an alert when the ${n} is back in stock?`, label: (n) => `${n} stock alerts` },
+  { kind: "near-me", slug: (b) => `${b}-near-me`, title: (n) => `${n} in Stock Near Me: Apple Stores With It Now`, h1: (n) => `Which Apple Stores have the ${n} in stock near me right now?`, label: (n) => `${n} near me` },
+  { kind: "where-to-buy", slug: (b) => `where-to-buy-${b}`, title: (n) => `Where to Buy the ${n} Today: Stores With Stock`, h1: (n) => `Where can I buy the ${n} today?`, label: (n) => `Where to buy the ${n}` },
+  { kind: "sell-out-times", slug: (b) => `${b}-sell-out-times`, title: (n) => `How Fast Does the ${n} Sell Out? Timed`, h1: (n) => `How fast does the ${n} sell out at Apple Stores?`, label: (n) => `How fast the ${n} sells out` },
+  { kind: "restocks-most", slug: (b) => `which-${b}-restocks-most`, title: (n) => `Which ${n} Restocks Most? All 6 Versions`, h1: (n) => `Which ${n} version restocks most and stays in stock longest?`, label: (n) => `Which ${n} restocks most`, only: "homeview" },
+];
+
+export const GEAR_QUESTIONS: GearQuestion[] = GEAR.flatMap((g) =>
+  KINDS.filter((k) => !k.only || k.only === g.key).map((k) => ({ key: g.key, kind: k.kind, slug: k.slug(g.slug), title: k.title(g.name), h1: k.h1(g.name), label: k.label(g.name) })),
+);
+
+/** Top-level slugs (seo/routes.ts TOP_LEVEL, the sitemap, llms.txt). */
+export const GEAR_QUESTION_SLUGS: string[] = GEAR_QUESTIONS.map((q) => q.slug);
+
+/** The ones that also exist under a country prefix: /{cc}/apple-tv-4k-restock-times. */
+export const GEAR_COUNTRY_QUESTION_SLUGS: string[] = GEAR_QUESTIONS.filter((q) => q.kind === "restock-times").map((q) => q.slug);
+
+export function gearQuestion(slug: string): GearQuestion | undefined {
+  return GEAR_QUESTIONS.find((q) => q.slug === slug);
+}
+
+export function gearQuestionOf(key: GearKey, kind: GearQuestionKind): GearQuestion | undefined {
+  return GEAR_QUESTIONS.find((q) => q.key === key && q.kind === kind);
+}
+
+/** A product's question pages, in the order they are linked. */
+export function gearQuestionsOf(key: GearKey): GearQuestion[] {
+  return GEAR_QUESTIONS.filter((q) => q.key === key);
+}
+
+/** The first day each product's stores were checked: the US on 2026-12-06, every other country on 2026-12-07 (UTC). */
+export const GEAR_SINCE_US = "2026-12-06";
+export const GEAR_SINCE_INTL = "2026-12-07";
+export function gearSince(cc: string): string {
+  return cc === "us" ? GEAR_SINCE_US : GEAR_SINCE_INTL;
+}

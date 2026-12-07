@@ -22,6 +22,9 @@ export interface NearMeData {
   alertPattern: string;
   /** When the snapshot was taken, e.g. "Nov 3, 9:14 AM ET". */
   asOf: string;
+  /** The product, where it is not the iPhone Duo: its name ("Apple HomeView") and the badge's short word ("HomeView"). */
+  name?: string;
+  short?: string;
 }
 
 const SHOW = 10;
@@ -81,8 +84,8 @@ export function NearMeFinder({ data }: { data: NearMeData }) {
       : loc === "denied" ? "Location is off for this site. Type a ZIP instead."
         : loc === "unavailable" ? "This browser has no location service. Type a ZIP instead."
           : withStock.length > 0
-            ? `Listing the iPhone Duo right now (${data.asOf}) · Use my location or a ZIP sorts all ${STORES.length} US stores by distance from you`
-            : `None lists the iPhone Duo right now (${data.asOf}) · Use my location or a ZIP sorts all ${STORES.length} US stores by distance; the nearest are the ones to watch`;
+            ? `Listing the ${data.name ?? "iPhone Duo"} right now (${data.asOf}) · Use my location or a ZIP sorts all ${STORES.length} US stores by distance from you`
+            : `None lists the ${data.name ?? "iPhone Duo"} right now (${data.asOf}) · Use my location or a ZIP sorts all ${STORES.length} US stores by distance; the nearest are the ones to watch`;
 
   return (
     <div className="pane p-4 sm:p-5" data-tool="near-me">
@@ -106,7 +109,7 @@ export function NearMeFinder({ data }: { data: NearMeData }) {
                   {k > 0 && <div className="mt-0.5 text-xs text-ink-2">{configs.join(", ")}</div>}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${k > 0 ? "bg-accent text-[var(--accent-ink)]" : "bg-ink/10 text-ink-2"}`}>{k > 0 ? `Duo in stock: ${k} of ${data.total} configs` : "none right now"}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${k > 0 ? "bg-accent text-[var(--accent-ink)]" : "bg-ink/10 text-ink-2"}`}>{k > 0 ? `${data.short ?? "Duo"} in stock: ${k} of ${data.total} ${data.total === 1 ? "config" : "configs"}` : "none right now"}</span>
                   <Link href={alertFor(s.storeNumber)} className="text-xs font-medium text-ink underline-offset-2 hover:underline">Alert me</Link>
                 </div>
               </li>

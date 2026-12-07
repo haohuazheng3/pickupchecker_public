@@ -9,7 +9,7 @@
 import { unstable_cache } from "next/cache";
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { db, hasDatabase, schema } from "../db";
-import { PART_INDEX, citySlug, hasStatePage, partNumbersFor, statePath, stateSlug, statesWithStores, storeByNumber, storePath, storeTimeZone, storesOf, type Store } from "../apple/catalog";
+import { PART_INDEX, citySlug, hasStatePage, partNumbersFor, statePath, stateSlug, statesWithStores, storeByNumber, storePath, storeTimeZone, storesOf, type ProductKey, type Store } from "../apple/catalog";
 import { COUNTRIES, type CountryCode } from "../apple/countries";
 import { countryScope } from "../stock/queries";
 import { intlRestockTimesPath } from "./restockPlaces";
@@ -119,8 +119,8 @@ export function selloutFrom(secs: number[]): SelloutFacts | null {
  */
 export interface RestockScope { stores: Store[] }
 
-export function emptyRestockTimes(cc: CountryCode, now = new Date(), scope?: RestockScope): RestockTimes {
-  return { at: now.toISOString(), cc, since: trackingSince(cc), n: 0, stores: 0, storesTotal: (scope?.stores ?? storesOf(cc)).length, days: 0, spanDays: 0, byHour: Array(24).fill(0), byWeekday: Array(7).fill(0), peakHour: null, peakWeekday: null, daily: [], today: null, latest: null, byRegion: [], byCity: [], byPart: [], topStores: [], drops: [], sellout: null, reports: [] };
+export function emptyRestockTimes(cc: CountryCode, now = new Date(), scope?: RestockScope, since: string = trackingSince(cc)): RestockTimes {
+  return { at: now.toISOString(), cc, since, n: 0, stores: 0, storesTotal: (scope?.stores ?? storesOf(cc)).length, days: 0, spanDays: 0, byHour: Array(24).fill(0), byWeekday: Array(7).fill(0), peakHour: null, peakWeekday: null, daily: [], today: null, latest: null, byRegion: [], byCity: [], byPart: [], topStores: [], drops: [], sellout: null, reports: [] };
 }
 
 /**
@@ -128,8 +128,8 @@ export function emptyRestockTimes(cc: CountryCode, now = new Date(), scope?: Res
  * `scope`, only that place's stores count (rows of other stores are dropped), its cities are listed and every one of
  * its stores appears in `topStores`; without one, the country as before.
  */
-export function restockTimesFrom(cc: CountryCode, rows: SlotRow[], pairSecs: number[], reports: ReportSlotRow[], now = new Date(), scope?: RestockScope): RestockTimes {
-  const out = emptyRestockTimes(cc, now, scope);
+export function restockTimesFrom(cc: CountryCode, rows: SlotRow[], pairSecs: number[], reports: ReportSlotRow[], now = new Date(), scope?: RestockScope, since?: string, model: ProductKey = "duo"): RestockTimes {
+  const out = emptyRestockTimes(cc, now, scope, since);
   const stores = scope?.stores ?? storesOf(cc);
   const byNumber = new Map(stores.map((s) => [s.storeNumber, s]));
   const countryTz = COUNTRIES[cc].timeZone;
@@ -209,7 +209,7 @@ export function restockTimesFrom(cc: CountryCode, rows: SlotRow[], pairSecs: num
     }).sort((a, b) => b.restocks - a.restocks || a.name.localeCompare(b.name));
   }
 
-  out.byPart = partNumbersFor("duo", [], [], cc).filter((p) => PART_INDEX.has(p)).map((partNumber) => {
+  out.byPart = partNumbersFor(model, [], [], cc).filter((p) => PART_INDEX.has(p)).map((partNumber) => {
     const a = part.get(partNumber);
     return { partNumber, restocks: a?.restocks ?? 0, lastAt: a?.lastAt ?? null, lastStore: a?.lastStore ?? null };
   }).sort((a, b) => b.restocks - a.restocks);
@@ -244,9 +244,10 @@ export function restockTimesFrom(cc: CountryCode, rows: SlotRow[], pairSecs: num
 
 const cached = unstable_cache(
   // `storeNumbers` null = the whole country; a sorted list = one place of it (its key is part of the cache key).
-  async (cc: CountryCode, storeNumbers: string[] | null): Promise<RestockTimes> => {
-    const since = new Date(`${trackingSince(cc)}T00:00:00Z`);
-    const parts = partNumbersFor("duo", [], [], cc);
+  // `model` and `sinceDay` default to the iPhone Duo since the country's first day; the other products pass their own.
+  async (cc: CountryCode, storeNumbers: string[] | null, model: ProductKey = "duo", sinceDay: string = trackingSince(cc)): Promise<RestockTimes> => {
+    const since = new Date(`${sinceDay}T00:00:00Z`);
+    const parts = partNumbersFor(model, [], [], cc);
     const scope = countryScope(cc, storeNumbers, parts);
     const place: RestockScope | undefined = storeNumbers ? { stores: storeNumbers.map((n) => storeByNumber(n)).filter((s): s is Store => Boolean(s)) } : undefined;
     const ev = schema.availabilityEvents;
@@ -284,6 +285,8 @@ const cached = unstable_cache(
       reports.map((r) => ({ storeNumber: r.storeNumber, slot: iso(r.slot), n: Number(r.n) })),
       new Date(),
       place,
+      sinceDay,
+      model,
     );
   },
   ["duo-restock-times-v2"],
@@ -298,6 +301,20 @@ export async function duoRestockTimes(cc: CountryCode): Promise<RestockTimes> {
   } catch (e) {
     await recordError("web", `duo restock times ${cc}: ${errorMessage(e)}`).catch(() => undefined);
     return { ...emptyRestockTimes(cc), unknown: true };
+  }
+}
+
+/**
+ * The same numbers for one of the other tracked products (Apple HomeView, Apple TV 4K) in a country, counted from
+ * the day its tracking began there (`sinceDay`, YYYY-MM-DD); placeholders flagged `unknown` when the read fails.
+ */
+export async function productRestockTimes(model: ProductKey, cc: CountryCode, sinceDay: string): Promise<RestockTimes> {
+  if (!hasDatabase() || partNumbersFor(model, [], [], cc).length === 0) return emptyRestockTimes(cc, new Date(), undefined, sinceDay);
+  try {
+    return await cached(cc, null, model, sinceDay);
+  } catch (e) {
+    await recordError("web", `${model} restock times ${cc}: ${errorMessage(e)}`).catch(() => undefined);
+    return { ...emptyRestockTimes(cc, new Date(), undefined, sinceDay), unknown: true };
   }
 }
 

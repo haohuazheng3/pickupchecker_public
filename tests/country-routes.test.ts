@@ -103,7 +103,8 @@ describe("sitemap: every indexable country page, once, and nothing else", () => 
     // 2026-11-18: + every storage, colour and configuration page of the country (65 products − 3 models = 62 each).
     // 2026-12-07: + the Apple TV 4K page of every country (1), and where Apple sells the HomeView (ca, uk, au, sg) its
     // model page, two styles and six configurations (9).
-    expect(counts).toEqual({ ca: 126, uk: 139, au: 111, de: 103, fr: 103, it: 100, es: 91, jp: 88, kr: 82, hk: 79, sg: 85, ae: 84, ch: 79, nl: 78, se: 76, tw: 75, at: 73, be: 73, mx: 75, tr: 76 });
+    // 2026-12-07: + the restock-times question page of the Apple TV 4K (1) and, in those four, of the HomeView (1).
+    expect(counts).toEqual({ ca: 128, uk: 141, au: 113, de: 104, fr: 104, it: 101, es: 92, jp: 89, kr: 83, hk: 80, sg: 87, ae: 85, ch: 80, nl: 79, se: 77, tw: 76, at: 74, be: 74, mx: 76, tr: 77 });
     for (const cc of INTL_CODES) for (const slug of ["iphone-duo-restock-times", "which-iphone-duo-restocks-most", "iphone-duo-stock-api"]) expect(per[cc]).toContain(`${base}/${cc}/${slug}`);
   });
   it("lists no URL the proxy would redirect or reject, and every store", () => {
@@ -131,7 +132,8 @@ describe("sitemap: every indexable country page, once, and nothing else", () => 
     // …plus the restock alert app page of 2026-11-18, and the national storage/colour/configuration pages that were
     // noindex until that day (62 products − the 14 storage/colour pages already listed = 48).
     // …plus Apple HomeView (its page, two styles, six finishes) and Apple TV 4K (its page) of 2026-12-06.
-    expect(us).toHaveLength(356 + 8 + 3 + 3 + placePages + 1 - 3 + 2 + 1 + 48 + 9 + 1); // + the dated research report; − the US pages retired 2026-11-08 (how-to-get, shortage, channels; five-second-checks was the other dated report)
+    // …plus their question pages of 2026-12-07 (eight for the HomeView, seven for the Apple TV 4K).
+    expect(us).toHaveLength(356 + 8 + 3 + 3 + placePages + 1 - 3 + 2 + 1 + 48 + 9 + 1 + 15); // + the dated research report; − the US pages retired 2026-11-08 (how-to-get, shortage, channels; five-second-checks was the other dated report)
     expect(us).toContain(`${base}/iphone-duo-restock-alert-app`);
     expect(us).toContain(`${base}/research/iphone-duo-week-2026-11-07`);
     expect(us).toContain(`${base}/service-report`);
@@ -139,12 +141,14 @@ describe("sitemap: every indexable country page, once, and nothing else", () => 
     for (const p of ["/iphone-duo-restock-times", "/iphone-duo-sell-out-times", "/iphone-duo-stock-alerts", "/iphone-duo-near-me", "/which-iphone-duo-restocks-most", "/apple-store-pickup-availability-explained", "/how-to-grab-an-iphone-duo-restock", "/iphone-duo-back-in-stock", "/iphone-duo-stock-checker", "/where-to-buy-iphone-duo", "/iphone-duo-restock-times/california", "/iphone-duo-restock-times/california/los-angeles", "/iphone-duo-restock-times/hawaii/honolulu"]) expect(us).toContain(`${base}${p}`);
     expect(us).not.toContain(`${base}/iphone-duo-restock-times/hawaii`);
     expect(us).not.toContain(`${base}/iphone-duo-restock-times/delaware`);
-    // Every country's pages once in English and once per language it also has (docs/i18n.md §6).
-    const natives = NATIVE_LOCALES.reduce((a, l) => a + per[l.cc as keyof typeof per].length, 0);
+    // Every country's pages once in English and once per language it also has (docs/i18n.md §6); the question pages
+    // of the other products (/{cc}/apple-tv-4k-restock-times …) are English only, so a native version skips them.
+    const gearOnly = (cc: string) => per[cc as keyof typeof per].filter((u) => /\/apple-(homeview|tv-4k)-restock-times$/.test(u)).length;
+    const natives = NATIVE_LOCALES.reduce((a, l) => a + per[l.cc as keyof typeof per].length - gearOnly(l.cc), 0);
     expect(all.length).toBe(us.length + Object.values(per).reduce((a, l) => a + l.length, 0) + natives);
     for (const l of NATIVE_LOCALES) {
       const mine = all.filter((u) => u === `${base}/${l.id}` || u.startsWith(`${base}/${l.id}/`));
-      expect(mine.length, l.id).toBe(per[l.cc as keyof typeof per].length);
+      expect(mine.length, l.id).toBe(per[l.cc as keyof typeof per].length - gearOnly(l.cc));
       for (const url of mine) { const u = new URL(url); expect(publicRouteCheck(u.pathname, u.search), url).toBeNull(); }
     }
   });

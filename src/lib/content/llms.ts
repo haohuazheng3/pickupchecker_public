@@ -9,6 +9,7 @@ import { ALL_STORES, GEAR, MODELS, STORES, catalogFor, storesOf, placeTarget, st
 import { COUNTRIES, INTL_CODES, type CountryCode } from "../apple/countries";
 import { PLANS, SPEED } from "../plans";
 import { GEAR_CHECKS } from "@/content/gear-pages";
+import { GEAR_COUNTRY_QUESTION_SLUGS, gearQuestionsOf } from "@/content/gear-questions";
 import { TRACKING_SINCE_INTL, TRACKING_SINCE_US, localStamp, patternSentence, siteFacts, type SiteFacts } from "./siteFacts";
 import { medianBand } from "../stock/sellouts";
 import { serviceStats, type ServiceStats } from "./serviceStats";
@@ -77,6 +78,15 @@ function head(f: SiteFacts, st: ServiceStats): string[] {
     `- [iPhone Duo stock checker: every Apple Store, live](${BASE}/iphone-duo-stock-checker)`,
     `- [Where to buy an iPhone Duo today](${BASE}/where-to-buy-iphone-duo)`,
     "",
+    ...GEAR.flatMap((m) => {
+      const elsewhere = INTL_CODES.filter((cc) => catalogFor(m.key, cc).length > 0);
+      return [
+        `## ${m.name} questions, answered with the live tracker`,
+        `Every Apple Store that sells the ${m.name} is checked every ${SPEED.checkSec} seconds, in the same round as the iPhones; a store a paid alert points at every ${SPEED.fastSec} seconds. Tracked since December 6, 2026 (US) and December 7, 2026 (other countries), so each page states how many restocks its figures rest on and names no usual hour before there is enough history.`,
+        ...gearQuestionsOf(m.key).map((q) => `- [${q.h1}](${BASE}/${q.slug})${GEAR_COUNTRY_QUESTION_SLUGS.includes(q.slug) ? `: by hour, day, store and version; the same page under the prefix of ${elsewhere.length === INTL_CODES.length ? `all ${elsewhere.length} other countries` : elsewhere.map((cc) => COUNTRIES[cc].name).join(", ")} (for example ${BASE}/${elsewhere[0]}/${q.slug})` : ""}`),
+        "",
+      ];
+    }),
     "## Live stock (US)",
     `- [iPhone stock checker](${BASE}/): every US Apple Store, all three models, live`,
     ...MODELS.map((m) => `- [${m.name} in stock](${BASE}/stock/${m.slug}): which of the ${STORES.length} stores have it now, by storage and color, with restock history`),
