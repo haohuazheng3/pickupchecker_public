@@ -39,3 +39,13 @@ export function isUnknownAddress(e: unknown): boolean {
   if (clerkCode(e) === "form_identifier_not_found") return true;
   return /not found|couldn't find|no account/i.test([clerkSentence(e), err?.longMessage, err?.message].filter(Boolean).join(" "));
 }
+
+/**
+ * Did Clerk answer "this code was already used"? Then the address is verified and pressing Verify again can only say
+ * so. Seen in FlowGlance on 2026-12-08 (and 2026-11-29): a sign-up whose first Verify went through Clerk but did not
+ * reach "complete" was then answered "verification_already_verified" on every press, eight presses and then
+ * "too_many_requests", and the visitor left without an account. The form now reads the attempt's status instead.
+ */
+export function isAlreadyVerified(e: unknown): boolean {
+  return clerkCode(e) === "verification_already_verified";
+}

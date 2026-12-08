@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { ClerkAPIResponseError } from "@clerk/shared/error";
 import { CDICTS } from "@/lib/i18n/cdict/all";
-import { clerkCode, clerkMessage, clerkSentence, isUnknownAddress } from "@/lib/clerkError";
+import { clerkCode, clerkMessage, clerkSentence, isAlreadyVerified, isUnknownAddress } from "@/lib/clerkError";
 
 const apiError = (code: string, message: string, long?: string) =>
   new ClerkAPIResponseError(message, { data: [{ code, message, long_message: long ?? message }], status: 422 });
@@ -73,5 +73,20 @@ describe("the sign-in form", () => {
 
   it("logs the cause with each signin_error", () => {
     expect(src.match(/track\("signin_error", \{ stage: "(send|verify)", code: clerkCode\(e\) \?\? "other"/g)).toHaveLength(2);
+  });
+});
+
+describe("a code that was already used (FlowGlance 2026-12-08)", () => {
+  const src = readFileSync("src/components/alerts/EmailSignIn.tsx", "utf8");
+  it("is recognised by its cause", () => {
+    expect(isAlreadyVerified({ errors: [{ code: "verification_already_verified" }] })).toBe(true);
+    expect(isAlreadyVerified({ errors: [{ code: "form_code_incorrect" }] })).toBe(false);
+    expect(isAlreadyVerified(null)).toBe(false);
+  });
+  it("sends both sign-in and sign-up on to the attempt's status instead of repeating the error", () => {
+    expect(src.match(/if \(r\.error && !isAlreadyVerified\(r\.error\)\) throw r\.error;/g)).toHaveLength(2);
+  });
+  it("logs what Clerk still wants when a verify fails", () => {
+    expect(src).toMatch(/missing: mode === "signup" \? signUp\.missingFields/);
   });
 });

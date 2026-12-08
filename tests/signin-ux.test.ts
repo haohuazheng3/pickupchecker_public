@@ -63,7 +63,7 @@ describe("a second code voids the first", () => {
 
   it("what Clerk answered is tracked for both steps", () => {
     expect(src).toContain('track("signin_error", { stage: "send", code: clerkCode(e) ?? "other" });');
-    expect(src).toContain('track("signin_error", { stage: "verify", code: clerkCode(e) ?? "other", mode, sent });');
+    expect(src).toContain('track("signin_error", { stage: "verify", code: clerkCode(e) ?? "other", mode, sent,');
   });
 
   it("every language has the line", () => {
