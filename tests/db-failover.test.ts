@@ -9,12 +9,16 @@ const probe = (o: Partial<Probe>): Probe => ({ name: "primary", ok: true, ms: 20
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** A fake database: answers the failover probe after `delay` ms and refuses writes while it is a replica. */
-function fakeDb(o: { recovery: boolean; host: string; owner: string; epoch?: number; delay?: number }) {
-  const state = { delay: 0, epoch: 1, ...o };
+function fakeDb(o: { recovery: boolean; host: string; owner: string; epoch?: number; delay?: number; refuse?: number }) {
+  const state = { delay: 0, epoch: 1, refuse: 0, ...o };
   const ran: string[] = [];
   const pool = {
     async query(q: unknown) {
       const text = typeof q === "string" ? q : (q as { text: string }).text;
+      if (state.refuse > 0) {
+        state.refuse--;
+        throw Object.assign(new Error('remaining connection slots are reserved for roles with privileges of the "pg_use_reserved_connections" role'), { code: "53300" });
+      }
       if (text.includes("pg_is_in_recovery")) {
         await sleep(state.delay);
         return { rows: [{ recovery: state.recovery, host: state.host, cluster: { primary: state.owner, epoch: state.epoch } }] };
@@ -66,6 +70,14 @@ describe("a slow primary: reads may move to the replica, writes never do", () =>
     await router.query("select 2");
     expect(primary.ran).toEqual([INSERT.text]);
     expect(standby.ran).toEqual(["select 2"]);
+  });
+
+  it("a fresh instance whose primary is out of slots waits the burst out instead of writing to the replica (12-10)", async () => {
+    const { primary, standby, router } = cluster();
+    primary.state.refuse = 3; // the read probe and the first two writer probes are refused with 53300
+    await router.query(INSERT);
+    expect(primary.ran).toEqual([INSERT.text]);
+    expect(standby.ran).toEqual([]);
   });
 
   it("transactions (connect) go where writes go", async () => {

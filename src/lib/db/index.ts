@@ -232,7 +232,7 @@ export class FailoverPool {
   private writer: number | null = null;
   private checkedAt = 0;
   private pending: Promise<void> | null = null;
-  private writerPending: Promise<void> | null = null;
+  private writerPending: Promise<DbProbe[]> | null = null;
   constructor(
     readonly targets: { name: DbTargetName; pool: Pool }[],
     private readonly timing: { probeMs?: number; writerProbeMs?: number } = {},
@@ -254,10 +254,11 @@ export class FailoverPool {
   }
 
   /** No primary known while reads sit on a replica: probe again with the long timeout (only writes wait for this). */
-  private findWriter(): Promise<void> {
+  private findWriter(): Promise<DbProbe[]> {
     this.writerPending ??= Promise.all(this.targets.map((t) => probe(t.name, t.pool, this.timing.writerProbeMs ?? WRITER_PROBE_TIMEOUT_MS))).then((probes) => {
       const found = chooseTarget(probes);
       if (found?.writable) this.writer = found.index;
+      return probes;
     }).finally(() => { this.writerPending = null; });
     return this.writerPending;
   }
@@ -280,8 +281,14 @@ export class FailoverPool {
   private async writerPool(): Promise<Pool> {
     await this.ensureChoice();
     if (this.choice?.writable) return this.targets[this.choice.index].pool;
-    if (this.writer == null) await this.findWriter();
+    const probes = this.writer == null ? await this.findWriter() : [];
     if (this.writer != null) return this.targets[this.writer].pool;
+    // The primary refused the probe for want of a connection slot (53300): it is there, only full. Handing the write
+    // to the replica fails it for certain (25006); throwing the busy refusal lets waitOutBusy wait the burst out and
+    // ask again. 2026-12-10 02:25 UTC: a fresh instance came up during a slot burst on linode-1, saw only the
+    // replica, and a paying member's /account upsert failed with 25006.
+    const busy = probes.find((p) => !p.ok && isBusyError({ message: p.error }));
+    if (busy) throw Object.assign(new Error(`${busy.name}: ${busy.error}`), { code: "53300" });
     // Nothing writable answered even with the long wait: as before, the replica answers (and refuses a write).
     if (!this.choice) throw this.noneAnswers();
     return this.targets[this.choice.index].pool;
