@@ -54,20 +54,20 @@ export const MEASURED_HREF = "/how-it-works#measured";
 
 /* ---------------------------------------------------------------- formats (English as the site writes it; other languages through format.ts) */
 
-function stampIn(iso: string, tz: string, lang: Lang): string {
+export function stampIn(iso: string, tz: string, lang: Lang): string {
   if (lang !== "en") return stamp(lang, iso, tz, true);
   return new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(iso));
 }
-function dateIn(ymd: string, lang: Lang): string {
+export function dateIn(ymd: string, lang: Lang): string {
   return new Intl.DateTimeFormat(lang === "en" ? "en-US" : lang, { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }).format(new Date(`${ymd}T12:00:00Z`));
 }
 /** The calendar day (YYYY-MM-DD) of an instant in a zone. */
-function ymdIn(iso: string, tz: string): string {
+export function ymdIn(iso: string, tz: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 }
-const N = (n: number, lang: Lang) => (lang === "en" ? n.toLocaleString("en-US") : num(lang, n));
+export const N = (n: number, lang: Lang) => (lang === "en" ? n.toLocaleString("en-US") : num(lang, n));
 /** A share 0–1 as a whole percent in the page's language ("58%", "58 %"). */
-const pctIn = (x: number, lang: Lang) => pctOf(lang, Math.round(x * 100));
+export const pctIn = (x: number, lang: Lang) => pctOf(lang, Math.round(x * 100));
 /** A measured interval's number: one decimal under a minute ("5.0", "15.3"; "5,0" in German), whole seconds above. */
 function decimal(sec: number, lang: Lang): string {
   const d = sec < 60 ? 1 : 0;
@@ -75,21 +75,21 @@ function decimal(sec: number, lang: Lang): string {
 }
 
 /** "45 s", "2 min", "1 h 10 min" — a lifetime or an age, through the dictionary's units. */
-function dur(sec: number, d: { secs: (n: number) => string; mins: (n: number) => string }): string {
+export function dur(sec: number, d: { secs: (n: number) => string; mins: (n: number) => string }): string {
   if (sec < 100) return d.secs(Math.max(1, Math.round(sec)));
   if (sec < 5400) return d.mins(Math.round(sec / 60));
   const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
   return m ? `${h} h ${d.mins(m)}` : `${h} h`;
 }
 /** "about 95 seconds", "about 3 minutes": the median as a sentence says it (English); other languages use their own units. */
-function about(sec: number, lang: Lang, d: { secs: (n: number) => string; mins: (n: number) => string }): string {
+export function about(sec: number, lang: Lang, d: { secs: (n: number) => string; mins: (n: number) => string }): string {
   if (lang !== "en") return dur(sec, d);
   if (sec < 100) return `about ${Math.max(5, Math.round(sec / 5) * 5)} seconds`;
   if (sec < 3600) return `about ${Math.round(sec / 60)} minutes`;
   return `about ${(sec / 3600).toFixed(1)} hours`;
 }
 
-function lifetime(r: DuoRestockLine, d: Words): string | null {
+export function lifetime(r: DuoRestockLine, d: Words): string | null {
   if (r.listedSec != null) return d.stillListed(dur(r.listedSec, d));
   if (r.highSec == null) return null;
   const low = r.lowSec ?? 0;

@@ -356,4 +356,139 @@ export const modules = {
     /** Under the Duo-only clock: the other models in one line ("All three iPhones: 456 restocks in 30 days, most around 4 PM"). */
     allModels: (o: { n: number; days: number; peak: string | null }) => `All three iPhones: ${nn(o.n)} restock${s(o.n)} in ${o.days} days${o.peak ? `, most around ${o.peak}` : ""}.`,
   },
+  /**
+   * GearNow: the conclusion block of a page of the other tracked products (Apple HomeView, Apple TV 4K) — the model,
+   * one style or one configuration — at every level (country, state, city, store). Same order as DuoNow, with the
+   * product as a parameter; everything that names no product (evidence line, method line, tiles, lifetimes, "last in
+   * stock") is read from duoNow.
+   *
+   * For translators: `name` is the product as the page names it, already in the page's language ("Apple TV 4K",
+   * "Apple HomeView Tabletop Silver"); it always begins with "Apple". `label` is the place phrase with its
+   * preposition ("in Ohio", "at Apple Easton Town Center"); `store` a store's bare name. `total` is how many versions
+   * the page covers: 1 on a configuration page and for the Apple TV 4K — the sentence then names the product itself and
+   * never says "1 of 1". Write the product without gendered agreement where the language allows it.
+   */
+  gearNow: {
+    eyebrow: (name: string, label: string) => `${name} ${label} right now`,
+    notNow: (o: { stamp: string; n: number; label: string; name: string }) => <><b className="text-ink">Not in stock as of {o.stamp}</b>: {o.n === 1 ? `the Apple Store ${o.label} does not list` : `none of the ${nn(o.n)} Apple Stores ${o.label} lists`} the {o.name} for pickup.</>,
+    notNowOne: (o: { stamp: string; store: string; name: string; total: number }) => <><b className="text-ink">Not in stock as of {o.stamp}</b>: {o.store} {o.total > 1 ? `lists no ${o.name} version` : `does not list the ${o.name}`} for pickup.</>,
+    inStock: (o: { stamp: string; k: number; n: number; label: string; name: string; list: ReactNode }) => <><b className="text-ink">In stock as of {o.stamp}</b>: {nn(o.k)} of the {nn(o.n)} Apple Store{s(o.n)} {o.label} list{o.k === 1 ? "s" : ""} the {o.name} for pickup — {o.list}.</>,
+    inStockOne: (o: { stamp: string; k: number; total: number; store: string; name: string; list: ReactNode }) => (o.total > 1
+      ? <><b className="text-ink">In stock as of {o.stamp}</b>: {o.store} lists {o.k} of {o.total} {o.name} versions for pickup — {o.list}.</>
+      : <><b className="text-ink">In stock as of {o.stamp}</b>: {o.store} lists the {o.name} for pickup.</>),
+    /** One in-stock store of the list; with how many versions it lists when the page covers more than one. */
+    storeItem: (store: ReactNode, configs: number, total: number) => (total > 1 ? <>{store} ({configs} of {total} versions)</> : <>{store}</>),
+    neverYet: (o: { name: string; label: string; since: string }) => `No confirmed ${o.name} restock ${o.label} since tracking began on ${o.since}.`,
+    /**
+     * Key facts: one self-contained sentence each (place + product + number + window). `since` the first tracked day
+     * ("December 6, 2026"), `pct` "58%", `range` "9–11 AM", `busiest` "9–10 AM", `zone` duoNow.zone's phrase,
+     * `median` "about 95 seconds", `config` the version ("Tabletop Silver"), `date` today's date.
+     */
+    factsTitle: (name: string, label: string) => `Key facts: ${name} ${label}`,
+    fN: (o: { n: number; days: number; label: string; stores: number; one: boolean; since: string; name: string }) => <>PickupChecker has confirmed <b className="text-ink">{nn(o.n)}</b> {o.name} restock{s(o.n)} {o.one ? o.label : o.stores === 1 ? `at the Apple Store ${o.label}` : `at the ${nn(o.stores)} Apple Stores ${o.label}`} since {o.since}, on {o.days === 1 ? "one day" : `${nn(o.days)} different days`}.</>,
+    fShare: (o: { pct: string; n: number; label: string; since: string; range: string; zone: string; busiest: string; busiestN: number; name: string }) => <><b className="text-ink">{o.pct}</b> of the {nn(o.n)} {o.name} restocks {o.label} since {o.since} landed between {o.range.replace("–", " and ")} {o.zone}; the busiest hour was {o.busiest} ({nn(o.busiestN)} restock{s(o.busiestN)}).</>,
+    /** No usual hour yet: `min` restocks on `minDays` different local days are needed. */
+    fTooFew: (o: { n: number; days: number; label: string; min: number; minDays: number; name: string }) => `${nn(o.n)} confirmed ${o.name} restock${s(o.n)} ${o.label} on ${o.days === 1 ? "one day" : `${nn(o.days)} days`} ${o.n === 1 ? "is" : "are"} too few to name a usual hour yet: PickupChecker waits for ${o.min} restocks on ${o.minDays} different days.`,
+    /** A listing time is how long Apple's pickup page showed it, not a buying chance. */
+    fMedian: (o: { median: string; n: number; label: string; since: string; name: string }) => <>The median {o.name} listing {o.label} lasted <b className="text-ink">{o.median}</b> on Apple&apos;s pickup page ({nn(o.n)} timed listings since {o.since}).</>,
+    fTop: (o: { config: string; k: number; n: number; pct: string; label: string; since: string; name: string }) => <>The <b className="text-ink">{o.config}</b> is the most restocked {o.name} version {o.label}: {nn(o.k)} of {nn(o.n)} restocks ({o.pct}) since {o.since}.</>,
+    fToday: (o: { n: number; label: string; date: string; name: string }) => (o.n > 0
+      ? <>PickupChecker has confirmed <b className="text-ink">{nn(o.n)}</b> {o.name} restock{s(o.n)} {o.label} so far today ({o.date}, local time).</>
+      : <>No {o.name} restock {o.label} has been confirmed so far today ({o.date}, local time).</>),
+    /** The price where the page is: `price` formatted ("$299", "£299"), `note` the country's tax note ("before tax", "incl. VAT"). */
+    fPrice: (o: { name: string; price: string; note: string }) => <>Apple&apos;s price for the {o.name} is <b className="text-ink">{o.price}</b> ({o.note}), the same at every Apple Store and on apple.com.</>,
+    lastThree: (n: number, name: string, label: string) => (n === 1 ? `The last ${name} restock ${label}` : `The last ${n} ${name} restocks ${label}`),
+    /** Store pages: the heading over the store's address, hours and directions. */
+    storeTitle: (store: string) => `Picking it up at ${store}: address and hours`,
+  },
+  /**
+   * GearTimesPage: "When is the {Apple TV 4K} restocked {in Ohio}?" — the restock-times page of one of the other
+   * tracked products (Apple HomeView, Apple TV 4K: the whole model, or one version of it) in one place (a country, a
+   * region, a city). Its numbers arrive as the Key facts of gearNow; these are the page's own title, headings, table
+   * words, questions and link labels.
+   *
+   * For translators: `name` and `label` as in gearNow (`name` begins with "Apple"; `label` carries its preposition:
+   * "in Ohio", "in the UK"). Headings are the questions people ask, written as questions. Never state a check interval
+   * here (the method line under the Key facts does), and nothing about prices or refunds.
+   */
+  gearTimes: {
+    /** <title>, without the site name; `titleShort` is used when `title` runs past 60 characters. */
+    title: (name: string, label: string) => `When Is the ${name} Restocked ${label}? Hour by Hour`,
+    titleShort: (name: string, label: string) => `When Is the ${name} Restocked ${label}?`,
+    h1: (name: string, label: string) => `When is the ${name} restocked ${label}?`,
+    /** Breadcrumb of the page, and the link text other pages use for it. */
+    crumb: "Restock times",
+    /**
+     * Meta description (about 150 characters). `n` = 0 before the first confirmed restock; `pct` and `range` ("9–11 AM")
+     * only once a usual hour is known. `since` is a date ("December 6, 2026").
+     */
+    description: (o: { name: string; label: string; n: number; days: number; since: string; pct: string | null; range: string | null }) => (o.n === 0
+      ? `No confirmed ${o.name} restock ${o.label} since ${o.since} so far. Every restock appears here by hour, by day and by Apple Store as soon as PickupChecker confirms it.`
+      : o.pct && o.range
+        ? `${o.pct} of the ${nn(o.n)} confirmed ${o.name} restocks ${o.label} since ${o.since} landed between ${o.range}, store local time. Hour by hour, day by day, store by store.`
+        : `${nn(o.n)} confirmed ${o.name} restock${s(o.n)} ${o.label} since ${o.since}, on ${nn(o.days)} day${s(o.days)}: by hour, by day and by Apple Store, from PickupChecker's own checks of Apple's pickup page.`),
+    /** Under the H1. `stamp` is the latest check as a local date and time, `since` the first tracked day. */
+    updated: (stamp: ReactNode, since: string) => <>Updated {stamp} · tracked since {since}</>,
+    /** Section headings: each is the question the section answers. */
+    h2: {
+      now: (name: string, label: string) => `Is the ${name} in stock ${label} right now?`,
+      hours: (name: string, label: string) => `At what time of day is the ${name} restocked ${label}?`,
+      days: (name: string, label: string) => `On which days was the ${name} restocked ${label}?`,
+      stores: (name: string, label: string) => `Which Apple Stores ${label} restock the ${name} most often?`,
+      /** Over a table of regions or cities. */
+      places: (name: string, label: string) => `Where ${label} is the ${name} restocked most often?`,
+      versions: (name: string, label: string) => `Which ${name} version is restocked most often ${label}?`,
+      lasts: (name: string, label: string) => `How long does an ${name} restock stay listed ${label}?`,
+      /** Over links to the same page for other places. */
+      elsewhere: (name: string) => `When is the ${name} restocked in other places?`,
+      /** Over links to the same page for each version (style, finish) of the product. */
+      otherVersions: (name: string) => `When is each ${name} version restocked?`,
+      more: (name: string) => `What else is there about the ${name}?`,
+    },
+    /** The same sections as the in-page navigation names them. */
+    nav: { now: "Right now", hours: "Time of day", days: "Day by day", stores: "By store", places: "By place", versions: "By version", lasts: "How long it lasts", faq: "Questions" },
+    /** First sentence of "On which days": `days` of the `tracked` days since `since` had a restock. */
+    daysLead: (o: { days: number; tracked: number; name: string; label: string; since: string }) => <><b className="text-ink">{nn(o.days)} of the {nn(o.tracked)} day{s(o.tracked)}</b> since {o.since} had at least one confirmed {o.name} restock {o.label}.</>,
+    /** First sentence of "Which Apple Stores" / "Where": `who` is a store or a place (a link), with `k` of the `n` restocks. */
+    most: (o: { who: ReactNode; k: number; n: number; name: string; label: string }) => <><b className="text-ink">{o.who}</b> has the most confirmed {o.name} restocks {o.label}: {nn(o.k)} of {nn(o.n)}.</>,
+    /** "How long": fewer than `min` timed listings so far (`n` may be 0). */
+    lastsTooFew: (o: { n: number; min: number; name: string; label: string }) => (o.n === 0
+      ? `No ${o.name} listing ${o.label} has been timed from restock to sell-out yet; PickupChecker states a median from ${o.min} timed listings.`
+      : `${nn(o.n)} ${o.name} listing${s(o.n)} ${o.label} ${o.n === 1 ? "has" : "have"} been timed from restock to sell-out so far; PickupChecker states a median from ${o.min} timed listings.`),
+    /** Table column heads. */
+    head: {
+      hour: "Local hour", restocks: "Restocks", share: "Share", date: "Date", stores: "Stores", busiest: "Busiest hour",
+      store: "Apple Store", city: "City", place: "Place", version: "Version", last: "Last restock", now: "Stores listing it now",
+    },
+    /** After a date in the day table: the day is not over. */
+    soFar: "so far",
+    /** Under the tables. */
+    localNote: "Hours and dates are each store's own local time.",
+    faq: {
+      scheduleQ: (name: string, label: string) => `Is there a fixed ${name} restock schedule ${label}?`,
+      /** `fact` is the page's first Key fact, a full sentence (how many restocks so far, or none yet). */
+      scheduleA: (fact: string) => `No: Apple publishes no restock schedule for its stores. ${fact} These are PickupChecker's own confirmed observations of Apple's pickup page, never a promise of the next restock.`,
+      whenQ: (name: string, label: string) => `What time should I check for the ${name} ${label}?`,
+      /** A usual hour is known: `range` "9–11 AM", `zone` duoNow.zone's phrase, `pct` the share of restocks in it. */
+      whenA: (o: { range: string; zone: string; pct: string }) => `If you check by hand, be on apple.com with pickup selected between ${o.range.replace("–", " and ")} ${o.zone}: that window has carried ${o.pct} of the restocks so far. An alert watches the other hours.`,
+      whenNone: (o: { label: string; min: number; minDays: number }) => `There is no usual hour ${o.label} yet: PickupChecker names one only from ${o.min} restocks on ${o.minDays} different days. Until then, an alert on the stores you can reach does the watching around the clock.`,
+      sinceQ: (name: string, label: string) => `Since when has the ${name} been tracked ${label}?`,
+      sinceA: (o: { since: string; min: number; minDays: number; medianMin: number }) => `Since ${o.since}. Every figure on this page says how many restocks it rests on: a usual hour is named only from ${o.min} restocks on ${o.minDays} different days, and a median listing time only from ${o.medianMin} timed listings.`,
+      alertQ: (name: string, label: string) => `Can I get an alert when the ${name} is restocked ${label}?`,
+      alertA: (name: string) => `Yes. Choose the ${name} and the Apple Stores you can reach, and PickupChecker sends a push the moment one of them lists it for pickup. You then reserve it yourself on apple.com; PickupChecker is independent and not affiliated with Apple.`,
+      /** Answered with duoNow.technique. */
+      countQ: (name: string) => `How is an ${name} restock counted?`,
+    },
+    links: {
+      /** The product's live stock page for the same place. */
+      live: (name: string, label: string) => `${name} live stock ${label}`,
+      /** The same page for another place or product ("Apple TV 4K restock times in Canada"). */
+      times: (name: string, label: string) => `${name} restock times ${label}`,
+    },
+    /** schema.org Dataset: its name and the variables it measures. */
+    ld: {
+      name: (name: string, label: string) => `${name} restock times at Apple Stores ${label}`,
+      variables: ["store local hour", "local date", "Apple Store", "version", "confirmed restocks", "seconds listed before sell-out"],
+    },
+  },
 };

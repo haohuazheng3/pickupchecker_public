@@ -259,4 +259,97 @@ export const modules: Dict["modules"] = {
     unknown: "暫時讀不到補貨規律；本頁的即時現貨不受影響。",
     allModels: (o: { n: number; days: number; peak: string | null }) => `三款 iPhone 合計：${n(o.days)} 天內補貨 ${n(o.n)} 次${o.peak ? `，最多在 ${o.peak} 前後` : ""}。`,
   },
+  /** GearNow：和 duoNow 同一段，產品改成參數。`name` 是頁面寫的產品名（一定以「Apple」開頭），`store` 是門市名；`total` 是這一頁涵蓋幾種款式，只有 1 種時句子直接講產品本身。 */
+  gearNow: {
+    eyebrow: (name, label) => zs(`${label}現在的 ${name}現貨`),
+    notNow: (o) => <><b className="text-ink">截至 {o.stamp} 沒有現貨</b>：{zs(o.n === 1 ? `${o.label}的 Apple 直營店沒有可取貨的 ${o.name}` : `${o.label}的 ${n(o.n)} 家 Apple 直營店都沒有可取貨的 ${o.name}`)}。</>,
+    notNowOne: (o) => <><b className="text-ink">截至 {o.stamp} 沒有現貨</b>：{zs(o.total > 1 ? `${o.store}沒有任何可取貨的 ${o.name}款式` : `${o.store}沒有可取貨的 ${o.name}`)}。</>,
+    inStock: (o) => <><b className="text-ink">截至 {o.stamp} 有現貨</b>：{zs(`${o.label}的 ${n(o.n)} 家 Apple 直營店中，有 ${n(o.k)} 家可以取貨 ${o.name}`)}——{o.list}。</>,
+    inStockOne: (o) => (o.total > 1
+      ? <><b className="text-ink">截至 {o.stamp} 有現貨</b>：{zs(`${o.store}的 ${n(o.total)} 種 ${o.name}款式中，有 ${n(o.k)} 種可以取貨`)}——{o.list}。</>
+      : <><b className="text-ink">截至 {o.stamp} 有現貨</b>：{zs(`${o.store}有可取貨的 ${o.name}`)}。</>),
+    storeItem: (store, configs, total) => (total > 1 ? <>{store}（{n(total)} 種款式中 {n(configs)} 種）</> : <>{store}</>),
+    neverYet: (o) => zs(`自 ${o.since} 開始追蹤以來，${o.label}還沒有確認過的 ${o.name}補貨。`),
+    factsTitle: (name, label) => zs(`重點數據：${label}的 ${name}`),
+    fN: (o) => <>{zs(`PickupChecker 自${o.since}起在${o.one ? o.label : `${o.label}的 ${n(o.stores)} 家 Apple 直營店`}確認了 `)}<b className="text-ink">{n(o.n)}</b>{zs(` 次 ${o.name}補貨，分布在 ${n(o.days)} 個不同日子。`)}</>,
+    fShare: (o) => <>{zs(`${o.label}自${o.since}起的 ${n(o.n)} 次 ${o.name}補貨中，`)}<b className="text-ink">{o.pct}</b>{zs(` 落在${o.zone}${o.range}；補貨最多的一小時是${o.busiest}（${n(o.busiestN)} 次）。`)}</>,
+    fTooFew: (o) => zs(`${o.label}在 ${n(o.days)} 天內確認的 ${o.name}補貨共 ${n(o.n)} 次，次數還太少，說不出通常的時段；PickupChecker 要在 ${n(o.minDays)} 個不同日子累積 ${n(o.min)} 次補貨才會標出。`),
+    fMedian: (o) => <>{zs(`${o.label}的 ${o.name}在 Apple 取貨頁面上架時間的中位數約 `)}<b className="text-ink">{o.median}</b>{zs(`（自${o.since}起計時的 ${n(o.n)} 次）。`)}</>,
+    fTop: (o) => <>{zs(`${o.label}最常補貨的 ${o.name}款式是 `)}<b className="text-ink">{o.config}</b>{zs(`：自${o.since}起 ${n(o.n)} 次補貨中占 ${n(o.k)} 次（${o.pct}）。`)}</>,
+    fToday: (o) => (o.n > 0
+      ? <>{zs(`今天（${o.date}，當地時間）到目前為止，PickupChecker 在${o.label}確認了 `)}<b className="text-ink">{n(o.n)}</b>{zs(` 次 ${o.name}補貨。`)}</>
+      : <>{zs(`今天（${o.date}，當地時間）到目前為止，${o.label}還沒有確認過的 ${o.name}補貨。`)}</>),
+    /** `price` 已格式化；`note` 是該國的稅別說明。 */
+    fPrice: (o) => <>{zs(`${o.name}的 Apple 售價是 `)}<b className="text-ink">{o.price}</b>{zs(`（${o.note}），每家 Apple 直營店和 apple.com 都一樣。`)}</>,
+    lastThree: (k, name, label) => zs(k === 1 ? `${label}最近一次 ${name}補貨` : `${label}最近 ${n(k)} 次 ${name}補貨`),
+    /** 門市頁：門市地址、營業時間與路線上方的標題。 */
+    storeTitle: (store) => zs(`在${store}取貨：地址與營業時間`),
+  },
+  /**
+   * GearTimesPage: the restock-times page of the other tracked products (Apple HomeView, Apple TV 4K) in one place (a
+   * country, a region, a city) — its title, headings, table words, questions and link labels. `name` always begins with
+   * "Apple"; `label` is a bare place noun; zs() adds the spaces between Chinese and Latin text. No check interval,
+   * nothing about prices.
+   */
+  gearTimes: {
+    /** <title> without the site name; `titleShort` when `title` runs too long. */
+    title: (name, label) => zs(`${label}的 ${name}什麼時候補貨？每小時統計`),
+    titleShort: (name, label) => zs(`${label}的 ${name}什麼時候補貨？`),
+    h1: (name, label) => zs(`${label}的 ${name}什麼時候補貨？`),
+    crumb: "補貨時段",
+    /** Meta description. `n` = 0 before the first confirmed restock; `pct` and `range` only once a usual hour is known. */
+    description: (o) => zs(o.n === 0
+      ? `自${o.since}起，${o.label}還沒有確認過的 ${o.name}補貨。PickupChecker 一確認補貨，就會依小時、依日期、依 Apple 直營店列在這裡。`
+      : o.pct && o.range
+        ? `${o.label}自${o.since}起確認的 ${n(o.n)} 次 ${o.name}補貨中，${o.pct} 落在門市當地時間${o.range}。每小時、每天、每家門市都列出來。`
+        : `${o.label}自${o.since}起確認了 ${n(o.n)} 次 ${o.name}補貨，分布在 ${n(o.days)} 個不同日子：依小時、依日期、依 Apple 直營店整理，全部來自 PickupChecker 自己對 Apple 取貨頁面的檢查。`),
+    updated: (stamp, since) => <>更新於 {stamp} · {zs(`自${since}起追蹤`)}</>,
+    h2: {
+      now: (name, label) => zs(`${label}現在有 ${name}現貨嗎？`),
+      hours: (name, label) => zs(`${label}的 ${name}通常幾點補貨？`),
+      days: (name, label) => zs(`${label}的 ${name}哪幾天補過貨？`),
+      stores: (name, label) => zs(`${label}哪幾家 Apple 直營店最常補貨 ${name}？`),
+      places: (name, label) => zs(`${label}哪些地方最常補貨 ${name}？`),
+      versions: (name, label) => zs(`${label}哪一種 ${name}款式最常補貨？`),
+      lasts: (name, label) => zs(`${label}的 ${name}補貨後會上架多久？`),
+      elsewhere: (name) => zs(`其他地方的 ${name}什麼時候補貨？`),
+      otherVersions: (name) => zs(`每種 ${name}款式什麼時候補貨？`),
+      more: (name) => zs(`關於 ${name}，還有什麼可以看？`),
+    },
+    nav: { now: "現在", hours: "時段", days: "每日", stores: "依門市", places: "依地區", versions: "依款式", lasts: "上架多久", faq: "常見問題" },
+    daysLead: (o) => <>{zs(`自${o.since}起的 `)}<b className="text-ink">{n(o.tracked)} 天中有 {n(o.days)} 天</b>{zs(`，${o.label}至少有一次確認過的 ${o.name}補貨。`)}</>,
+    /** `who` is a store or a place (a link). */
+    most: (o) => <>{zs(`${o.label}確認過的 ${o.name}補貨，最多的是 `)}<b className="text-ink">{o.who}</b>{zs(`：${n(o.n)} 次中占 ${n(o.k)} 次。`)}</>,
+    lastsTooFew: (o) => zs(o.n === 0
+      ? `${o.label}還沒有任何一次 ${o.name}補貨量到從上架到售完的時間；PickupChecker 要累積 ${n(o.min)} 次計時才會標出中位數。`
+      : `${o.label}到目前有 ${n(o.n)} 次 ${o.name}補貨量到從上架到售完的時間；PickupChecker 要累積 ${n(o.min)} 次計時才會標出中位數。`),
+    head: {
+      hour: "當地時段", restocks: "補貨次數", share: "占比", date: "日期", stores: "門市", busiest: "最忙時段",
+      store: "Apple 直營店", city: "城市", place: "地區", version: "款式", last: "上次補貨", now: "現在有貨的門市",
+    },
+    soFar: "到目前",
+    localNote: "時段與日期都是各門市的當地時間。",
+    faq: {
+      scheduleQ: (name, label) => zs(`${label}的 ${name}有固定的補貨時間表嗎？`),
+      /** `fact` is the page's first Key fact, a full sentence. */
+      scheduleA: (fact) => zs(`沒有：Apple 不公布門市的補貨時間表。${fact}這些是 PickupChecker 自己在 Apple 取貨頁面確認到的紀錄，不是下一次補貨的保證。`),
+      whenQ: (name, label) => zs(`${label}的 ${name}，應該幾點查？`),
+      whenA: (o) => zs(`如果要自己手動查，在${o.zone}${o.range}就開著 apple.com、選好門市取貨：到目前 ${o.pct} 的補貨都落在這個時段。其他時間交給通知來盯。`),
+      whenNone: (o) => zs(`${o.label}還沒有通常的時段：PickupChecker 要在 ${n(o.minDays)} 個不同日子累積 ${n(o.min)} 次補貨才會標出。在那之前，替你到得了的門市設定通知，讓通知全天候替你盯。`),
+      sinceQ: (name, label) => zs(`${label}的 ${name}從什麼時候開始追蹤？`),
+      sinceA: (o) => zs(`自${o.since}起。本頁每個數字都寫明根據幾次補貨：通常的時段要在 ${n(o.minDays)} 個不同日子累積 ${n(o.min)} 次補貨才會標出，上架時間中位數要有 ${n(o.medianMin)} 次計時才會標出。`),
+      alertQ: (name, label) => zs(`${label}的 ${name}補貨時，可以收到通知嗎？`),
+      alertA: (name) => zs(`可以。選好 ${name}和你到得了的 Apple 直營店，其中一家一上架可取貨，PickupChecker 就立刻送出推播。接著由你自己在 apple.com 下單並選擇門市取貨；PickupChecker 是獨立網站，與 Apple 沒有任何關係。`),
+      /** Answered with duoNow.technique. */
+      countQ: (name) => zs(`一次 ${name}補貨是怎麼算的？`),
+    },
+    links: {
+      live: (name, label) => zs(`${label}的 ${name}即時現貨`),
+      times: (name, label) => zs(`${label}的 ${name}補貨時段`),
+    },
+    ld: {
+      name: (name, label) => zs(`${label} Apple 直營店的 ${name}補貨時段`),
+      variables: ["門市當地小時", "當地日期", "Apple 直營店", "款式", "確認的補貨次數", "售完前上架的秒數"],
+    },
+  },
 };

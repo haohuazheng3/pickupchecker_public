@@ -297,4 +297,109 @@ export const modules: Dict["modules"] = {
     unknown: "Stok yenileme düzeni şu anda okunamadı; bu sayfadaki canlı stok bundan etkilenmez.",
     allModels: (o) => `Üç iPhone birlikte: ${gun(o.days)}de ${yenileme(o.n)}${o.peak ? `; çoğu ${o.peak} civarında` : ""}.`,
   },
+  /**
+   * GearNow: duoNow with the product as a parameter (Apple HomeView, Apple TV 4K). `name` never takes a case suffix
+   * (its last sound varies: "4K", "HomeView", "Silver"): it stands bare before a noun, "için", "var" or "yok". A version
+   * (a style and a finish) is a "sürüm"; with `total` 1 the sentence names the product itself, never "1 sürümden 1'i".
+   */
+  gearNow: {
+    eyebrow: (name, label) => `Şu anda ${label} ${name}`,
+    notNow: (o) => (o.n === 1
+      ? <><b className="text-ink">{o.stamp} itibarıyla stokta yok</b>: {`${ki(o.label)} Apple Store'da mağazadan teslim alınabilir ${o.name} yok.`}</>
+      : <><b className="text-ink">{o.stamp} itibarıyla stokta yok</b>: {`${ki(o.label)} ${n(o.n)} Apple Store'un hiçbirinde mağazadan teslim alınabilir ${o.name} yok.`}</>),
+    notNowOne: (o) => <><b className="text-ink">{o.stamp} itibarıyla stokta yok</b>: {da(o.store)} mağazadan teslim alınabilir {o.total > 1 ? `hiçbir ${o.name} sürümü` : o.name} yok.</>,
+    inStock: (o) => <><b className="text-ink">{o.stamp} itibarıyla stokta</b>: {`${ki(o.label)} ${n(o.n)} Apple Store'un ${atNOf(o.k)} mağazadan teslim alınabilir ${o.name} var`} — {o.list}.</>,
+    inStockOne: (o) => (o.total > 1
+      ? <><b className="text-ink">{o.stamp} itibarıyla stokta</b>: {da(o.store)} {n(o.total)} {o.name} sürümünden {nOf(o.k)} mağazadan teslim alınabilir — {o.list}.</>
+      : <><b className="text-ink">{o.stamp} itibarıyla stokta</b>: {da(o.store)} {o.name} mağazadan teslim alınabilir.</>),
+    /** One in-stock store of the list: "Apple Akasya (6 sürümden 2'si)" when the page covers more than one version. */
+    storeItem: (store, cfgs, total) => (total > 1 ? <>{store} ({n(total)} sürümden {nOf(cfgs)})</> : <>{store}</>),
+    neverYet: (o) => `Takibin başladığı ${o.since} tarihinden bu yana ${o.label} doğrulanmış ${o.name} stok yenilemesi yok.`,
+    factsTitle: (name, label) => `Temel bilgiler: ${label} ${name}`,
+    fN: (o) => <>PickupChecker, {o.since} tarihinden bu yana {o.one ? o.label : o.stores === 1 ? `${ki(o.label)} Apple Store'da` : `${ki(o.label)} ${n(o.stores)} Apple Store'da`} <b className="text-ink">{n(o.n)}</b> {o.name} stok yenilemesi doğruladı ({o.days === 1 ? "tek bir günde" : `${n(o.days)} farklı günde`}).</>,
+    fShare: (o) => <>{o.since} tarihinden bu yana {o.label} doğrulanan {n(o.n)} {o.name} stok yenilemesinin <b className="text-ink">{nOf(o.pct)}</b> {o.zone} {o.range} arasında geldi; en yoğun saat {o.busiest} oldu ({yenileme(o.busiestN)}).</>,
+    fTooFew: (o) => `${cap(o.label)} ${o.days === 1 ? "tek bir günde" : `${gun(o.days)}de`} doğrulanmış ${n(o.n)} ${o.name} stok yenilemesi, olağan bir saat söylemek için henüz çok az: PickupChecker, ${n(o.minDays)} farklı günde ${yenileme(o.min)} birikmesini bekler.`,
+    fMedian: (o) => <>{cap(o.label)} bir {o.name} için Apple&apos;ın teslim alma sayfasında listede kalma süresinin medyanı (ortancası) <b className="text-ink">yaklaşık {o.median}</b> ({o.since} tarihinden bu yana ölçülen {n(o.n)} listeleme).</>,
+    fTop: (o) => <>{cap(o.label)} en çok yeniden stoka giren {o.name} sürümü <b className="text-ink">{o.config}</b>: {o.since} tarihinden bu yana {yenileme(o.n)}nden {nOf(o.k)} ({o.pct}).</>,
+    fToday: (o) => (o.n > 0
+      ? <>PickupChecker bugün ({o.date}, yerel saat) şu ana kadar {o.label} <b className="text-ink">{n(o.n)}</b> {o.name} stok yenilemesi doğruladı.</>
+      : <>PickupChecker bugün ({o.date}, yerel saat) {o.label} henüz hiçbir {o.name} stok yenilemesi doğrulamadı.</>),
+    /** `price` arrives formatted, `note` is the country's tax note; "için" keeps the product name bare. */
+    fPrice: (o) => <>{o.name} için Apple&apos;ın fiyatı <b className="text-ink">{o.price}</b> ({o.note}); bu fiyat her Apple Store&apos;da ve apple.com&apos;da aynıdır.</>,
+    lastThree: (k, name, label) => (k === 1 ? `${cap(ki(label))} son ${name} stok yenilemesi` : `${cap(ki(label))} son ${n(k)} ${name} stok yenilemesi`),
+    /** Store pages: the heading over the store's address, hours and directions ("Apple Akasya'dan teslim alma"). */
+    storeTitle: (store) => `${dan(store)} teslim alma: adres ve çalışma saatleri`,
+  },
+  /**
+   * GearTimes: the restock-times page of the other products (Apple HomeView, Apple TV 4K) in one place (country, region,
+   * city): its title, question headings, table words, questions and link labels; the numbers arrive as gearNow's Key
+   * facts. As in gearNow, `label` (locative) opens its clause and `name` never takes a case suffix: it is the nominative
+   * subject ("Apple TV 4K ne zaman stoka giriyor?") or stands before a noun or "için". A version is a "sürüm". No check
+   * interval, price or refund is stated here.
+   */
+  gearTimes: {
+    title: (name, label) => `${cap(label)} ${name} ne zaman stoka giriyor? Saat saat`,
+    titleShort: (name, label) => `${cap(label)} ${name} ne zaman stoka giriyor?`,
+    h1: (name, label) => `${cap(label)} ${name} ne zaman stoka giriyor?`,
+    crumb: "Stok yenileme saatleri",
+    /** Meta description: `n` is 0 before the first confirmed restock; `pct` ("%58") and `range` only once a usual hour is known. */
+    description: (o) => (o.n === 0
+      ? `${o.since} tarihinden bu yana ${o.label} doğrulanmış ${o.name} stok yenilemesi henüz yok. Her stok yenilemesi, PickupChecker doğrular doğrulamaz burada saate, güne ve Apple Store'a göre görünür.`
+      : o.pct && o.range
+        ? `${o.since} tarihinden bu yana ${o.label} doğrulanan ${n(o.n)} ${o.name} stok yenilemesinin ${nOf(o.pct)} mağazanın yerel saatiyle ${o.range} arasında geldi. Saat saat, gün gün, mağaza mağaza.`
+        : `${o.since} tarihinden bu yana ${o.label} ${o.days === 1 ? "tek bir günde" : `${n(o.days)} farklı günde`} doğrulanmış ${n(o.n)} ${o.name} stok yenilemesi: saate, güne ve Apple Store'a göre, PickupChecker'ın Apple'ın teslim alma sayfasındaki kendi kontrollerinden.`),
+    /** `stamp` is a node: it takes no suffix. */
+    updated: (stamp, since) => <>Güncelleme: {stamp} · {since} tarihinden bu yana takipte</>,
+    /** Section headings: each is the question the section answers. */
+    h2: {
+      now: (name, label) => `${cap(label)} ${name} şu anda stokta mı?`,
+      hours: (name, label) => `${cap(label)} ${name} günün hangi saatinde stoka giriyor?`,
+      days: (name, label) => `${cap(label)} ${name} hangi günlerde stoka girdi?`,
+      stores: (name, label) => `${cap(label)} ${name} en sık hangi Apple Store'larda stoka giriyor?`,
+      places: (name, label) => `${cap(label)} ${name} en sık nerede stoka giriyor?`,
+      versions: (name, label) => `${cap(label)} en sık hangi ${name} sürümü stoka giriyor?`,
+      lasts: (name, label) => `${cap(label)} bir ${name} stok yenilemesi ne kadar süre listede kalıyor?`,
+      elsewhere: (name) => `${name} başka yerlerde ne zaman stoka giriyor?`,
+      otherVersions: (name) => `Her ${name} sürümü ne zaman stoka giriyor?`,
+      more: (name) => `${name} için başka neler var?`,
+    },
+    nav: { now: "Şu anda", hours: "Günün saati", days: "Gün gün", stores: "Mağazaya göre", places: "Yere göre", versions: "Sürüme göre", lasts: "Listede kalma süresi", faq: "Sorular" },
+    /** "5 günün 3'ünde"; with no such day the sentence turns negative ("5 günün hiçbirinde … olmadı"). */
+    daysLead: (o) => (o.days === 0
+      ? <>{o.since} tarihinden bu yana geçen <b className="text-ink">{n(o.tracked)} günün hiçbirinde</b> {o.label} doğrulanmış {o.name} stok yenilemesi olmadı.</>
+      : <>{o.since} tarihinden bu yana geçen <b className="text-ink">{n(o.tracked)} günün {atNOf(o.days)}</b> {o.label} en az bir doğrulanmış {o.name} stok yenilemesi oldu.</>),
+    /** `who` is a link (a store or a place): it follows a colon, so it takes no suffix. */
+    most: (o) => <>{cap(o.label)} en çok doğrulanmış {o.name} stok yenilemesi: <b className="text-ink">{o.who}</b> ({yenileme(o.n)}nden {nOf(o.k)}).</>,
+    lastsTooFew: (o) => (o.n === 0
+      ? `${cap(o.label)} henüz hiçbir ${o.name} listelemesi stok yenilemesinden tükenmeye kadar ölçülmedi; PickupChecker bir medyanı ancak en az ${n(o.min)} listeleme ölçüldüğünde belirtir.`
+      : `${cap(o.label)} şu ana kadar ${n(o.n)} ${o.name} listelemesi stok yenilemesinden tükenmeye kadar ölçüldü; PickupChecker bir medyanı ancak en az ${n(o.min)} listeleme ölçüldüğünde belirtir.`),
+    head: {
+      hour: "Yerel saat", restocks: "Stok yenilemesi", share: "Oran", date: "Tarih", stores: "Mağaza", busiest: "En yoğun saat",
+      store: "Apple Store", city: "Şehir", place: "Yer", version: "Sürüm", last: "Son stok yenilemesi", now: "Şu anda stoklu mağaza",
+    },
+    soFar: "şu ana kadar",
+    localNote: "Saatler ve tarihler her mağazanın kendi yerel saatine göredir.",
+    faq: {
+      scheduleQ: (name, label) => `${cap(label)} ${name} için sabit bir stok yenileme takvimi var mı?`,
+      /** `fact` is the page's first Key fact, a full sentence. */
+      scheduleA: (fact) => `Hayır: Apple, mağazaları için stok yenileme takvimi yayımlamıyor. ${fact} Bunlar PickupChecker'ın Apple'ın teslim alma sayfasında doğruladığı kendi gözlemleridir; bir sonraki stok yenilemesi için asla bir söz değildir.`,
+      whenQ: (name, label) => `${cap(label)} ${name} için saat kaçta kontrol etmeliyim?`,
+      /** `zone` is duoNow.zone's phrase ("yerel saatle"), worded to open the hour range; `pct` "%58" → "%58'i". */
+      whenA: (o) => `Elle kontrol ediyorsanız, ${o.zone} ${o.range} arasında apple.com'da mağazadan teslim alma seçili olarak hazır olun: şu ana kadarki stok yenilemelerinin ${nOf(o.pct)} bu aralıkta geldi. Diğer saatleri bir bildirim izler.`,
+      whenNone: (o) => `${cap(o.label)} henüz olağan bir saat yok: PickupChecker bunu ancak ${n(o.minDays)} farklı günde ${yenileme(o.min)} biriktiğinde belirtir. O zamana kadar, ulaşabileceğiniz mağazalara kurulu bir bildirim günün her saatinde sizin yerinize izler.`,
+      sinceQ: (name, label) => `${cap(label)} ${name} ne zamandan beri takip ediliyor?`,
+      sinceA: (o) => `${o.since} tarihinden bu yana. Bu sayfadaki her rakam, kaç stok yenilemesine dayandığını belirtir: olağan bir saat ancak ${n(o.minDays)} farklı günde ${yenileme(o.min)} biriktiğinde, medyan listelenme süresi ise ancak en az ${n(o.medianMin)} listeleme ölçüldüğünde belirtilir.`,
+      alertQ: (name, label) => `${cap(label)} ${name} stoka girince bildirim alabilir miyim?`,
+      alertA: (name) => `Evet. ${name} ürününü ve ulaşabileceğiniz Apple Store'ları seçin; bunlardan biri ürünü mağazadan teslim alınabilir olarak listelediği anda PickupChecker anlık bildirim gönderir. Ardından ürünü apple.com'da kendiniz ayırtırsınız; PickupChecker bağımsızdır, Apple ile bir bağlantısı yoktur.`,
+      countQ: (name) => `Bir ${name} stok yenilemesi nasıl sayılır?`,
+    },
+    links: {
+      live: (name, label) => `${cap(label)} ${name} canlı stok durumu`,
+      times: (name, label) => `${cap(label)} ${name} stok yenileme saatleri`,
+    },
+    ld: {
+      name: (name, label) => `${cap(ki(label))} Apple Store'larda ${name} stok yenileme saatleri`,
+      variables: ["mağazanın yerel saati", "yerel tarih", "Apple Store", "sürüm", "doğrulanmış stok yenilemeleri", "tükenmeden önce listede kaldığı saniye"],
+    },
+  },
 };

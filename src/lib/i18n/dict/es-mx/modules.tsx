@@ -275,4 +275,95 @@ export const modules: Dict["modules"] = {
     unknown: "En este momento no pudimos leer el patrón de resurtidos; la disponibilidad en vivo de esta página no se ve afectada.",
     allModels: (o) => `Los tres iPhone: ${reposiciones(o.n)} en ${dias(o.days)}${o.peak ? `, sobre todo hacia ${o.peak}` : ""}.`,
   },
+  /**
+   * GearNow: duoNow's block with the product as a parameter. `name` always begins with "Apple" and takes "el" / "del"
+   * (el Apple TV 4K, el Apple HomeView); no adjective or participle agrees with it. With `total` > 1 the count is of
+   * "versiones".
+   */
+  gearNow: {
+    eyebrow: (name, label) => `${name} ${label} en este momento`,
+    notNow: (o) => (o.n === 1
+      ? <><b className="text-ink">Sin disponibilidad al {o.stamp}</b>: el Apple Store {de(o.label)} no tiene el {o.name} disponible para recoger.</>
+      : <><b className="text-ink">Sin disponibilidad al {o.stamp}</b>: ninguno de los {n(o.n)} Apple Store {de(o.label)} tiene el {o.name} disponible para recoger.</>),
+    notNowOne: (o) => <><b className="text-ink">Sin disponibilidad al {o.stamp}</b>: {o.store} {o.total > 1 ? `no tiene ninguna versión del ${o.name} disponible` : `no tiene el ${o.name} disponible`} para recoger.</>,
+    inStock: (o) => <><b className="text-ink">Hay disponibilidad al {o.stamp}</b>: {n(o.k)} de {n(o.n)} Apple Store {o.label} {v(o.k, "tiene", "tienen")} el {o.name} disponible para recoger — {o.list}.</>,
+    inStockOne: (o) => (o.total > 1
+      ? <><b className="text-ink">Hay disponibilidad al {o.stamp}</b>: {o.store} tiene {n(o.k)} de {n(o.total)} versiones del {o.name} {v(o.k, "disponible", "disponibles")} para recoger — {o.list}.</>
+      : <><b className="text-ink">Hay disponibilidad al {o.stamp}</b>: {o.store} tiene el {o.name} disponible para recoger.</>),
+    storeItem: (store, cfgs, total) => (total > 1 ? <>{store} ({n(cfgs)} de {n(total)} versiones)</> : <>{store}</>),
+    neverYet: (o) => `Ningún resurtido del ${o.name} confirmado ${o.label} desde que empezó el seguimiento, el ${o.since}.`,
+    factsTitle: (name, label) => `Datos clave: ${name} ${label}`,
+    fN: (o) => <>PickupChecker ha confirmado <b className="text-ink">{n(o.n)}</b> {o.n === 1 ? "resurtido" : "resurtidos"} del {o.name} {esWhere(o)} desde el {o.since}, en {o.days === 1 ? "un solo día" : `${n(o.days)} días distintos`}.</>,
+    fShare: (o) => <>El <b className="text-ink">{o.pct}</b> de los {reposiciones(o.n)} del {o.name} {o.label} desde el {o.since} se produjo en la franja {o.range}, {o.zone}; la hora con más fue {o.busiest} ({reposiciones(o.busiestN)}).</>,
+    fTooFew: (o) => `${reposiciones(o.n)} del ${o.name} ${v(o.n, "confirmado", "confirmados")} ${o.label} en ${dias(o.days)}: todavía son pocos para indicar una hora habitual; PickupChecker espera a reunir ${n(o.min)} resurtidos en ${n(o.minDays)} días distintos.`,
+    fMedian: (o) => <>La mediana del tiempo que el {o.name} {o.label} estuvo disponible en la página de recolección de Apple es de <b className="text-ink">unos {o.median}</b> ({n(o.n)} apariciones medidas desde el {o.since}).</>,
+    fTop: (o) => <>La versión del {o.name} que más veces se ha resurtido {o.label} es <b className="text-ink">{o.config}</b>: {n(o.k)} de {reposiciones(o.n)} ({o.pct}) desde el {o.since}.</>,
+    fToday: (o) => (o.n > 0
+      ? <>Hoy ({o.date}, hora local), PickupChecker lleva {v(o.n, "confirmado", "confirmados")} <b className="text-ink">{n(o.n)}</b> {o.n === 1 ? "resurtido" : "resurtidos"} del {o.name} {o.label}.</>
+      : <>Hoy ({o.date}, hora local), PickupChecker todavía no ha confirmado ningún resurtido del {o.name} {o.label}.</>),
+    fPrice: (o) => <>El precio de Apple para el {o.name} es de <b className="text-ink">{o.price}</b> ({o.note}), el mismo en todos los Apple Store y en apple.com.</>,
+    lastThree: (k, name, label) => (k === 1 ? `El último resurtido del ${name} ${label}` : `Los últimos ${n(k)} resurtidos del ${name} ${label}`),
+    storeTitle: (store) => `Recolección en ${store}: dirección y horario`,
+  },
+  /**
+   * GearTimes: the restock-times page of a gearNow product in one place (title, question headings, table words, FAQ,
+   * link labels). `name` and `label` as in gearNow: "el" / "del" before the name, and "se resurte" / "resurtidos del",
+   * so no adjective or participle agrees with the product. No check interval and no price here.
+   */
+  gearTimes: {
+    title: (name, label) => `¿Cuándo se resurte el ${name} ${label}? Hora por hora`,
+    titleShort: (name, label) => `¿Cuándo se resurte el ${name} ${label}?`,
+    h1: (name, label) => `¿Cuándo se resurte el ${name} ${label}?`,
+    crumb: "Horas de resurtido",
+    description: (o) => (o.n === 0
+      ? `Por ahora no hay ningún resurtido del ${o.name} confirmado ${o.label} desde el ${o.since}. Cada resurtido aparece aquí por hora, por día y por Apple Store en cuanto PickupChecker lo confirma.`
+      : o.pct && o.range
+        ? `El ${o.pct} de los ${reposiciones(o.n)} del ${o.name} confirmados ${o.label} desde el ${o.since} se produjo en la franja ${o.range}, hora local de la tienda. Hora por hora, día a día, tienda por tienda.`
+        : `${reposiciones(o.n)} del ${o.name} ${v(o.n, "confirmado", "confirmados")} ${o.label} desde el ${o.since}, en ${dias(o.days)}: por hora, por día y por Apple Store, según las revisiones propias de PickupChecker en la página de recolección de Apple.`),
+    updated: (stamp, since) => <>Última actualización: {stamp} · seguimiento desde el {since}</>,
+    h2: {
+      now: (name, label) => `¿Hay disponibilidad del ${name} ${label} en este momento?`,
+      hours: (name, label) => `¿A qué hora se resurte el ${name} ${label}?`,
+      days: (name, label) => `¿Qué días se ha resurtido el ${name} ${label}?`,
+      stores: (name, label) => `¿Qué Apple Store resurten más el ${name} ${label}?`,
+      places: (name, label) => `¿Dónde se resurte más el ${name} ${label}?`,
+      versions: (name, label) => `¿Qué versión del ${name} se resurte más ${label}?`,
+      lasts: (name, label) => `¿Cuánto dura un resurtido del ${name} ${label}?`,
+      elsewhere: (name) => `¿Cuándo se resurte el ${name} en otros lugares?`,
+      otherVersions: (name) => `¿Cuándo se resurte cada versión del ${name}?`,
+      more: (name) => `¿Qué más hay sobre el ${name}?`,
+    },
+    nav: { now: "En este momento", hours: "Hora del día", days: "Día a día", stores: "Por tienda", places: "Por lugar", versions: "Por versión", lasts: "Cuánto dura", faq: "Preguntas" },
+    daysLead: (o) => <>En <b className="text-ink">{n(o.days)} de {v(o.tracked, "1 día", `los ${n(o.tracked)} días`)}</b> desde el {o.since} hubo al menos un resurtido del {o.name} confirmado {o.label}.</>,
+    most: (o) => <><b className="text-ink">{o.who}</b> tiene el mayor número de resurtidos del {o.name} confirmados {o.label}: {n(o.k)} de {n(o.n)}.</>,
+    lastsTooFew: (o) => (o.n === 0
+      ? `Todavía no se ha medido ninguna aparición del ${o.name} ${o.label} desde el resurtido hasta el agotamiento; PickupChecker solo da una mediana a partir de ${n(o.min)} apariciones medidas.`
+      : `Por ahora se ${v(o.n, "ha medido", "han medido")} ${n(o.n)} ${v(o.n, "aparición", "apariciones")} del ${o.name} ${o.label} desde el resurtido hasta el agotamiento; PickupChecker solo da una mediana a partir de ${n(o.min)} apariciones medidas.`),
+    head: {
+      hour: "Hora local", restocks: "Resurtidos", share: "Porcentaje", date: "Fecha", stores: "Tiendas", busiest: "Hora con más resurtidos",
+      store: "Apple Store", city: "Ciudad", place: "Lugar", version: "Versión", last: "Último resurtido", now: "Tiendas con disponibilidad ahora",
+    },
+    soFar: "por ahora",
+    localNote: "Las horas y las fechas corresponden a la hora local de cada tienda.",
+    faq: {
+      scheduleQ: (name, label) => `¿Hay un calendario fijo de resurtidos del ${name} ${label}?`,
+      scheduleA: (fact) => `No: Apple no publica ningún calendario de resurtidos de sus tiendas. ${fact} Son observaciones propias y confirmadas de PickupChecker en la página de recolección de Apple, nunca una promesa del próximo resurtido.`,
+      whenQ: (name, label) => `¿A qué hora conviene revisar si hay disponibilidad del ${name} ${label}?`,
+      whenA: (o) => `Si revisas a mano, entra a apple.com en la franja ${o.range}, ${o.zone}, con la recolección en la tienda seleccionada: en esa franja se concentra hasta ahora el ${o.pct} de los resurtidos. Una alerta vigila el resto de las horas.`,
+      whenNone: (o) => `Todavía no hay una hora habitual ${o.label}: PickupChecker solo la indica a partir de ${n(o.min)} resurtidos en ${n(o.minDays)} días distintos. Hasta entonces, una alerta en las tiendas a tu alcance vigila por ti las 24 horas.`,
+      sinceQ: (name, label) => `¿Desde cuándo le da seguimiento PickupChecker al ${name} ${label}?`,
+      sinceA: (o) => `Desde el ${o.since}. Cada cifra de esta página dice en cuántos resurtidos se apoya: una hora habitual solo se indica a partir de ${n(o.min)} resurtidos en ${n(o.minDays)} días distintos, y una mediana de tiempo disponible, solo a partir de ${n(o.medianMin)} apariciones medidas.`,
+      alertQ: (name, label) => `¿Puedo recibir una alerta cuando se resurta el ${name} ${label}?`,
+      alertA: (name) => `Sí. Elige el ${name} y los Apple Store a tu alcance, y PickupChecker te envía una notificación push en cuanto aparece disponible para recoger en uno de ellos. Después, la reserva la haces tú en apple.com; PickupChecker es independiente y no está afiliado a Apple.`,
+      countQ: (name) => `¿Cómo se cuenta un resurtido del ${name}?`,
+    },
+    links: {
+      live: (name, label) => `Disponibilidad en vivo del ${name} ${label}`,
+      times: (name, label) => `Horas de resurtido del ${name} ${label}`,
+    },
+    ld: {
+      name: (name, label) => `Horas de resurtido del ${name} en los Apple Store ${de(label).replace(/^de el /, "del ")}`,
+      variables: ["hora local de la tienda", "fecha local", "Apple Store", "versión", "resurtidos confirmados", "segundos disponible antes de agotarse"],
+    },
+  },
 };

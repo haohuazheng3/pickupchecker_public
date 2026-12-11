@@ -34,6 +34,7 @@ import { alertHref, itemListJsonLd, listWords, plural } from "@/lib/seo/enrich";
 import { productPath } from "@/lib/seo/products";
 import { treeOf } from "@/lib/seo/tree";
 import { GEAR_COUNTRY_QUESTION_SLUGS, gearQuestionOf, gearQuestionsOf, gearSince, type GearQuestion, type GearQuestionKind } from "@/content/gear-questions";
+import { gearTimesModel, gearTimesPath, gearTimesPlaces, gearTimesVersions } from "@/lib/content/gearTimesPlaces";
 
 const SITE = "https://pickupchecker.com";
 const APPLE_PICKUP = "https://www.apple.com/shop/shipping-pickup";
@@ -59,7 +60,7 @@ export function gearQuestionPath(q: Pick<GearQuestion, "slug">, cc: CountryCode 
   return `${prefixOf(cc)}/${q.slug}`;
 }
 
-/** Does this question have a page in this country? Every question in the US; restock times wherever the product is sold. */
+/** Does this question have a page in this country? Every question in the US; restock times and "which version restocks most" wherever the product is sold. */
 export function gearQuestionExists(q: GearQuestion, cc: CountryCode): boolean {
   if (cc === "us") return true;
   return GEAR_COUNTRY_QUESTION_SLUGS.includes(q.slug) && catalogFor(q.key, cc).length > 0;
@@ -71,7 +72,7 @@ function words(q: GearQuestion, c: Country) {
   const total = storesOf(c.cc).length;
   /** "the 269 US Apple Stores", "the 39 Apple Stores in the UK", "the Apple Store in Turkey" when there is one. */
   const stores = total === 1 ? `the Apple Store ${c.inName}` : us ? `the ${total} US Apple Stores` : `the ${total} Apple Stores ${c.inName}`;
-  const title = us ? q.title : q.title.replace("? Hour by Hour", ` ${c.inName}?`);
+  const title = us ? q.title : q.title.replace("? Hour by Hour", ` ${c.inName}?`).replace("? All 6 Versions", ` ${c.inName}?`);
   const h1 = us ? q.h1 : q.h1.replace(/\?$/, ` ${c.inName}?`);
   return { us, name, total, stores, title, h1 };
 }
@@ -87,7 +88,7 @@ const DESCRIPTIONS: Record<GearQuestionKind, (name: string, stores: string) => s
   "restocks-most": (name, stores) => `All six ${name} versions side by side: confirmed restocks and the stores listing each now at ${stores}. Checked every ${SPEED.checkSec} seconds.`,
 };
 
-/** hreflang between the countries that have this page (the restock-times question); the others are US-only. */
+/** hreflang between the countries that have this page (restock times, which version restocks most); the others are US-only. */
 function languages(q: GearQuestion): Record<string, string> | undefined {
   if (!GEAR_COUNTRY_QUESTION_SLUGS.includes(q.slug)) return undefined;
   const codes = gearCountries(q.key);
@@ -778,7 +779,7 @@ function plan(x: Ctx): Plan {
           faqAlert,
         ],
         figures: ["boxes-stacked", "apple-store-entrance-busy"],
-        dataset: { name: "Apple HomeView versions: restocks and availability at US Apple Stores", description: `For each of the six Apple HomeView versions: confirmed restocks at ${x.stores} since ${longDate(x.since)} and the stores listing it for pickup at the latest check.`, variables: ["Apple HomeView version", "confirmed restocks", "stores listing it now", "last seen in stock"] },
+        dataset: { name: `Apple HomeView versions: restocks and availability at ${x.us ? "US Apple Stores" : `Apple Stores ${x.c.inName}`}`, description: `For each of the six Apple HomeView versions: confirmed restocks at ${x.stores} since ${longDate(x.since)} and the stores listing it for pickup at the latest check.`, variables: ["Apple HomeView version", "confirmed restocks", "stores listing it now", "last seen in stock"] },
       };
   }
 }
@@ -805,6 +806,12 @@ export async function GearQuestionPage({ product, kind, country = US }: { produc
   const g = gearOf(product);
   const others = gearQuestionsOf(product).filter((o) => o.slug !== q.slug && gearQuestionExists(o, c.cc));
   const elsewhere = kind === "restock-times" ? world.filter((r) => r.country.cc !== c.cc) : [];
+  // The same question narrowed down (lib/content/gearTimesPlaces.ts): each region and two-plus-store city has its own
+  // restock-times page, and so has each style and finish of a product with more than one version.
+  const timesPlaces = kind === "restock-times" ? gearTimesPlaces(gearTimesModel(product), c.cc) : { regions: [], cities: [] };
+  const timesVersions = kind === "restock-times" || kind === "restocks-most"
+    ? gearTimesVersions(product, c.cc).map((s) => ({ href: gearTimesPath(s, c.cc), label: (treeOf(c.cc).productBySlug(s.productSlug)?.name ?? s.productSlug).replace(`${g.name} `, "") }))
+    : [];
   const sources: Source[] = [
     { label: `Apple: ${g.name} buy page (versions and prices, read ${APPLE_READ})`, url: x.buy },
     { label: "Apple: Delivery and Pickup (how in-store pickup works)", url: APPLE_PICKUP },
@@ -864,6 +871,20 @@ export async function GearQuestionPage({ product, kind, country = US }: { produc
             {i === 2 && <Figure id={p.figures[1]} />}
           </section>
         ))}
+        {timesPlaces.regions.length + timesPlaces.cities.length > 0 && (
+          <section id="by-place" className="scroll-mt-24">
+            <h2>When is the {g.name} restocked in each {w.us ? "state" : "region"} and city?</h2>
+            <p><b>Each {w.us ? "state" : "region"} and each city with two or more Apple Stores has its own page: the same tables, counted over its own stores alone.</b></p>
+            <ChipLinks items={[...timesPlaces.regions.map((p) => ({ href: p.path, label: p.region })), ...timesPlaces.cities.map((p) => ({ href: p.path, label: p.city! }))]} />
+          </section>
+        )}
+        {timesVersions.length > 0 && (
+          <section id="by-version" className="scroll-mt-24">
+            <h2>When is each {g.name} version restocked?</h2>
+            <p><b>Each style and each finish has its own restock-times page {c.inName}, counted over that version alone.</b></p>
+            <ChipLinks items={timesVersions} />
+          </section>
+        )}
         {elsewhere.length > 0 && (
           <section id="elsewhere" className="scroll-mt-24">
             <h2>When is the {g.name} restocked in other countries?</h2>

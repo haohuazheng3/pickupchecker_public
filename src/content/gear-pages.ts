@@ -8,6 +8,8 @@
  */
 import type { GearKey } from "@/lib/apple/catalog-core";
 import { SPEED } from "@/lib/plans";
+import { SALES_TAX, withTax } from "./sales-tax";
+import { CA_PROVINCE_TAX, withProvinceTax } from "./country-tax";
 
 /** One line under "Checked … ago" on every English page of these products. */
 export const GEAR_CHECKS = `Every store is checked every ${SPEED.checkSec} seconds; a store on a paid alert, every ${SPEED.fastSec} seconds.`;
@@ -69,3 +71,28 @@ export const GEAR_FACETS_FR = { storage: "Modèle", color: "Finition" };
 
 /** Under "How fast it sells out": what a listing time is. */
 export const GEAR_LISTING_TIME = `A listing time is how long Apple's pickup page showed the configuration as available, bounded by two of our checks (${SPEED.checkSec} seconds apart, ${SPEED.fastSec} at a store on a paid alert); it is not how many were sold or how fast you must be.`;
+
+/**
+ * What the product costs with the place's tax, for a page of a US state or a Canadian province and anything inside it
+ * (English pages; the two countries whose Apple prices are before tax). `fmt` prints an amount in the country's
+ * currency. Rates: sales-tax.ts (Tax Foundation, January 1, 2026) and country-tax.ts (Canada Revenue Agency); null
+ * where the region has no rate on file.
+ */
+export function gearTaxFact(name: string, cc: string, region: string | undefined, price: number, fmt: (amount: number) => string): string | null {
+  if (!region) return null;
+  if (cc === "us") {
+    const t = SALES_TAX[region];
+    const w = withTax(price, region);
+    if (!t || !w) return null;
+    return t.combined === 0
+      ? `${region} has no sales tax: the ${name} costs ${fmt(price)} at pickup there, the same as on apple.com.`
+      : `With ${region}'s average combined sales tax of ${t.combined}% (state plus local), the ${name} comes to about ${fmt(w.total)} at pickup; the exact rate is the one where the store is.`;
+  }
+  if (cc === "ca") {
+    const t = CA_PROVINCE_TAX[region];
+    const w = withProvinceTax(price, region);
+    if (!t || !w) return null;
+    return `With ${region}'s ${t.label} of ${t.total}%, the ${name} comes to about ${fmt(w.total)} at pickup.`;
+  }
+  return null;
+}

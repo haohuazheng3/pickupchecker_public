@@ -263,4 +263,104 @@ export const modules: Dict["modules"] = {
     unknown: "تعذّرت قراءة نمط التوفر الآن؛ المخزون المباشر في هذه الصفحة لم يتأثر.",
     allModels: (o: { n: number; days: number; peak: string | null }) => `أجهزة iPhone الثلاثة: توفرت ${count(o.n, TIMES)} خلال ${count(o.days, DAYS)}${o.peak ? `، وأغلبها نحو ${o.peak}` : ""}.`,
   },
+  /**
+   * GearNow: خلاصة صفحات المنتجات الأخرى (Apple HomeView وApple TV 4K)؛ هي duoNow نفسها والمنتج فيها وسيط. `name` اسم المنتج كما
+   * تسمّيه الصفحة ويبدأ دائمًا بـApple، ويُكتب بلا مطابقة في التذكير والتأنيث؛ `store` اسم المتجر مجردًا. `total` عدد النسخ التي
+   * تغطيها الصفحة («نسخة» = شكل ولون): عند 1 تسمّي الجملة المنتج نفسه ولا تقول «1 من 1».
+   */
+  gearNow: {
+    eyebrow: (name, label) => `${name} ${label} الآن`,
+    notNow: (o) => <><b className="text-ink">غير متوفر حتى {o.stamp}</b>: {o.n === 1 ? `لا يعرض متجر Apple ${o.label} ${o.name} للاستلام.` : `لا يعرض أيٌّ من ${theStoresG(o.n)} ${o.label} ${o.name} للاستلام.`}</>,
+    notNowOne: (o) => <><b className="text-ink">غير متوفر حتى {o.stamp}</b>: لا يعرض {o.store} {o.total > 1 ? `أي نسخة من ${o.name}` : o.name} للاستلام.</>,
+    inStock: (o) => <><b className="text-ink">متوفر حتى {o.stamp}</b>: يعرض {N(o.k)} من {theStoresG(o.n)} {o.label} {o.name} للاستلام: {o.list}.</>,
+    inStockOne: (o) => (o.total > 1
+      ? <><b className="text-ink">متوفر حتى {o.stamp}</b>: يعرض {o.store} {N(o.k)} من {count(o.total, { one: "نسخة واحدة", two: "نسختين", few: "# نسخ", many: "# نسخة", other: "# نسخة" })} من {o.name} للاستلام: {o.list}.</>
+      : <><b className="text-ink">متوفر حتى {o.stamp}</b>: يعرض {o.store} {o.name} للاستلام.</>),
+    /** متجر متوفر في القائمة، مع عدد النسخ التي يعرضها حين تغطي الصفحة أكثر من نسخة. */
+    storeItem: (store, configs, total) => (total > 1 ? <>{store} ({N(configs)} من {count(total, { one: "نسخة واحدة", two: "نسختين", few: "# نسخ", many: "# نسخة", other: "# نسخة" })})</> : <>{store}</>),
+    neverYet: (o) => `لا توفر مؤكدًا لـ ${o.name} ${o.label} منذ بدء المتابعة في ${o.since}.`,
+    factsTitle: (name, label) => `أهم الأرقام: ${name} ${label}`,
+    fN: (o) => <>أكّد PickupChecker توفر {o.name} <b className="text-ink">{count(o.n, TIMES)}</b> {o.one ? o.label : `في ${theStoresG(o.stores)} ${o.label}`} منذ {o.since}، موزعة على {count(o.days, DAYS)}.</>,
+    fShare: (o) => <><b className="text-ink">{o.pct}</b> من حالات توفر {o.name} {o.label} منذ {o.since}، وعددها {N(o.n)}، وقعت في الفترة {o.range} {o.zone}؛ وكانت أكثر ساعة توفرًا {o.busiest} ({count(o.busiestN, TIMES)}).</>,
+    /** «تأكّد توفر …» بالمصدر لا بالفعل «توفر …»: فلا شيء يطابق اسم المنتج. */
+    fTooFew: (o) => `تأكّد توفر ${o.name} ${o.label} ${count(o.n, TIMES)} خلال ${count(o.days, DAYS)}، وهذا أقل من أن نحدد ساعة معتادة بعد؛ إذ ينتظر PickupChecker ${N(o.min)} حالات توفر في ${count(o.minDays, DAYS)} مختلفة.`,
+    fMedian: (o) => <>بلغ الوسيط لمدة عرض {o.name} {o.label} على صفحة الاستلام لدى Apple <b className="text-ink">نحو {o.median}</b> (عدد القياسات منذ {o.since}: {N(o.n)}).</>,
+    fTop: (o) => <>النسخة الأكثر عودة للتوفر من {o.name} {o.label} هي <b className="text-ink">{o.config}</b>: {N(o.k)} من أصل {N(o.n)} ({o.pct}) منذ {o.since}.</>,
+    fToday: (o) => (o.n > 0
+      ? <>اليوم ({o.date}، بالتوقيت المحلي) أكّد PickupChecker حتى الآن توفر {o.name} <b className="text-ink">{count(o.n, TIMES)}</b> {o.label}.</>
+      : <>اليوم ({o.date}، بالتوقيت المحلي) لم يؤكد PickupChecker أي توفر لـ {o.name} {o.label} حتى الآن.</>),
+    /** `price` السعر منسّقًا، و`note` ملاحظة الضريبة في الدولة. */
+    fPrice: (o) => <>سعر {o.name} لدى Apple هو <b className="text-ink">{o.price}</b> ({o.note})، وهو نفسه في كل متجر Apple وعلى apple.com.</>,
+    lastThree: (k, name, label) => (k === 1 ? `آخر توفر لـ ${name} ${label}` : `آخر ${N(k)} حالات توفر لـ ${name} ${label}`),
+    /** صفحات المتاجر: عنوان قسم عنوان المتجر وساعاته والاتجاهات إليه. */
+    storeTitle: (store) => `الاستلام من ${store}: العنوان وساعات العمل`,
+  },
+  /**
+   * GearTimes: the restock-times page of the other products (Apple HomeView, Apple TV 4K) in one place (country, region,
+   * city): its title, question headings, table words, questions and link labels; the numbers arrive as gearNow's Key
+   * facts. `name` and `label` as in gearNow: `name` stays bare and nothing agrees with its gender, so a restock is the
+   * noun «توفر» («يعود توفر …», «تأكّد توفر …») and never a verb on the product; a version is a «نسخة». No check
+   * interval, price or refund is stated here.
+   */
+  gearTimes: {
+    title: (name, label) => `متى يعود توفر ${name} ${label}؟ ساعة بساعة`,
+    titleShort: (name, label) => `متى يعود توفر ${name} ${label}؟`,
+    h1: (name, label) => `متى يعود توفر ${name} ${label}؟`,
+    crumb: "أوقات التوفر",
+    /** الوصف التعريفي: `n` صفر قبل أول توفر مؤكد؛ `pct` و`range` فقط حين تُعرف ساعة معتادة. */
+    description: (o) => (o.n === 0
+      ? `لا توفر مؤكدًا لـ ${o.name} ${o.label} منذ ${o.since} حتى الآن. تظهر هنا كل حالة توفر حسب الساعة واليوم ومتجر Apple فور أن يؤكدها PickupChecker.`
+      : o.pct && o.range
+        ? `${o.pct} من حالات التوفر المؤكدة لـ ${o.name} ${o.label} منذ ${o.since}، وعددها ${N(o.n)}، وقعت في الفترة ${o.range} بالتوقيت المحلي للمتجر. ساعة بساعة، ويومًا بيوم، ومتجرًا بمتجر.`
+        : `تأكّد توفر ${o.name} ${o.label} ${count(o.n, TIMES)} منذ ${o.since}، موزعة على ${count(o.days, DAYS)}: حسب الساعة واليوم ومتجر Apple، من فحوص PickupChecker الخاصة لصفحة الاستلام لدى Apple.`),
+    updated: (stamp, since) => <>آخر تحديث: {stamp} · المتابعة منذ {since}</>,
+    /** عناوين الأقسام: كل عنوان هو السؤال الذي يجيب عنه القسم. */
+    h2: {
+      now: (name, label) => `هل يوجد مخزون من ${name} ${label} الآن؟`,
+      hours: (name, label) => `في أي وقت من اليوم يعود توفر ${name} ${label}؟`,
+      days: (name, label) => `في أي أيام عاد توفر ${name} ${label}؟`,
+      stores: (name, label) => `أي متاجر Apple ${label} يتكرر فيها توفر ${name} أكثر؟`,
+      places: (name, label) => `أين يتكرر توفر ${name} أكثر ${label}؟`,
+      versions: (name, label) => `أي نسخة من ${name} تعود للتوفر أكثر ${label}؟`,
+      lasts: (name, label) => `كم يصمد توفر ${name} ${label}؟`,
+      elsewhere: (name) => `متى يعود توفر ${name} في أماكن أخرى؟`,
+      otherVersions: (name) => `متى تعود كل نسخة من ${name} للتوفر؟`,
+      more: (name) => `ماذا أيضًا عن ${name}؟`,
+    },
+    nav: { now: "الآن", hours: "وقت اليوم", days: "يومًا بيوم", stores: "حسب المتجر", places: "حسب المكان", versions: "حسب النسخة", lasts: "كم يصمد", faq: "أسئلة" },
+    /** «تأكّد توفر …» بالمصدر: لا شيء يطابق اسم المنتج، والعدد بعد «من أصل» لا يحتاج فعلًا يطابقه. */
+    daysLead: (o) => <>تأكّد توفر {o.name} {o.label} مرة واحدة على الأقل في <b className="text-ink">{N(o.days)} من أصل {count(o.tracked, DAYS)}</b> منذ {o.since}.</>,
+    /** `who` متجر أو مكان (رابط): «كانت في …» تصلح للاثنين بلا مطابقة. */
+    most: (o) => <>أكثر حالات التوفر المؤكدة لـ {o.name} {o.label} كانت في <b className="text-ink">{o.who}</b>: {N(o.k)} من أصل {N(o.n)}.</>,
+    lastsTooFew: (o) => (o.n === 0
+      ? `لم تُقَس بعد أي مدة عرض لـ ${o.name} ${o.label} من التوفر حتى النفاد؛ ولا يذكر PickupChecker الوسيط قبل أن يبلغ عدد القياسات ${N(o.min)}.`
+      : `قيست مدة عرض ${o.name} ${o.label} من التوفر حتى النفاد ${count(o.n, TIMES)} حتى الآن؛ ولا يذكر PickupChecker الوسيط قبل أن يبلغ عدد القياسات ${N(o.min)}.`),
+    head: {
+      hour: "الساعة المحلية", restocks: "التوفر", share: "النسبة", date: "التاريخ", stores: "المتاجر", busiest: "أكثر ساعة توفرًا",
+      store: "متجر Apple", city: "المدينة", place: "المكان", version: "النسخة", last: "آخر توفر", now: "متاجر فيها مخزون الآن",
+    },
+    soFar: "حتى الآن",
+    localNote: "الساعات والتواريخ بالتوقيت المحلي لكل متجر.",
+    faq: {
+      scheduleQ: (name, label) => `هل هناك جدول ثابت لتوفر ${name} ${label}؟`,
+      /** `fact` أول «أهم الأرقام» في الصفحة، جملة كاملة. */
+      scheduleA: (fact) => `لا؛ فلا تنشر Apple أي جدول للتوفر في متاجرها. ${fact} وهذه ملاحظات PickupChecker المؤكدة من صفحة الاستلام لدى Apple، وليست أبدًا وعدًا بالتوفر التالي.`,
+      whenQ: (name, label) => `في أي ساعة أتحقق من توفر ${name} ${label}؟`,
+      whenA: (o) => `إن كنت تفحص يدويًا، فكن على apple.com مع اختيار الاستلام في الفترة ${o.range} ${o.zone}؛ ففيها وقع ${o.pct} من حالات التوفر حتى الآن. أما بقية الساعات فيراقبها التنبيه.`,
+      whenNone: (o) => `لا ساعة معتادة ${o.label} بعد؛ إذ لا يحددها PickupChecker إلا بعد ${N(o.min)} حالات توفر في ${count(o.minDays, DAYS)} مختلفة. وإلى ذلك الحين يراقب عنك على مدار الساعة تنبيه على المتاجر التي تستطيع الوصول إليها.`,
+      sinceQ: (name, label) => `منذ متى يتابع PickupChecker توفر ${name} ${label}؟`,
+      sinceA: (o) => `منذ ${o.since}. وكل رقم في هذه الصفحة يذكر عدد حالات التوفر التي يستند إليها: فلا تُحدَّد ساعة معتادة إلا بعد ${N(o.min)} حالات توفر في ${count(o.minDays, DAYS)} مختلفة، ولا يُذكر وسيط مدة العرض قبل أن يبلغ عدد القياسات ${N(o.medianMin)}.`,
+      alertQ: (name, label) => `هل يمكن أن يصلني تنبيه عند توفر ${name} ${label}؟`,
+      alertA: (name) => `نعم. اختر ${name} ومتاجر Apple التي تستطيع الوصول إليها، فيرسل PickupChecker إشعارًا لحظة ظهور التوفر للاستلام في أحدها. ثم تُتمّ الحجز بنفسك على apple.com؛ وPickupChecker مستقل ولا يتبع Apple.`,
+      countQ: (name) => `كيف يُحتسب توفر ${name}؟`,
+    },
+    links: {
+      live: (name, label) => `المخزون المباشر لـ ${name} ${label}`,
+      times: (name, label) => `أوقات توفر ${name} ${label}`,
+    },
+    ld: {
+      name: (name, label) => `أوقات توفر ${name} في متاجر Apple ${label}`,
+      variables: ["الساعة بالتوقيت المحلي للمتجر", "التاريخ المحلي", "متجر Apple", "النسخة", "حالات التوفر المؤكدة", "ثواني العرض حتى النفاد"],
+    },
+  },
 };

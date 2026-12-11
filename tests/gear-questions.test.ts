@@ -1,8 +1,9 @@
 /**
  * The question pages of Apple HomeView and Apple TV 4K (content/gear-questions.ts, GearQuestionPage.tsx): the same
  * questions the iPhone Duo has a page for. What must hold: every page is a real route that crawlers can find
- * (TOP_LEVEL, the sitemap, the footer), the country versions exist only where Apple sells the product and only in
- * the English tree, and the live snapshot never counts a store or a part that is not the product's.
+ * (TOP_LEVEL, the sitemap, the footer), the country versions exist only where Apple sells the product, and the live
+ * snapshot never counts a store or a part that is not the product's. (The restock-times pages of places, versions and
+ * native languages are tests/gear-times.test.ts.)
  */
 import { describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
@@ -38,12 +39,12 @@ describe("the registry", () => {
     }
   });
 
-  it("has a route file for every slug, and the two country routes", () => {
+  it("has a route file for every slug, and the three country routes", () => {
     for (const slug of GEAR_QUESTION_SLUGS) {
       expect(existsSync(join(root, "src/app", slug, "page.tsx")), slug).toBe(true);
       expect(TOP_LEVEL.has(slug), slug).toBe(true);
     }
-    expect(GEAR_COUNTRY_QUESTION_SLUGS).toEqual(["apple-homeview-restock-times", "apple-tv-4k-restock-times"]);
+    expect(GEAR_COUNTRY_QUESTION_SLUGS).toEqual(["apple-homeview-restock-times", "which-apple-homeview-restocks-most", "apple-tv-4k-restock-times"]);
     for (const slug of GEAR_COUNTRY_QUESTION_SLUGS) expect(existsSync(join(root, "src/app/[cc]", slug, "page.tsx")), slug).toBe(true);
   });
 
@@ -59,8 +60,15 @@ describe("where a page exists", () => {
     expect(publicRouteCheck("/uk/apple-homeview-restock-times")).toBeNull();
     expect(publicRouteCheck("/jp/apple-homeview-restock-times")).toEqual({ notFound: true });
     expect(publicRouteCheck("/jp/apple-tv-4k-restock-times")).toBeNull();
-    expect(publicRouteCheck("/ja-jp/apple-tv-4k-restock-times")).toEqual({ notFound: true });
-    expect(publicRouteCheck("/uk/apple-tv-4k-restock-times/england")).toEqual({ notFound: true });
+    // Restock times also in the country's own language and for its places (lib/content/gearTimesPlaces.ts).
+    expect(publicRouteCheck("/ja-jp/apple-tv-4k-restock-times")).toBeNull();
+    expect(publicRouteCheck("/ja-jp/apple-homeview-restock-times")).toEqual({ notFound: true });
+    expect(publicRouteCheck("/uk/apple-tv-4k-restock-times/no-such-region")).toEqual({ notFound: true });
+    // "Which version restocks most": the English tree of the four other countries that sell the HomeView.
+    expect(publicRouteCheck("/uk/which-apple-homeview-restocks-most")).toBeNull();
+    expect(publicRouteCheck("/jp/which-apple-homeview-restocks-most")).toEqual({ notFound: true });
+    expect(publicRouteCheck("/fr-ca/which-apple-homeview-restocks-most")).toEqual({ notFound: true });
+    expect(publicRouteCheck("/uk/which-apple-homeview-restocks-most/england")).toEqual({ notFound: true });
     // The other questions are US pages, as the Duo's are.
     expect(publicRouteCheck("/uk/apple-tv-4k-back-in-stock")).toEqual({ notFound: true });
     expect(publicRouteCheck("/uk/where-to-buy-apple-homeview")).toEqual({ notFound: true });
@@ -81,16 +89,19 @@ describe("where a page exists", () => {
     expect(gearQuestionExists(gearQuestionOf("homeview", "near-me")!, "us")).toBe(true);
   });
 
-  it("lists the country pages in the sitemap of the English tree only", () => {
+  it("lists the country pages in the sitemap: restock times in every version, the English-only page in the English tree", () => {
     const now = new Date("2026-12-07T00:00:00Z");
     const urls = (cc: "uk" | "jp", english = true) => countryEntries(cc, "https://x", now, () => now, english).map((e) => e.url);
     expect(urls("uk")).toContain("https://x/uk/apple-homeview-restock-times");
     expect(urls("uk")).toContain("https://x/uk/apple-tv-4k-restock-times");
     expect(urls("jp")).toContain("https://x/jp/apple-tv-4k-restock-times");
     expect(urls("jp")).not.toContain("https://x/jp/apple-homeview-restock-times");
-    expect(urls("jp", false).some((u) => u.includes("apple-tv-4k-restock-times"))).toBe(false);
-    // Nothing else of the country changed: the native set is the English set minus these pages.
-    expect(urls("jp", false)).toEqual(urls("jp").filter((u) => !u.endsWith("apple-tv-4k-restock-times")));
+    expect(urls("uk")).toContain("https://x/uk/which-apple-homeview-restocks-most");
+    expect(urls("jp").some((u) => u.includes("restocks-most") && u.includes("homeview"))).toBe(false);
+    // A native version carries the same set, minus the page that is written in English only.
+    expect(urls("jp", false)).toEqual(urls("jp"));
+    const ca = (english: boolean) => countryEntries("ca", "https://x", now, () => now, english).map((e) => e.url);
+    expect(ca(false)).toEqual(ca(true).filter((u) => !u.endsWith("/which-apple-homeview-restocks-most")));
   });
 });
 

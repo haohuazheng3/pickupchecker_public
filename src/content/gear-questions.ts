@@ -3,9 +3,10 @@
  * iPhone Duo has a page for, one page per product and question, all drawn by one template
  * (components/pages/GearQuestionPage.tsx) from the product's own live rows. English only.
  *
- * The restock-times page also exists per country that sells the product (/{cc}/{slug}-restock-times, the English
- * tree only); the others are US pages, as the Duo's are. "Which version restocks most" needs more than one version,
- * so only the Apple HomeView has it.
+ * The restock-times page and "which version restocks most" also exist per country that sells the product
+ * (/{cc}/{slug}, the English tree), as the Duo's two do; the others are US pages. "Which version restocks most" needs
+ * more than one version, so only the Apple HomeView has it. The restock-times pages of places, of single versions and
+ * of the countries' own languages are a second family: lib/content/gearTimesPlaces.ts.
  */
 import { GEAR, type GearKey } from "@/lib/apple/catalog-core";
 
@@ -42,8 +43,8 @@ export const GEAR_QUESTIONS: GearQuestion[] = GEAR.flatMap((g) =>
 /** Top-level slugs (seo/routes.ts TOP_LEVEL, the sitemap, llms.txt). */
 export const GEAR_QUESTION_SLUGS: string[] = GEAR_QUESTIONS.map((q) => q.slug);
 
-/** The ones that also exist under a country prefix: /{cc}/apple-tv-4k-restock-times. */
-export const GEAR_COUNTRY_QUESTION_SLUGS: string[] = GEAR_QUESTIONS.filter((q) => q.kind === "restock-times").map((q) => q.slug);
+/** The ones that also exist under a country prefix: /{cc}/apple-tv-4k-restock-times, /{cc}/which-apple-homeview-restocks-most. */
+export const GEAR_COUNTRY_QUESTION_SLUGS: string[] = GEAR_QUESTIONS.filter((q) => q.kind === "restock-times" || q.kind === "restocks-most").map((q) => q.slug);
 
 export function gearQuestion(slug: string): GearQuestion | undefined {
   return GEAR_QUESTIONS.find((q) => q.slug === slug);

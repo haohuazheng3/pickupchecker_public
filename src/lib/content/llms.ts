@@ -10,6 +10,7 @@ import { COUNTRIES, INTL_CODES, type CountryCode } from "../apple/countries";
 import { PLANS, SPEED } from "../plans";
 import { GEAR_CHECKS } from "@/content/gear-pages";
 import { GEAR_COUNTRY_QUESTION_SLUGS, gearQuestionsOf } from "@/content/gear-questions";
+import { gearTimesPath, gearTimesVersions } from "@/lib/content/gearTimesPlaces";
 import { TRACKING_SINCE_INTL, TRACKING_SINCE_US, localStamp, patternSentence, siteFacts, type SiteFacts } from "./siteFacts";
 import { medianBand } from "../stock/sellouts";
 import { serviceStats, type ServiceStats } from "./serviceStats";
@@ -83,7 +84,10 @@ function head(f: SiteFacts, st: ServiceStats): string[] {
       return [
         `## ${m.name} questions, answered with the live tracker`,
         `Every Apple Store that sells the ${m.name} is checked every ${SPEED.checkSec} seconds, in the same round as the iPhones; a store a paid alert points at every ${SPEED.fastSec} seconds. Tracked since December 6, 2026 (US) and December 7, 2026 (other countries), so each page states how many restocks its figures rest on and names no usual hour before there is enough history.`,
-        ...gearQuestionsOf(m.key).map((q) => `- [${q.h1}](${BASE}/${q.slug})${GEAR_COUNTRY_QUESTION_SLUGS.includes(q.slug) ? `: by hour, day, store and version; the same page under the prefix of ${elsewhere.length === INTL_CODES.length ? `all ${elsewhere.length} other countries` : elsewhere.map((cc) => COUNTRIES[cc].name).join(", ")} (for example ${BASE}/${elsewhere[0]}/${q.slug})` : ""}`),
+        ...gearQuestionsOf(m.key).map((q) => `- [${q.h1}](${BASE}/${q.slug})${GEAR_COUNTRY_QUESTION_SLUGS.includes(q.slug) ? `: ${q.kind === "restock-times" ? "by hour, day, store and version" : "every version side by side"}; the same page under the prefix of ${elsewhere.length === INTL_CODES.length ? `all ${elsewhere.length} other countries` : elsewhere.map((cc) => COUNTRIES[cc].name).join(", ")} (for example ${BASE}/${elsewhere[0]}/${q.slug})` : ""}`),
+        // The same question for one place and for one version (lib/content/gearTimesPlaces.ts).
+        `- [When is the ${m.name} restocked in each US state and city?](${BASE}/${m.slug}-restock-times/california): one page per state and per two-plus-store city, by hour, day and store; the same for the regions and cities of the other countries under their prefix, and in each country's own language (for example ${BASE}/${m.key === "homeview" ? "fr-ca" : "de-de"}/${m.slug}-restock-times)`,
+        ...(gearTimesVersions(m.key, "us").length > 0 ? [`- [When is each ${m.name} version restocked?](${BASE}${gearTimesPath(gearTimesVersions(m.key, "us")[0], "us")}): one page per style and per finish, counted over that version alone (${gearTimesVersions(m.key, "us").map((s) => `${BASE}/${s.slug}`).join(", ")})`] : []),
         "",
       ];
     }),

@@ -275,4 +275,95 @@ export const modules: Dict["modules"] = {
     unknown: "Ahora mismo no hemos podido leer el patrón de reposiciones; el stock en directo de esta página no se ve afectado.",
     allModels: (o) => `Los tres iPhone: ${reposiciones(o.n)} en ${dias(o.days)}${o.peak ? `, sobre todo hacia ${o.peak}` : ""}.`,
   },
+  /**
+   * GearNow: duoNow's block with the product as a parameter. `name` always begins with "Apple" and takes "el" / "del"
+   * (el Apple TV 4K, el Apple HomeView); no adjective or participle agrees with it. With `total` > 1 the count is of
+   * "versiones".
+   */
+  gearNow: {
+    eyebrow: (name, label) => `${name} ${label} ahora mismo`,
+    notNow: (o) => (o.n === 1
+      ? <><b className="text-ink">Sin stock a fecha de {o.stamp}</b>: el Apple Store {de(o.label)} no tiene el {o.name} disponible para recoger.</>
+      : <><b className="text-ink">Sin stock a fecha de {o.stamp}</b>: ninguno de los {n(o.n)} Apple Store {de(o.label)} tiene el {o.name} disponible para recoger.</>),
+    notNowOne: (o) => <><b className="text-ink">Sin stock a fecha de {o.stamp}</b>: {o.store} {o.total > 1 ? `no tiene ninguna versión del ${o.name} disponible` : `no tiene el ${o.name} disponible`} para recoger.</>,
+    inStock: (o) => <><b className="text-ink">En stock a fecha de {o.stamp}</b>: {n(o.k)} de {n(o.n)} Apple Store {o.label} {v(o.k, "tiene", "tienen")} el {o.name} disponible para recoger — {o.list}.</>,
+    inStockOne: (o) => (o.total > 1
+      ? <><b className="text-ink">En stock a fecha de {o.stamp}</b>: {o.store} tiene {n(o.k)} de {n(o.total)} versiones del {o.name} {v(o.k, "disponible", "disponibles")} para recoger — {o.list}.</>
+      : <><b className="text-ink">En stock a fecha de {o.stamp}</b>: {o.store} tiene el {o.name} disponible para recoger.</>),
+    storeItem: (store, cfgs, total) => (total > 1 ? <>{store} ({n(cfgs)} de {n(total)} versiones)</> : <>{store}</>),
+    neverYet: (o) => `Ninguna reposición del ${o.name} confirmada ${o.label} desde que empezó el seguimiento, el ${o.since}.`,
+    factsTitle: (name, label) => `Datos clave: ${name} ${label}`,
+    fN: (o) => <>PickupChecker ha confirmado <b className="text-ink">{n(o.n)}</b> {o.n === 1 ? "reposición" : "reposiciones"} del {o.name} {esWhere(o)} desde el {o.since}, en {o.days === 1 ? "un solo día" : `${n(o.days)} días distintos`}.</>,
+    fShare: (o) => <>El <b className="text-ink">{o.pct}</b> de las {reposiciones(o.n)} del {o.name} {o.label} desde el {o.since} se produjo en la franja {o.range}, {o.zone}; la hora con más fue {o.busiest} ({reposiciones(o.busiestN)}).</>,
+    fTooFew: (o) => `${reposiciones(o.n)} del ${o.name} ${v(o.n, "confirmada", "confirmadas")} ${o.label} en ${dias(o.days)}: todavía son pocas para indicar una hora habitual; PickupChecker espera a reunir ${n(o.min)} reposiciones en ${n(o.minDays)} días distintos.`,
+    fMedian: (o) => <>La mediana del tiempo que el {o.name} {o.label} estuvo disponible en la página de recogida de Apple es de <b className="text-ink">unos {o.median}</b> ({n(o.n)} apariciones medidas desde el {o.since}).</>,
+    fTop: (o) => <>La versión del {o.name} que más veces se ha repuesto {o.label} es <b className="text-ink">{o.config}</b>: {n(o.k)} de {reposiciones(o.n)} ({o.pct}) desde el {o.since}.</>,
+    fToday: (o) => (o.n > 0
+      ? <>Hoy ({o.date}, hora local), PickupChecker lleva {v(o.n, "confirmada", "confirmadas")} <b className="text-ink">{n(o.n)}</b> {o.n === 1 ? "reposición" : "reposiciones"} del {o.name} {o.label}.</>
+      : <>Hoy ({o.date}, hora local), PickupChecker todavía no ha confirmado ninguna reposición del {o.name} {o.label}.</>),
+    fPrice: (o) => <>El precio de Apple para el {o.name} es de <b className="text-ink">{o.price}</b> ({o.note}), el mismo en todos los Apple Store y en apple.com.</>,
+    lastThree: (k, name, label) => (k === 1 ? `La última reposición del ${name} ${label}` : `Las últimas ${n(k)} reposiciones del ${name} ${label}`),
+    storeTitle: (store) => `Recogida en ${store}: dirección y horario`,
+  },
+  /**
+   * GearTimes: the restock-times page of a gearNow product in one place (title, question headings, table words, FAQ,
+   * link labels). `name` and `label` as in gearNow: "el" / "del" before the name, and "se repone" / "reposiciones del",
+   * so no adjective or participle agrees with the product. No check interval and no price here.
+   */
+  gearTimes: {
+    title: (name, label) => `¿Cuándo se repone el ${name} ${label}? Hora a hora`,
+    titleShort: (name, label) => `¿Cuándo se repone el ${name} ${label}?`,
+    h1: (name, label) => `¿Cuándo se repone el ${name} ${label}?`,
+    crumb: "Horas de reposición",
+    description: (o) => (o.n === 0
+      ? `Por ahora no hay ninguna reposición del ${o.name} confirmada ${o.label} desde el ${o.since}. Cada reposición aparece aquí por hora, por día y por Apple Store en cuanto PickupChecker la confirma.`
+      : o.pct && o.range
+        ? `El ${o.pct} de las ${reposiciones(o.n)} del ${o.name} confirmadas ${o.label} desde el ${o.since} se produjo en la franja ${o.range}, hora local de la tienda. Hora a hora, día a día, tienda por tienda.`
+        : `${reposiciones(o.n)} del ${o.name} ${v(o.n, "confirmada", "confirmadas")} ${o.label} desde el ${o.since}, en ${dias(o.days)}: por hora, por día y por Apple Store, según las comprobaciones propias de PickupChecker en la página de recogida de Apple.`),
+    updated: (stamp, since) => <>Última actualización: {stamp} · seguimiento desde el {since}</>,
+    h2: {
+      now: (name, label) => `¿Hay stock del ${name} ${label} ahora mismo?`,
+      hours: (name, label) => `¿A qué hora se repone el ${name} ${label}?`,
+      days: (name, label) => `¿Qué días se ha repuesto el ${name} ${label}?`,
+      stores: (name, label) => `¿Qué Apple Store reponen más el ${name} ${label}?`,
+      places: (name, label) => `¿Dónde se repone más el ${name} ${label}?`,
+      versions: (name, label) => `¿Qué versión del ${name} se repone más ${label}?`,
+      lasts: (name, label) => `¿Cuánto dura una reposición del ${name} ${label}?`,
+      elsewhere: (name) => `¿Cuándo se repone el ${name} en otros lugares?`,
+      otherVersions: (name) => `¿Cuándo se repone cada versión del ${name}?`,
+      more: (name) => `¿Qué más hay sobre el ${name}?`,
+    },
+    nav: { now: "Ahora mismo", hours: "Hora del día", days: "Día a día", stores: "Por tienda", places: "Por lugar", versions: "Por versión", lasts: "Cuánto dura", faq: "Preguntas" },
+    daysLead: (o) => <>En <b className="text-ink">{n(o.days)} de {v(o.tracked, "1 día", `los ${n(o.tracked)} días`)}</b> desde el {o.since} hubo al menos una reposición del {o.name} confirmada {o.label}.</>,
+    most: (o) => <><b className="text-ink">{o.who}</b> tiene el mayor número de reposiciones del {o.name} confirmadas {o.label}: {n(o.k)} de {n(o.n)}.</>,
+    lastsTooFew: (o) => (o.n === 0
+      ? `Todavía no se ha medido ninguna aparición del ${o.name} ${o.label} desde la reposición hasta el agotamiento; PickupChecker solo da una mediana a partir de ${n(o.min)} apariciones medidas.`
+      : `Por ahora se ${v(o.n, "ha medido", "han medido")} ${n(o.n)} ${v(o.n, "aparición", "apariciones")} del ${o.name} ${o.label} desde la reposición hasta el agotamiento; PickupChecker solo da una mediana a partir de ${n(o.min)} apariciones medidas.`),
+    head: {
+      hour: "Hora local", restocks: "Reposiciones", share: "Porcentaje", date: "Fecha", stores: "Tiendas", busiest: "Hora con más reposiciones",
+      store: "Apple Store", city: "Ciudad", place: "Lugar", version: "Versión", last: "Última reposición", now: "Tiendas con stock ahora",
+    },
+    soFar: "por ahora",
+    localNote: "Las horas y las fechas corresponden a la hora local de cada tienda.",
+    faq: {
+      scheduleQ: (name, label) => `¿Hay un calendario fijo de reposiciones del ${name} ${label}?`,
+      scheduleA: (fact) => `No: Apple no publica ningún calendario de reposiciones de sus tiendas. ${fact} Son observaciones propias y confirmadas de PickupChecker en la página de recogida de Apple, nunca una promesa de la próxima reposición.`,
+      whenQ: (name, label) => `¿A qué hora conviene comprobar si hay stock del ${name} ${label}?`,
+      whenA: (o) => `Si compruebas a mano, entra en apple.com en la franja ${o.range}, ${o.zone}, con la recogida en tienda seleccionada: en esa franja se concentra hasta ahora el ${o.pct} de las reposiciones. Una alerta vigila el resto de las horas.`,
+      whenNone: (o) => `Todavía no hay una hora habitual ${o.label}: PickupChecker solo la indica a partir de ${n(o.min)} reposiciones en ${n(o.minDays)} días distintos. Hasta entonces, una alerta en las tiendas a tu alcance vigila por ti las 24 horas.`,
+      sinceQ: (name, label) => `¿Desde cuándo hace PickupChecker el seguimiento del ${name} ${label}?`,
+      sinceA: (o) => `Desde el ${o.since}. Cada cifra de esta página dice en cuántas reposiciones se apoya: una hora habitual solo se indica a partir de ${n(o.min)} reposiciones en ${n(o.minDays)} días distintos, y una mediana de tiempo disponible, solo a partir de ${n(o.medianMin)} apariciones medidas.`,
+      alertQ: (name, label) => `¿Puedo recibir una alerta cuando se reponga el ${name} ${label}?`,
+      alertA: (name) => `Sí. Elige el ${name} y los Apple Store a tu alcance, y PickupChecker te envía un aviso push en cuanto aparece disponible para recoger en uno de ellos. Después, la reserva la haces tú en apple.com; PickupChecker es independiente y no está afiliado a Apple.`,
+      countQ: (name) => `¿Cómo se cuenta una reposición del ${name}?`,
+    },
+    links: {
+      live: (name, label) => `Stock en directo del ${name} ${label}`,
+      times: (name, label) => `Horas de reposición del ${name} ${label}`,
+    },
+    ld: {
+      name: (name, label) => `Horas de reposición del ${name} en los Apple Store ${de(label).replace(/^de el /, "del ")}`,
+      variables: ["hora local de la tienda", "fecha local", "Apple Store", "versión", "reposiciones confirmadas", "segundos disponible antes de agotarse"],
+    },
+  },
 };

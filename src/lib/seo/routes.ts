@@ -5,6 +5,7 @@ import { productBySlug, productFor, productPath, resolvePlace } from "./products
 import { treeOf } from "./tree";
 import { restockPlaceTarget } from "@/lib/content/restockPlaces";
 import { GEAR_COUNTRY_QUESTION_SLUGS, GEAR_QUESTION_SLUGS, gearQuestion } from "@/content/gear-questions";
+import { GEAR_TIMES_VERSION_SLUGS, gearTimesSold, gearTimesSubject, gearTimesTarget } from "@/lib/content/gearTimesPlaces";
 /** The old blog had one thin post; its topic lives on the 18 Pro stock page. Everything else under /blog goes home. */
 const RETIRED: Record<string, string> = { "/blog/how-to-find-iphone-18-pro-in-stock-near-you": "/stock/iphone-18-pro" };
 /**
@@ -42,6 +43,8 @@ export const TOP_LEVEL: ReadonlySet<string> = new Set([
   "service-report", "iphone-stock-tracker-comparison",
   // The question pages of the other tracked products (Apple HomeView, Apple TV 4K; content/gear-questions.ts).
   ...GEAR_QUESTION_SLUGS,
+  // The restock-times page of each Apple HomeView style and configuration (lib/content/gearTimesPlaces.ts).
+  ...GEAR_TIMES_VERSION_SLUGS,
 ]);
 
 /** Question pages that exist for every country under its prefix (/ca/iphone-duo-restock-times …). */
@@ -127,6 +130,16 @@ export function publicRouteCheck(pathname: string, search = ""): { notFound: tru
     }
     return { notFound: true };
   }
+  // /{product}-restock-times/{state}[/{city}] of Apple HomeView and Apple TV 4K (lib/content/gearTimesPlaces.ts): the
+  // model has a page per state and per two-plus-store city, by the /stores rules; a one-store place is the product's
+  // page at that store, a one-city state its city's page. A version (a style, a configuration) has its US page only.
+  const gearTimes = parts.length > 1 ? gearTimesSubject(parts[0]) : undefined;
+  if (gearTimes) {
+    if (parts.length > 3) return { notFound: true };
+    const r = gearTimesTarget(gearTimes, "us", parts[1], parts[2]);
+    if (!r) return { notFound: true };
+    return "page" in r ? null : { redirect: r.redirect + search };
+  }
   if (parts[0] === "stock" && parts.length > 1) {
     const product = productBySlug(parts[1]);
     if (!product) return { notFound: true };
@@ -154,7 +167,18 @@ export function publicRouteCheck(pathname: string, search = ""): { notFound: tru
 function countryRouteCheck(cc: CountryCode, rest: string[], search: string, native = false): { notFound: true } | { redirect: string } | null {
   if (rest.length === 0) return null;
   const [head, ...tail] = rest;
-  // /{cc}/apple-tv-4k-restock-times: the English tree of a country that sells the product, nowhere else.
+  // /{cc}/apple-tv-4k-restock-times[/{region}[/{city}]]: the restock-times pages of Apple HomeView and Apple TV 4K
+  // (lib/content/gearTimesPlaces.ts) in a country that sells the product, nowhere else — its English tree and its
+  // native versions. The model has place pages by the /stores rules; each style and configuration its country page.
+  const gearTimes = gearTimesSubject(head);
+  if (gearTimes) {
+    if (!gearTimesSold(gearTimes, cc) || tail.length > 2) return { notFound: true };
+    if (tail.length === 0) return null;
+    const r = gearTimesTarget(gearTimes, cc, tail[0], tail[1]);
+    if (!r) return { notFound: true };
+    return "page" in r ? null : { redirect: r.redirect + search };
+  }
+  // /{cc}/which-apple-homeview-restocks-most: the English tree of a country that sells the product, nowhere else.
   if (GEAR_COUNTRY_QUESTION_SLUGS.includes(head)) {
     const q = gearQuestion(head);
     return tail.length === 0 && !native && q && catalogFor(q.key, cc).length > 0 ? null : { notFound: true };

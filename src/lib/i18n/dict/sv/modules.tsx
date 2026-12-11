@@ -261,4 +261,104 @@ export const modules: Dict["modules"] = {
     unknown: "Påfyllningsmönstret gick inte att läsa just nu; lagret live på sidan påverkas inte.",
     allModels: (o: { n: number; days: number; peak: string | null }) => `Alla tre iPhone-modeller: ${pl(o.n, "påfyllning", "påfyllningar")} på ${n(o.days)} dagar${o.peak ? `, flest runt ${o.peak}` : ""}.`,
   },
+
+  /**
+   * GearNow: duoNow with the product as a parameter (Apple HomeView, Apple TV 4K). `name` always begins with "Apple"
+   * and stands bare ("har Apple TV 4K för hämtning", "påfyllningar av Apple TV 4K"), never with en / ett, ingen /
+   * inget or någon / något, so nothing has to agree with its gender. A version (style + finish) is a "variant";
+   * `total` 1 names the product itself.
+   */
+  gearNow: {
+    eyebrow: (name, label) => `${name} ${label} just nu`,
+    notNow: (o) => <><b className="text-ink">Inte i lager, per {o.stamp}</b>: {o.n === 1 ? `Apple Store-butiken ${o.label} har inte ${o.name} för hämtning.` : `ingen av de ${n(o.n)} Apple Store-butikerna ${o.label} har ${o.name} för hämtning.`}</>,
+    notNowOne: (o) => <><b className="text-ink">Inte i lager, per {o.stamp}</b>: {o.store} har {o.total > 1 ? `ingen ${o.name}-variant` : `inte ${o.name}`} för hämtning.</>,
+    inStock: (o) => <><b className="text-ink">I lager, per {o.stamp}</b>: {n(o.k)} av {o.n === 1 ? "1 Apple Store-butik" : `${n(o.n)} Apple Store-butiker`} {o.label} har {o.name} för hämtning – {o.list}.</>,
+    inStockOne: (o) => (o.total > 1
+      ? <><b className="text-ink">I lager, per {o.stamp}</b>: {o.store} har {n(o.k)} av {n(o.total)} {o.name}-varianter för hämtning – {o.list}.</>
+      : <><b className="text-ink">I lager, per {o.stamp}</b>: {o.store} har {o.name} för hämtning.</>),
+    /** One in-stock store of the list; with how many versions it lists when the page covers more than one. */
+    storeItem: (store, configs, total) => (total > 1 ? <>{store} ({n(configs)} av {n(total)} varianter)</> : <>{store}</>),
+    neverYet: (o) => `Ingen bekräftad påfyllning av ${o.name} ${o.label} sedan bevakningen började ${o.since}.`,
+    factsTitle: (name, label) => `Nyckeltal: ${name} ${label}`,
+    fN: (o) => <>PickupChecker har bekräftat <b className="text-ink">{n(o.n)}</b> {o.n === 1 ? "påfyllning" : "påfyllningar"} av {o.name} {o.one ? o.label : o.stores === 1 ? `i Apple Store-butiken ${o.label}` : `i de ${n(o.stores)} Apple Store-butikerna ${o.label}`} sedan {o.since}, på {o.days === 1 ? "en dag" : `${n(o.days)} olika dagar`}.</>,
+    fShare: (o) => <><b className="text-ink">{o.pct}</b> av de {n(o.n)} påfyllningarna av {o.name} {o.label} sedan {o.since} kom {o.range} {o.zone}; flest kom {o.busiest} ({pl(o.busiestN, "påfyllning", "påfyllningar")}).</>,
+    fTooFew: (o) => `${pl(o.n, "bekräftad påfyllning", "bekräftade påfyllningar")} av ${o.name} ${o.label} på ${pl(o.days, "dag", "dagar")} räcker inte för att ange en vanlig tid ännu; PickupChecker väntar på ${n(o.min)} påfyllningar på ${n(o.minDays)} olika dagar.`,
+    fMedian: (o) => <>Mediantiden som {o.name} {o.label} låg ute på Apples sida för hämtning var <b className="text-ink">cirka {o.median}</b> ({n(o.n)} uppmätta tillfällen sedan {o.since}).</>,
+    fTop: (o) => <>Den {o.name}-variant som fyllts på oftast {o.label} är <b className="text-ink">{o.config}</b>: {n(o.k)} av {n(o.n)} påfyllningar ({o.pct}) sedan {o.since}.</>,
+    fToday: (o) => (o.n > 0
+      ? <>I dag ({o.date}, lokal tid) har PickupChecker hittills bekräftat <b className="text-ink">{n(o.n)}</b> {o.n === 1 ? "påfyllning" : "påfyllningar"} av {o.name} {o.label}.</>
+      : <>I dag ({o.date}, lokal tid) har PickupChecker ännu inte bekräftat någon påfyllning av {o.name} {o.label}.</>),
+    /** `price` formatted, `note` the country's tax note ("inkl. moms (25 %)"). */
+    fPrice: (o) => <>Apples pris för {o.name} är <b className="text-ink">{o.price}</b> ({o.note}), detsamma i alla Apple Store-butiker och på apple.com.</>,
+    lastThree: (k, name, label) => (k === 1 ? `Den senaste påfyllningen av ${name} ${label}` : `De senaste ${n(k)} påfyllningarna av ${name} ${label}`),
+    /** Store pages: the heading over the store's address, hours and directions. */
+    storeTitle: (store) => `Hämtning på ${store}: adress och öppettider`,
+  },
+
+  /**
+   * GearTimes: the restock-times page of the same products in one place ("När fylls Apple TV 4K på i Ohio?"): its
+   * title, headings, table words, questions and link labels. `name` and `label` as in gearNow: `name` stands bare
+   * ("påfyllningar av Apple TV 4K"), a version is a "variant". Headings are questions; no check interval and nothing
+   * about prices here.
+   */
+  gearTimes: {
+    title: (name, label) => `När fylls ${name} på ${label}? Timme för timme`,
+    titleShort: (name, label) => `När fylls ${name} på ${label}?`,
+    h1: (name, label) => `När fylls ${name} på ${label}?`,
+    crumb: "Påfyllningstider",
+    /** Meta description: `n` 0 before the first confirmed restock; `pct` and `range` ("kl. 9–11") once a usual hour is known. */
+    description: (o) => (o.n === 0
+      ? `Hittills ingen bekräftad påfyllning av ${o.name} ${o.label} sedan ${o.since}. Varje påfyllning visas här per timme, per dag och per Apple Store så snart PickupChecker har bekräftat den.`
+      : o.pct && o.range
+        ? `${o.pct} av de ${n(o.n)} bekräftade påfyllningarna av ${o.name} ${o.label} sedan ${o.since} kom ${o.range}, butikens lokala tid. Timme för timme, dag för dag, butik för butik.`
+        : `${pl(o.n, "bekräftad påfyllning", "bekräftade påfyllningar")} av ${o.name} ${o.label} sedan ${o.since}, på ${pl(o.days, "dag", "dagar")}: per timme, per dag och per Apple Store, från PickupCheckers egna kontroller av Apples sida för hämtning.`),
+    updated: (stamp, since) => <>Uppdaterad {stamp} · bevakas sedan {since}</>,
+    h2: {
+      now: (name, label) => `Finns ${name} i lager ${label} just nu?`,
+      hours: (name, label) => `Vilken tid på dygnet fylls ${name} på ${label}?`,
+      days: (name, label) => `Vilka dagar har ${name} fyllts på ${label}?`,
+      stores: (name, label) => `Vilka Apple Store-butiker ${label} fyller på ${name} oftast?`,
+      places: (name, label) => `Var ${label} fylls ${name} på oftast?`,
+      versions: (name, label) => `Vilken ${name}-variant fylls på oftast ${label}?`,
+      lasts: (name, label) => `Hur länge ligger en påfyllning av ${name} ute ${label}?`,
+      elsewhere: (name) => `När kommer påfyllningar av ${name} på andra håll?`,
+      otherVersions: (name) => `När fylls varje ${name}-variant på?`,
+      more: (name) => `Vad finns det mer om ${name}?`,
+    },
+    nav: { now: "Just nu", hours: "Tid på dygnet", days: "Dag för dag", stores: "Per butik", places: "Per plats", versions: "Per variant", lasts: "Hur länge den ligger ute", faq: "Frågor" },
+    daysLead: (o) => <><b className="text-ink">{n(o.days)} av {pl(o.tracked, "dag", "dagar")}</b> sedan {o.since} hade minst en bekräftad påfyllning av {o.name} {o.label}.</>,
+    /** `who` is a store or a place (a link). */
+    most: (o) => <><b className="text-ink">{o.who}</b> har flest bekräftade påfyllningar av {o.name} {o.label}: {n(o.k)} av {n(o.n)}.</>,
+    lastsTooFew: (o) => (o.n === 0
+      ? `Ingen påfyllning av ${o.name} ${o.label} har ännu mätts från påfyllning till slutsålt; PickupChecker anger en median först vid ${n(o.min)} uppmätta tillfällen.`
+      : `Hittills har ${pl(o.n, "påfyllning", "påfyllningar")} av ${o.name} ${o.label} mätts från påfyllning till slutsålt; PickupChecker anger en median först vid ${n(o.min)} uppmätta tillfällen.`),
+    head: {
+      hour: "Lokal timme", restocks: "Påfyllningar", share: "Andel", date: "Datum", stores: "Butiker", busiest: "Timmen med flest",
+      store: "Apple Store", city: "Stad", place: "Plats", version: "Variant", last: "Senaste påfyllning", now: "Butiker med lager nu",
+    },
+    soFar: "hittills",
+    localNote: "Timmar och datum anges i varje butiks egen lokala tid.",
+    faq: {
+      scheduleQ: (name, label) => `Finns det ett fast schema för påfyllningar av ${name} ${label}?`,
+      /** `fact` is the page's first Key fact, a full sentence. */
+      scheduleA: (fact) => `Nej: Apple publicerar inget schema för påfyllningar i sina butiker. ${fact} Det här är PickupCheckers egna bekräftade observationer av Apples sida för hämtning, aldrig ett löfte om nästa påfyllning.`,
+      whenQ: (name, label) => `Vilken tid ska jag kolla efter ${name} ${label}?`,
+      whenA: (o) => `Kollar du själv: var inne på apple.com med hämtning i butik vald ${o.range} ${o.zone}. Den tiden har hittills stått för ${o.pct} av påfyllningarna. En bevakning håller koll på övriga timmar.`,
+      whenNone: (o) => `Det finns ingen vanlig tid ${o.label} ännu: PickupChecker anger en först vid ${n(o.min)} påfyllningar på ${n(o.minDays)} olika dagar. Till dess håller en bevakning av butikerna du kan ta dig till koll dygnet runt.`,
+      sinceQ: (name, label) => `Sedan när har ${name} bevakats ${label}?`,
+      sinceA: (o) => `Sedan ${o.since}. Varje siffra på sidan anger hur många påfyllningar den bygger på: en vanlig tid anges först vid ${n(o.min)} påfyllningar på ${n(o.minDays)} olika dagar, och en mediantid ute först vid ${n(o.medianMin)} uppmätta tillfällen.`,
+      alertQ: (name, label) => `Kan jag få en notis när ${name} fylls på ${label}?`,
+      alertA: (name) => `Ja. Välj ${name} och de Apple Store-butiker du kan ta dig till, så skickar PickupChecker en pushnotis i samma stund som någon av dem har ${name} för hämtning. Sedan reserverar du själv på apple.com; PickupChecker är fristående och inte knutet till Apple.`,
+      /** Answered with duoNow.technique. */
+      countQ: (name) => `Hur räknas en påfyllning av ${name}?`,
+    },
+    links: {
+      live: (name, label) => `Lager live för ${name} ${label}`,
+      times: (name, label) => `Påfyllningstider för ${name} ${label}`,
+    },
+    ld: {
+      name: (name, label) => `Påfyllningstider för ${name} i Apple Store-butiker ${label}`,
+      variables: ["butikens lokala timme", "lokalt datum", "Apple Store", "variant", "bekräftade påfyllningar", "sekunder ute innan slutsålt"],
+    },
+  },
 };

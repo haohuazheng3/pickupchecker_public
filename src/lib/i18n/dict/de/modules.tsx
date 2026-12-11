@@ -263,4 +263,103 @@ export const modules: Dict["modules"] = {
     unknown: "Das Restock-Muster ließ sich gerade nicht lesen; die Live-Verfügbarkeit auf dieser Seite ist nicht betroffen.",
     allModels: (o: { n: number; days: number; peak: string | null }) => `Alle drei iPhones: ${restocks(o.n)} in ${n(o.days)} Tagen${o.peak ? `, die meisten gegen ${o.peak}` : ""}.`,
   },
+
+  /**
+   * GearNow: duoNow with the product as a parameter (Apple HomeView, Apple TV 4K). `name` always begins with "Apple"
+   * and stands without an article ("bietet Apple TV 4K zur Abholung an", "Restocks von Apple TV 4K"), so nothing has
+   * to agree with its gender. A version (style + finish) is a "Variante"; `total` 1 names the product itself.
+   */
+  gearNow: {
+    eyebrow: (name, label) => `${name} ${label} jetzt`,
+    notNow: (o) => <><b className="text-ink">Nicht vorrätig, Stand {o.stamp}</b>: {o.n === 1 ? `Der Apple Store ${o.label} bietet ${o.name} nicht zur Abholung an.` : `Keiner der ${n(o.n)} Apple Stores ${o.label} bietet ${o.name} zur Abholung an.`}</>,
+    notNowOne: (o) => <><b className="text-ink">Nicht vorrätig, Stand {o.stamp}</b>: {o.store} bietet {o.name} {o.total > 1 ? "in keiner Variante" : "nicht"} zur Abholung an.</>,
+    inStock: (o) => <><b className="text-ink">Vorrätig, Stand {o.stamp}</b>: {n(o.k)} von {n(o.n)} Apple {o.n === 1 ? "Store" : "Stores"} {o.label} {o.k === 1 ? "bietet" : "bieten"} {o.name} zur Abholung an – {o.list}.</>,
+    inStockOne: (o) => (o.total > 1
+      ? <><b className="text-ink">Vorrätig, Stand {o.stamp}</b>: {o.store} bietet {o.name} in {n(o.k)} von {n(o.total)} Varianten zur Abholung an – {o.list}.</>
+      : <><b className="text-ink">Vorrätig, Stand {o.stamp}</b>: {o.store} bietet {o.name} zur Abholung an.</>),
+    /** One in-stock store of the list; with how many versions it lists when the page covers more than one. */
+    storeItem: (store, configs, total) => (total > 1 ? <>{store} ({n(configs)} von {n(total)} Varianten)</> : <>{store}</>),
+    neverYet: (o) => `Kein bestätigter Restock von ${o.name} ${o.label} seit Beginn der Erfassung am ${o.since}.`,
+    factsTitle: (name, label) => `Kernfakten: ${name} ${label}`,
+    fN: (o) => <>PickupChecker hat seit dem {o.since} <b className="text-ink">{n(o.n)}</b> {o.n === 1 ? "Restock" : "Restocks"} von {o.name} {o.one ? o.label : o.stores === 1 ? `im Apple Store ${o.label}` : `in den ${n(o.stores)} Apple Stores ${o.label}`} bestätigt, an {o.days === 1 ? "einem Tag" : `${n(o.days)} verschiedenen Tagen`}.</>,
+    fShare: (o) => <><b className="text-ink">{o.pct}</b> der {n(o.n)} Restocks von {o.name} {o.label} seit dem {o.since} fielen in das Fenster {o.range} {o.zone}; die stärkste Stunde war {o.busiest} ({restocks(o.busiestN)}).</>,
+    fTooFew: (o) => `${plural(o.n, "bestätigter Restock", "bestätigte Restocks")} von ${o.name} ${o.label} an ${o.days === 1 ? "einem Tag" : `${n(o.days)} Tagen`} – zu wenige für eine übliche Uhrzeit: PickupChecker nennt sie erst ab ${n(o.min)} Restocks an ${n(o.minDays)} verschiedenen Tagen.`,
+    fMedian: (o) => <>Im Median stand {o.name} {o.label} <b className="text-ink">etwa {o.median}</b> auf Apples Abholseite ({n(o.n)} gemessene Angebote seit dem {o.since}).</>,
+    fTop: (o) => <>Die am häufigsten aufgefüllte Variante von {o.name} {o.label} ist <b className="text-ink">{o.config}</b>: {n(o.k)} von {n(o.n)} Restocks ({o.pct}) seit dem {o.since}.</>,
+    fToday: (o) => (o.n > 0
+      ? <>Heute ({o.date}, Ortszeit) hat PickupChecker {o.label} bisher <b className="text-ink">{n(o.n)}</b> {o.n === 1 ? "Restock" : "Restocks"} von {o.name} bestätigt.</>
+      : <>Heute ({o.date}, Ortszeit) hat PickupChecker {o.label} bisher keinen Restock von {o.name} bestätigt.</>),
+    /** `price` formatted, `note` the country's tax note ("inkl. 19 % MwSt."). */
+    fPrice: (o) => <>Apples Preis für {o.name} beträgt <b className="text-ink">{o.price}</b> ({o.note}) und ist in jedem Apple Store und auf apple.com derselbe.</>,
+    lastThree: (k, name, label) => (k === 1 ? `Der letzte Restock von ${name} ${label}` : `Die letzten ${n(k)} Restocks von ${name} ${label}`),
+    /** Store pages: the heading over the store's address, hours and directions. */
+    storeTitle: (store) => `Abholung bei ${store}: Adresse und Öffnungszeiten`,
+  },
+
+  /**
+   * GearTimes: the restock-times page of the same products in one place ("Wann ist Apple TV 4K in Ohio wieder
+   * verfügbar?"): its title, headings, table words, questions and link labels. `name` and `label` as in gearNow:
+   * `name` without an article ("Restocks von Apple TV 4K"), a version is a "Variante". Headings are questions; no
+   * check interval and nothing about prices here.
+   */
+  gearTimes: {
+    title: (name, label) => `Wann ist ${name} ${label} wieder verfügbar? Stunde für Stunde`,
+    titleShort: (name, label) => `Wann ist ${name} ${label} wieder verfügbar?`,
+    h1: (name, label) => `Wann ist ${name} ${label} wieder verfügbar?`,
+    crumb: "Restock-Zeiten",
+    /** Meta description: `n` 0 before the first confirmed restock; `pct` and `range` ("9–11 Uhr") once a usual hour is known. */
+    description: (o) => (o.n === 0
+      ? `Bisher kein bestätigter Restock von ${o.name} ${o.label} seit dem ${o.since}. Jeder Restock erscheint hier nach Stunde, Tag und Apple Store, sobald PickupChecker ihn bestätigt.`
+      : o.pct && o.range
+        ? `${o.pct} der ${n(o.n)} bestätigten Restocks von ${o.name} ${o.label} seit dem ${o.since} fielen in das Fenster ${o.range}, Ortszeit des Stores. Nach Stunde, Tag und Store.`
+        : `${plural(o.n, "bestätigter Restock", "bestätigte Restocks")} von ${o.name} ${o.label} seit dem ${o.since}, an ${o.days === 1 ? "einem Tag" : `${n(o.days)} Tagen`}: nach Stunde, Tag und Apple Store, aus PickupCheckers eigenen Prüfungen von Apples Abholseite.`),
+    updated: (stamp, since) => <>Aktualisiert {stamp} · erfasst seit dem {since}</>,
+    h2: {
+      now: (name, label) => `Ist ${name} ${label} jetzt vorrätig?`,
+      hours: (name, label) => `Zu welcher Uhrzeit ist ${name} ${label} wieder verfügbar?`,
+      days: (name, label) => `An welchen Tagen war ${name} ${label} wieder verfügbar?`,
+      stores: (name, label) => `Welche Apple Stores ${label} haben ${name} am häufigsten wieder vorrätig?`,
+      places: (name, label) => `Wo ${label} ist ${name} am häufigsten wieder verfügbar?`,
+      versions: (name, label) => `Welche Variante von ${name} ist ${label} am häufigsten wieder verfügbar?`,
+      lasts: (name, label) => `Wie lange bleibt ein Restock von ${name} ${label} verfügbar?`,
+      elsewhere: (name) => `Wann ist ${name} anderswo wieder verfügbar?`,
+      otherVersions: (name) => `Wann ist welche Variante von ${name} wieder verfügbar?`,
+      more: (name) => `Was gibt es noch zu ${name}?`,
+    },
+    nav: { now: "Jetzt", hours: "Uhrzeit", days: "Tag für Tag", stores: "Nach Store", places: "Nach Ort", versions: "Nach Variante", lasts: "Wie lange", faq: "Fragen" },
+    daysLead: (o) => <><b className="text-ink">An {n(o.days)} von {n(o.tracked)} {o.tracked === 1 ? "Tag" : "Tagen"}</b> seit dem {o.since} gab es mindestens einen bestätigten Restock von {o.name} {o.label}.</>,
+    /** `who` is a store or a place (a link). */
+    most: (o) => <><b className="text-ink">{o.who}</b> hat die meisten bestätigten Restocks von {o.name} {o.label}: {n(o.k)} von {n(o.n)}.</>,
+    lastsTooFew: (o) => (o.n === 0
+      ? `Bisher wurde kein Angebot von ${o.name} ${o.label} vom Restock bis zum Ausverkauf gemessen; einen Median nennt PickupChecker erst ab ${n(o.min)} gemessenen Angeboten.`
+      : `Bisher ${o.n === 1 ? "wurde" : "wurden"} ${plural(o.n, "Angebot", "Angebote")} von ${o.name} ${o.label} vom Restock bis zum Ausverkauf gemessen; einen Median nennt PickupChecker erst ab ${n(o.min)} gemessenen Angeboten.`),
+    head: {
+      hour: "Uhrzeit (lokal)", restocks: "Restocks", share: "Anteil", date: "Datum", stores: "Stores", busiest: "Stärkste Stunde",
+      store: "Apple Store", city: "Stadt", place: "Ort", version: "Variante", last: "Letzter Restock", now: "Stores mit Bestand jetzt",
+    },
+    soFar: "bisher",
+    localNote: "Uhrzeiten und Datumsangaben gelten in der Ortszeit des jeweiligen Stores.",
+    faq: {
+      scheduleQ: (name, label) => `Gibt es einen festen Restock-Plan für ${name} ${label}?`,
+      /** `fact` is the page's first Key fact, a full sentence. */
+      scheduleA: (fact) => `Nein: Apple veröffentlicht keinen Restock-Plan für seine Stores. ${fact} Das sind PickupCheckers eigene bestätigte Beobachtungen von Apples Abholseite, nie ein Versprechen für den nächsten Restock.`,
+      whenQ: (name, label) => `Um wie viel Uhr sollte ich nach ${name} ${label} schauen?`,
+      whenA: (o) => `Wer von Hand prüft, sollte im Fenster ${o.range} ${o.zone} auf apple.com sein, die Abholung schon gewählt: In dieses Fenster fielen bisher ${o.pct} der Restocks. Die übrigen Stunden überwacht ein Alarm.`,
+      whenNone: (o) => `Eine übliche Uhrzeit gibt es ${o.label} noch nicht: PickupChecker nennt sie erst ab ${n(o.min)} Restocks an ${n(o.minDays)} verschiedenen Tagen. Bis dahin passt ein Alarm für die Stores, die Sie erreichen können, rund um die Uhr auf.`,
+      sinceQ: (name, label) => `Seit wann wird ${name} ${label} erfasst?`,
+      sinceA: (o) => `Seit dem ${o.since}. Jede Zahl auf dieser Seite sagt, auf wie vielen Restocks sie beruht: Eine übliche Uhrzeit wird erst ab ${n(o.min)} Restocks an ${n(o.minDays)} verschiedenen Tagen genannt, eine mittlere Angebotsdauer erst ab ${n(o.medianMin)} gemessenen Angeboten.`,
+      alertQ: (name, label) => `Kann ich einen Alarm bekommen, wenn ${name} ${label} wieder verfügbar ist?`,
+      alertA: (name) => `Ja. Wählen Sie ${name} und die Apple Stores, die Sie erreichen können: PickupChecker schickt einen Push, sobald einer davon ${name} zur Abholung anbietet. Sie reservieren dann selbst auf apple.com; PickupChecker ist unabhängig und nicht mit Apple verbunden.`,
+      /** Answered with duoNow.technique. */
+      countQ: (name) => `Wie wird ein Restock von ${name} gezählt?`,
+    },
+    links: {
+      live: (name, label) => `Live-Verfügbarkeit von ${name} ${label}`,
+      times: (name, label) => `Restock-Zeiten von ${name} ${label}`,
+    },
+    ld: {
+      name: (name, label) => `Restock-Zeiten von ${name} in Apple Stores ${label}`,
+      variables: ["Stunde (Ortszeit des Stores)", "Datum (Ortszeit)", "Apple Store", "Variante", "bestätigte Restocks", "Sekunden im Angebot bis zum Ausverkauf"],
+    },
+  },
 };

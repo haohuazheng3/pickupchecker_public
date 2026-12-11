@@ -259,4 +259,102 @@ export const modules: Dict["modules"] = {
     unknown: "지금은 재입고 패턴을 읽지 못했어요. 이 페이지의 실시간 재고는 영향이 없어요.",
     allModels: (o: { n: number; days: number; peak: string | null }) => `iPhone 세 모델 전체: ${n(o.days)}일 동안 재입고 ${n(o.n)}회${o.peak ? `, 주로 ${o.peak} 무렵` : ""}.`,
   },
+  /**
+   * GearNow: iPhone Duo 외 추적 제품(Apple HomeView, Apple TV 4K) 페이지 첫머리의 결론 블록. duoNow와 같은 문장에 제품명을
+   * `name`(항상 "Apple"로 시작)으로 받아요. 제품명 바로 뒤에는 받침에 따라 달라지는 조사(을/를, 이/가)를 붙이지 않아요.
+   * `store`는 매장 이름만. `total`은 페이지가 다루는 종류(스타일 + 마감) 수로, 1이면 제품 자체를 가리키고 "1종 중 1종"이라고 쓰지 않아요.
+   */
+  gearNow: {
+    eyebrow: (name, label) => `지금 ${label} ${name} 재고`,
+    notNow: (o) => <><b className="text-ink">{o.stamp} 기준 재고 없음</b>: {o.n === 1 ? `${o.label} Apple Store에` : `${o.label} Apple Store ${n(o.n)}곳 모두`} {o.name} 픽업 재고가 없어요.</>,
+    notNowOne: (o) => <><b className="text-ink">{o.stamp} 기준 재고 없음</b>: {o.store}에는 {o.total > 1 ? `픽업할 수 있는 ${o.name} 종류가` : `${o.name} 픽업 재고가`} 없어요.</>,
+    inStock: (o) => <><b className="text-ink">{o.stamp} 기준 재고 있음</b>: {o.label} Apple Store {n(o.n)}곳 중 {n(o.k)}곳에 {o.name} 픽업 재고가 있어요 — {o.list}.</>,
+    inStockOne: (o) => (o.total > 1
+      ? <><b className="text-ink">{o.stamp} 기준 재고 있음</b>: {o.store}에서 {o.name} {n(o.total)}종 중 {n(o.k)}종을 픽업할 수 있어요 — {o.list}.</>
+      : <><b className="text-ink">{o.stamp} 기준 재고 있음</b>: {o.store}에 {o.name} 픽업 재고가 있어요.</>),
+    /** 재고 있는 매장 목록의 한 항목. 페이지가 여러 종류를 다룰 때만 그 매장에 있는 종류 수를 붙여요. */
+    storeItem: (store, configs, total) => (total > 1 ? <>{store} ({n(total)}종 중 {n(configs)}종)</> : <>{store}</>),
+    neverYet: (o) => `${o.since} 추적을 시작한 뒤로 ${o.label}에서 확인된 ${o.name} 재입고는 아직 없어요.`,
+    factsTitle: (name, label) => `핵심 정리: ${label} ${name}`,
+    fN: (o) => <>PickupChecker는 {o.since} 이후 {o.one ? o.label : `${o.label} Apple Store ${n(o.stores)}곳`}에서 {o.name} 재입고를 <b className="text-ink">{n(o.n)}회</b> 확인했어요. 재입고가 있었던 날은 {n(o.days)}일이에요.</>,
+    fShare: (o) => <>{o.since} 이후 {o.label}의 {o.name} 재입고 {n(o.n)}회 중 <b className="text-ink">{o.pct}</b>가 {o.zone} {o.range} 사이였어요. 가장 많은 시간대는 {o.busiest}({n(o.busiestN)}회)였어요.</>,
+    fTooFew: (o) => `${o.label}에서 확인된 ${o.name} 재입고는 ${n(o.days)}일 동안 ${n(o.n)}회예요. 평소 시간대를 말하기엔 아직 적어요. PickupChecker는 서로 다른 ${n(o.minDays)}일에 걸쳐 ${n(o.min)}회 이상 쌓인 뒤에 시간대를 알려 드려요.`,
+    fMedian: (o) => <>{o.label}의 {o.name} 재고가 Apple 픽업 페이지에 표시된 시간의 중앙값은 <b className="text-ink">약 {o.median}</b>({o.since} 이후 측정한 {n(o.n)}회)예요.</>,
+    fTop: (o) => <>{o.label}에서 가장 자주 재입고된 {o.name} 종류는 <b className="text-ink">{o.config}</b>({o.since} 이후 {n(o.n)}회 중 {n(o.k)}회, {o.pct})예요.</>,
+    fToday: (o) => (o.n > 0
+      ? <>오늘({o.date}, 현지 시간) 지금까지 PickupChecker가 {o.label}에서 확인한 {o.name} 재입고는 <b className="text-ink">{n(o.n)}회</b>예요.</>
+      : <>오늘({o.date}, 현지 시간)은 {o.label}에서 확인된 {o.name} 재입고가 아직 없어요.</>),
+    /** `price`는 형식이 맞춰진 가격, `note`는 그 나라의 세금 표기("VAT 포함" 등). 가격 뒤에는 받침을 타는 어미를 붙이지 않아요. */
+    fPrice: (o) => <>{o.name}의 Apple 판매가는 <b className="text-ink">{o.price}</b>({o.note}), 모든 Apple Store와 apple.com에서 같아요.</>,
+    lastThree: (k, name, label) => (k === 1 ? `${label} 마지막 ${name} 재입고` : `${label} 최근 ${name} 재입고 ${n(k)}회`),
+    /** 매장 페이지: 그 매장의 주소·영업시간·길찾기 위에 놓는 제목. */
+    storeTitle: (store) => `${store}에서 픽업하기: 주소와 영업시간`,
+  },
+  /**
+   * GearTimesPage: the restock-times page of the other tracked products (Apple HomeView, Apple TV 4K) in one place (a
+   * country, a region, a city) — its title, headings, table words, questions and link labels. `name` always begins with
+   * "Apple" and never takes a particle that depends on its last sound (을/를, 이/가, 은/는, 와/과); `label` is the bare
+   * place noun. No check interval, nothing about prices.
+   */
+  gearTimes: {
+    /** <title> without the site name; `titleShort` when `title` runs too long. */
+    title: (name, label) => `${label}에서 ${name} 재입고는 언제 되나요? 시간대별 기록`,
+    titleShort: (name, label) => `${label}에서 ${name} 재입고는 언제 되나요?`,
+    h1: (name, label) => `${label}에서 ${name} 재입고는 언제 되나요?`,
+    crumb: "재입고 시간",
+    /** Meta description. `n` = 0 before the first confirmed restock; `pct` and `range` only once a usual hour is known. */
+    description: (o) => (o.n === 0
+      ? `${o.since} 이후 ${o.label}에서 확인된 ${o.name} 재입고는 아직 없어요. PickupChecker가 재입고를 확인하는 대로 시간대별, 날짜별, Apple Store별로 이 페이지에 올라와요.`
+      : o.pct && o.range
+        ? `${o.since} 이후 ${o.label}에서 확인된 ${o.name} 재입고 ${n(o.n)}회 중 ${o.pct}가 매장 현지 시간 ${o.range} 사이였어요. 시간대별, 날짜별, 매장별로 정리했어요.`
+        : `${o.since} 이후 ${o.label}에서 확인된 ${o.name} 재입고는 ${n(o.n)}회, 재입고가 있었던 날은 ${n(o.days)}일이에요. PickupChecker가 Apple 픽업 페이지를 직접 확인한 기록을 시간대별, 날짜별, Apple Store별로 보여 드려요.`),
+    updated: (stamp, since) => <>{stamp} 업데이트 · {since}부터 추적</>,
+    h2: {
+      now: (name, label) => `지금 ${label}에 ${name} 재고가 있나요?`,
+      hours: (name, label) => `${label}에서 ${name} 재입고는 하루 중 몇 시쯤 되나요?`,
+      days: (name, label) => `${label}에서 ${name} 재입고가 있었던 날은 언제인가요?`,
+      stores: (name, label) => `${label}에서 ${name} 재입고가 가장 많은 Apple Store는 어디인가요?`,
+      places: (name, label) => `${label}에서 ${name} 재입고가 가장 많은 곳은 어디인가요?`,
+      versions: (name, label) => `${label}에서 가장 자주 재입고되는 ${name} 종류는 무엇인가요?`,
+      lasts: (name, label) => `${label}에서 ${name} 재입고는 얼마나 오래 표시되나요?`,
+      elsewhere: (name) => `다른 지역에서는 ${name} 재입고가 언제 되나요?`,
+      otherVersions: (name) => `${name} 종류별로 재입고는 언제 되나요?`,
+      more: (name) => `${name}에 대해 또 무엇을 볼 수 있나요?`,
+    },
+    nav: { now: "지금", hours: "시간대", days: "날짜별", stores: "매장별", places: "지역별", versions: "종류별", lasts: "표시 시간", faq: "자주 묻는 질문" },
+    daysLead: (o) => <>{o.since} 이후 <b className="text-ink">{n(o.tracked)}일 중 {n(o.days)}일</b>에 {o.label}에서 {o.name} 재입고가 한 번 이상 확인됐어요.</>,
+    /** `who` is a store or a place (a link); nothing that depends on its last sound follows it. */
+    most: (o) => <>{o.label}에서 확인된 {o.name} 재입고가 가장 많은 곳은 <b className="text-ink">{o.who}</b>({n(o.n)}회 중 {n(o.k)}회)예요.</>,
+    lastsTooFew: (o) => (o.n === 0
+      ? `${o.label}의 ${o.name} 재입고 중 품절까지 시간을 잰 것은 아직 없어요. PickupChecker는 측정이 ${n(o.min)}회 쌓인 뒤에 중앙값을 알려 드려요.`
+      : `${o.label}의 ${o.name} 재입고 중 품절까지 시간을 잰 것은 지금까지 ${n(o.n)}회예요. PickupChecker는 측정이 ${n(o.min)}회 쌓인 뒤에 중앙값을 알려 드려요.`),
+    head: {
+      hour: "현지 시각", restocks: "재입고", share: "비율", date: "날짜", stores: "매장", busiest: "가장 많은 시간대",
+      store: "Apple Store", city: "도시", place: "지역", version: "종류", last: "마지막 재입고", now: "지금 재고 있는 매장",
+    },
+    soFar: "지금까지",
+    localNote: "시각과 날짜는 모두 각 매장의 현지 시간 기준이에요.",
+    faq: {
+      scheduleQ: (name, label) => `${label}에 ${name} 재입고 일정이 정해져 있나요?`,
+      /** `fact` is the page's first Key fact, a full sentence. */
+      scheduleA: (fact) => `아니요. Apple은 매장 재입고 일정을 공개하지 않아요. ${fact} 이 수치는 PickupChecker가 Apple 픽업 페이지에서 직접 확인한 기록이고, 다음 재입고를 약속하는 것은 아니에요.`,
+      whenQ: (name, label) => `${label}에서 ${name} 재고는 몇 시에 확인하면 되나요?`,
+      whenA: (o) => `직접 확인한다면 ${o.zone} ${o.range} 사이에 매장 픽업을 고른 apple.com 화면을 열어 두세요. 지금까지 재입고의 ${o.pct}가 이 시간대에 들어왔어요. 나머지 시간은 알림이 지켜봐요.`,
+      whenNone: (o) => `${o.label}에는 아직 평소 시간대가 없어요. PickupChecker는 서로 다른 ${n(o.minDays)}일에 걸쳐 재입고가 ${n(o.min)}회 이상 쌓인 뒤에만 시간대를 알려 드려요. 그때까지는 갈 수 있는 매장에 알림을 설정해 두면 알림이 24시간 내내 대신 지켜봐요.`,
+      sinceQ: (name, label) => `${label}에서 ${name} 추적은 언제 시작했나요?`,
+      sinceA: (o) => `${o.since}부터예요. 이 페이지의 모든 수치에는 근거가 된 재입고 횟수를 함께 적어요. 평소 시간대는 서로 다른 ${n(o.minDays)}일에 걸쳐 재입고가 ${n(o.min)}회 이상 쌓인 뒤에만, 표시 시간 중앙값은 측정이 ${n(o.medianMin)}회 쌓인 뒤에만 알려 드려요.`,
+      alertQ: (name, label) => `${label}에서 ${name} 재입고 알림을 받을 수 있나요?`,
+      alertA: (name) => `네. ${name}, 그리고 갈 수 있는 Apple Store를 고르면 그중 한 곳에 픽업 재고가 뜨는 순간 PickupChecker가 푸시를 보내요. 구입은 apple.com에서 매장 픽업을 선택해 직접 하시면 돼요. PickupChecker는 Apple과 무관한 독립 서비스예요.`,
+      /** Answered with duoNow.technique. */
+      countQ: (name) => `${name} 재입고는 어떻게 세나요?`,
+    },
+    links: {
+      live: (name, label) => `${label} ${name} 실시간 재고`,
+      times: (name, label) => `${label} ${name} 재입고 시간`,
+    },
+    ld: {
+      name: (name, label) => `${label} Apple Store ${name} 재입고 시간`,
+      variables: ["매장 현지 시각(시)", "현지 날짜", "Apple Store", "종류", "확인된 재입고", "품절까지 표시된 초"],
+    },
+  },
 };

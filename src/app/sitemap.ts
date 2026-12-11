@@ -6,7 +6,8 @@ import { PRODUCTS, US, productPath } from "@/lib/seo/products";
 import { treeOf } from "@/lib/seo/tree";
 import { NATIVE_LOCALES, pathInLocale } from "@/lib/i18n/locales";
 import { restockPlacePages } from "@/lib/content/restockPlaces";
-import { GEAR_COUNTRY_QUESTION_SLUGS, GEAR_QUESTIONS, GEAR_QUESTION_SLUGS } from "@/content/gear-questions";
+import { GEAR_QUESTIONS, GEAR_QUESTION_SLUGS } from "@/content/gear-questions";
+import { GEAR_TIMES_SUBJECTS, gearTimesPath, gearTimesPlaces, gearTimesSold } from "@/lib/content/gearTimesPlaces";
 
 /** Regenerated hourly: lastModified of a store/city/state page is its latest real availability event when one is known. */
 export const revalidate = 3600;
@@ -46,10 +47,18 @@ export function countryEntries(cc: Exclude<CountryCode, "us">, base: string, now
   // …and its regions' and cities' own versions, one per place with a /stores page of its own (restockPlaces.ts).
   const places = restockPlacePages(cc);
   for (const pl of [...places.regions, ...places.cities]) out.push({ url: `${base}${pl.path}`, lastModified: latestOf(pl.stores.map((s) => s.storeNumber)), changeFrequency: "hourly", priority: 0.65 });
-  // The restock-times question page of each other tracked product the country sells (content/gear-questions.ts):
-  // English tree only, so the native versions of the country skip it.
-  for (const q of !english ? [] : GEAR_QUESTIONS.filter((x) => GEAR_COUNTRY_QUESTION_SLUGS.includes(x.slug) && catalogFor(x.key, cc).length > 0)) {
-    out.push({ url: `${base}${p}/${q.slug}`, lastModified: now, changeFrequency: "hourly", priority: 0.65 });
+  // The restock-times pages of each other tracked product the country sells (lib/content/gearTimesPlaces.ts): the
+  // model's country page, one per style and configuration, and the model's region and city pages (the /stores rule).
+  // The native versions of the country carry the same set.
+  for (const s of GEAR_TIMES_SUBJECTS.filter((x) => gearTimesSold(x, cc))) {
+    out.push({ url: `${base}${gearTimesPath(s, cc)}`, lastModified: now, changeFrequency: "hourly", priority: s.version ? 0.55 : 0.65 });
+    const places = gearTimesPlaces(s, cc);
+    for (const pl of [...places.regions, ...places.cities]) out.push({ url: `${base}${pl.path}`, lastModified: now, changeFrequency: "hourly", priority: 0.6 });
+  }
+  // "Which Apple HomeView version restocks most" where the country sells it (content/gear-questions.ts): written in
+  // English, so the native versions of the country skip it.
+  for (const q of !english ? [] : GEAR_QUESTIONS.filter((x) => x.kind === "restocks-most" && catalogFor(x.key, cc).length > 0)) {
+    out.push({ url: `${base}${p}/${q.slug}`, lastModified: now, changeFrequency: "hourly", priority: 0.6 });
   }
   // The decision pages (seo.md §16): which configuration and the API (the shortage and channels pages were retired 2026-11-08).
   for (const slug of ["which-iphone-duo-restocks-most", "iphone-duo-stock-api"]) {
@@ -84,6 +93,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const questions = QUESTION_PAGES.map((p) => ({ url: `${base}${p}`, lastModified: now, changeFrequency: "hourly" as const, priority: 0.8 }));
   // The same questions for Apple HomeView and Apple TV 4K (one template, components/pages/GearQuestionPage.tsx).
   const gearQuestions = GEAR_QUESTION_SLUGS.map((slug) => ({ url: `${base}/${slug}`, lastModified: now, changeFrequency: "hourly" as const, priority: 0.75 }));
+  // …and beyond the two national restock-times pages (lib/content/gearTimesPlaces.ts): one page per Apple HomeView style
+  // and configuration, and for each model one per state with a page of its own and per two-plus-store city.
+  const gearTimes = GEAR_TIMES_SUBJECTS.flatMap((s) => {
+    const places = gearTimesPlaces(s, "us");
+    return [
+      ...(s.version ? [{ url: `${base}${gearTimesPath(s, "us")}`, lastModified: now, changeFrequency: "hourly" as const, priority: 0.6 }] : []),
+      ...[...places.regions, ...places.cities].map((pl) => ({ url: `${base}${pl.path}`, lastModified: now, changeFrequency: "hourly" as const, priority: 0.65 })),
+    ];
+  });
   const proofs = PROOF_PAGES.map((p) => ({ url: `${base}${p}`, lastModified: now, changeFrequency: p === "/service-report" ? ("hourly" as const) : ("weekly" as const), priority: 0.7 }));
   // "When does the iPhone Duo restock in {state / city}?" (docs/research.md §8.3 B): one page per US state with a page of
   // its own and per two-plus-store city, under the national restock-times page; its numbers change with every restock.
@@ -104,5 +122,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const countries = INTL_CODES.flatMap((cc) => countryEntries(cc, base, now, latestOf));
   // Each country's pages in its own languages (docs/i18n.md §6): the same set under /{lang}-{cc}.
   const natives = NATIVE_LOCALES.flatMap((loc) => countryEntries(loc.cc as Exclude<CountryCode, "us">, base, now, latestOf, false).map((e) => ({ ...e, url: `${base}${pathInLocale(e.url.slice(base.length), loc)}` })));
-  return [...statics, ...questions, ...gearQuestions, ...proofs, ...restockPlaces, ...models, ...states, ...cities, ...stores, ...products, ...countries, ...natives];
+  return [...statics, ...questions, ...gearQuestions, ...gearTimes, ...proofs, ...restockPlaces, ...models, ...states, ...cities, ...stores, ...products, ...countries, ...natives];
 }

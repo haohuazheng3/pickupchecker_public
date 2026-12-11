@@ -104,7 +104,11 @@ describe("sitemap: every indexable country page, once, and nothing else", () => 
     // 2026-12-07: + the Apple TV 4K page of every country (1), and where Apple sells the HomeView (ca, uk, au, sg) its
     // model page, two styles and six configurations (9).
     // 2026-12-07: + the restock-times question page of the Apple TV 4K (1) and, in those four, of the HomeView (1).
-    expect(counts).toEqual({ ca: 128, uk: 141, au: 113, de: 104, fr: 104, it: 101, es: 92, jp: 89, kr: 83, hk: 80, sg: 87, ae: 85, ch: 80, nl: 79, se: 77, tw: 76, at: 74, be: 74, mx: 76, tr: 77 });
+    // 2026-12-11: + the Apple TV 4K restock-times page of each region and city with a page of its own (the same
+    // places as on 2026-11-08: ca 8, uk 9, au 4, de 7, fr 5, it 5, es 3, jp 2, kr 1, ae 3, ch 1, nl 1); in the four
+    // HomeView countries the same again for the HomeView, + its eight version pages (two styles, six finishes) and
+    // "which version restocks most" (1): ca 8 + 8 + 8 + 1, uk 9 + 9 + 8 + 1, au 4 + 4 + 8 + 1, sg 8 + 1.
+    expect(counts).toEqual({ ca: 153, uk: 168, au: 130, de: 111, fr: 109, it: 106, es: 95, jp: 91, kr: 84, hk: 80, sg: 96, ae: 88, ch: 81, nl: 80, se: 77, tw: 76, at: 74, be: 74, mx: 76, tr: 77 });
     for (const cc of INTL_CODES) for (const slug of ["iphone-duo-restock-times", "which-iphone-duo-restocks-most", "iphone-duo-stock-api"]) expect(per[cc]).toContain(`${base}/${cc}/${slug}`);
   });
   it("lists no URL the proxy would redirect or reject, and every store", () => {
@@ -133,7 +137,9 @@ describe("sitemap: every indexable country page, once, and nothing else", () => 
     // noindex until that day (62 products − the 14 storage/colour pages already listed = 48).
     // …plus Apple HomeView (its page, two styles, six finishes) and Apple TV 4K (its page) of 2026-12-06.
     // …plus their question pages of 2026-12-07 (eight for the HomeView, seven for the Apple TV 4K).
-    expect(us).toHaveLength(356 + 8 + 3 + 3 + placePages + 1 - 3 + 2 + 1 + 48 + 9 + 1 + 15); // + the dated research report; − the US pages retired 2026-11-08 (how-to-get, shortage, channels; five-second-checks was the other dated report)
+    // …plus, on 2026-12-11, their restock-times pages per state and city (the same 58 places, for each of the two)
+    // and per Apple HomeView style and finish (8).
+    expect(us).toHaveLength(356 + 8 + 3 + 3 + placePages + 1 - 3 + 2 + 1 + 48 + 9 + 1 + 15 + 2 * placePages + 8); // + the dated research report; − the US pages retired 2026-11-08 (how-to-get, shortage, channels; five-second-checks was the other dated report)
     expect(us).toContain(`${base}/iphone-duo-restock-alert-app`);
     expect(us).toContain(`${base}/research/iphone-duo-week-2026-11-07`);
     expect(us).toContain(`${base}/service-report`);
@@ -141,9 +147,9 @@ describe("sitemap: every indexable country page, once, and nothing else", () => 
     for (const p of ["/iphone-duo-restock-times", "/iphone-duo-sell-out-times", "/iphone-duo-stock-alerts", "/iphone-duo-near-me", "/which-iphone-duo-restocks-most", "/apple-store-pickup-availability-explained", "/how-to-grab-an-iphone-duo-restock", "/iphone-duo-back-in-stock", "/iphone-duo-stock-checker", "/where-to-buy-iphone-duo", "/iphone-duo-restock-times/california", "/iphone-duo-restock-times/california/los-angeles", "/iphone-duo-restock-times/hawaii/honolulu"]) expect(us).toContain(`${base}${p}`);
     expect(us).not.toContain(`${base}/iphone-duo-restock-times/hawaii`);
     expect(us).not.toContain(`${base}/iphone-duo-restock-times/delaware`);
-    // Every country's pages once in English and once per language it also has (docs/i18n.md §6); the question pages
-    // of the other products (/{cc}/apple-tv-4k-restock-times …) are English only, so a native version skips them.
-    const gearOnly = (cc: string) => per[cc as keyof typeof per].filter((u) => /\/apple-(homeview|tv-4k)-restock-times$/.test(u)).length;
+    // Every country's pages once in English and once per language it also has (docs/i18n.md §6); "which Apple HomeView
+    // version restocks most" (/{cc}/which-apple-homeview-restocks-most) is English only, so a native version skips it.
+    const gearOnly = (cc: string) => per[cc as keyof typeof per].filter((u) => /\/which-apple-homeview-restocks-most$/.test(u)).length;
     const natives = NATIVE_LOCALES.reduce((a, l) => a + per[l.cc as keyof typeof per].length - gearOnly(l.cc), 0);
     expect(all.length).toBe(us.length + Object.values(per).reduce((a, l) => a + l.length, 0) + natives);
     for (const l of NATIVE_LOCALES) {

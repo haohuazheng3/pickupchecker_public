@@ -274,4 +274,94 @@ export const modules: Dict["modules"] = {
     unknown: "L'andamento dei rifornimenti non è disponibile in questo momento; la disponibilità in tempo reale di questa pagina non ne risente.",
     allModels: (o) => `Tutti e tre gli iPhone: ${pl(o.n, "rifornimento", "rifornimenti")} in ${N(o.days)} giorni${o.peak ? `, soprattutto verso ${o.peak}` : ""}.`,
   },
+  /**
+   * GearNow: duoNow's block with the product as a parameter. `name` always begins with "Apple" (l' and dell' are safe)
+   * and nothing agrees with it in gender (Apple TV 4K, Apple HomeView); with `total` > 1 the count is of "versioni".
+   */
+  gearNow: {
+    eyebrow: (name, label) => `${name} ${label} in questo momento`,
+    notNow: (o) => (o.n === 1
+      ? <><b className="text-ink">Non disponibile al {o.stamp}</b>: l&apos;Apple Store {o.label} non ha l&apos;{o.name} disponibile per il ritiro.</>
+      : <><b className="text-ink">Non disponibile al {o.stamp}</b>: nessuno {dei(o.n)} Apple Store {o.label} ha l&apos;{o.name} disponibile per il ritiro.</>),
+    notNowOne: (o) => <><b className="text-ink">Non disponibile al {o.stamp}</b>: {o.store} {o.total > 1 ? `non ha nessuna versione di ${o.name} disponibile` : `non ha l'${o.name} disponibile`} per il ritiro.</>,
+    inStock: (o) => <><b className="text-ink">Disponibile al {o.stamp}</b>: {N(o.k)} Apple Store su {N(o.n)} {o.label} {o.k === 1 ? "ha" : "hanno"} l&apos;{o.name} disponibile per il ritiro — {o.list}.</>,
+    inStockOne: (o) => (o.total > 1
+      ? <><b className="text-ink">Disponibile al {o.stamp}</b>: {o.store} ha {pl(o.k, "versione", "versioni")} di {o.name} su {N(o.total)} {o.k === 1 ? "disponibile" : "disponibili"} per il ritiro — {o.list}.</>
+      : <><b className="text-ink">Disponibile al {o.stamp}</b>: {o.store} ha l&apos;{o.name} disponibile per il ritiro.</>),
+    storeItem: (store, configs, total) => (total > 1 ? <>{store} ({pl(configs, "versione", "versioni")} su {N(total)})</> : <>{store}</>),
+    neverYet: (o) => `Nessun rifornimento di ${o.name} confermato ${o.label} da quando è iniziato il monitoraggio (${o.since}).`,
+    factsTitle: (name, label) => `Dati chiave: ${name} ${label}`,
+    fN: (o) => <>PickupChecker ha confermato <b className="text-ink">{N(o.n)}</b> {o.n === 1 ? "rifornimento" : "rifornimenti"} di {o.name} {itWhere(o)} {dal(o.since)}, in {o.days === 1 ? "un solo giorno" : `${N(o.days)} giorni diversi`}.</>,
+    fShare: (o) => <>{ilPct(o.pct).slice(0, -o.pct.length)}<b className="text-ink">{o.pct}</b> {dei(o.n)} rifornimenti di {o.name} {o.label} {dal(o.since)} è avvenuto nella fascia {o.range}, {o.zone}; l&apos;ora più intensa è stata {o.busiest} ({pl(o.busiestN, "rifornimento", "rifornimenti")}).</>,
+    fTooFew: (o) => `${pl(o.n, "rifornimento", "rifornimenti")} di ${o.name} ${o.n === 1 ? "confermato" : "confermati"} ${o.label} in ${pl(o.days, "giorno", "giorni")}: ${o.n === 1 ? "troppo poco" : "troppo pochi"} per indicare un orario abituale; PickupChecker aspetta ${N(o.min)} rifornimenti in ${N(o.minDays)} giorni diversi.`,
+    fMedian: (o) => <>La durata mediana di disponibilità dell&apos;{o.name} {o.label} sulla pagina di ritiro di Apple è di <b className="text-ink">circa {o.median}</b> ({N(o.n)} disponibilità cronometrate {dal(o.since)}).</>,
+    fTop: (o) => <>La versione di {o.name} rifornita più spesso {o.label} è <b className="text-ink">{o.config}</b>: {N(o.k)} rifornimenti su {N(o.n)} ({o.pct}) {dal(o.since)}.</>,
+    fToday: (o) => (o.n > 0
+      ? <>Oggi ({o.date}, ora locale) PickupChecker ha confermato finora <b className="text-ink">{N(o.n)}</b> {o.n === 1 ? "rifornimento" : "rifornimenti"} di {o.name} {o.label}.</>
+      : <>Oggi ({o.date}, ora locale) PickupChecker non ha ancora confermato nessun rifornimento di {o.name} {o.label}.</>),
+    fPrice: (o) => <>Il prezzo Apple per l&apos;{o.name} è di <b className="text-ink">{o.price}</b> ({o.note}), lo stesso in tutti gli Apple Store e su apple.com.</>,
+    lastThree: (k, name, label) => (k === 1 ? `L'ultimo rifornimento di ${name} ${label}` : `Gli ultimi ${N(k)} rifornimenti di ${name} ${label}`),
+    storeTitle: (store) => `Ritiro da ${store}: indirizzo e orari`,
+  },
+  /**
+   * GearTimes: the restock-times page of a gearNow product in one place (title, question headings, table words, FAQ,
+   * link labels). `name` and `label` as in gearNow; "torna disponibile" and "rifornimenti di" keep the product free of
+   * gender agreement. No check interval and no price here.
+   */
+  gearTimes: {
+    title: (name, label) => `Quando torna disponibile l'${name} ${label}? Ora per ora`,
+    titleShort: (name, label) => `Quando torna disponibile l'${name} ${label}?`,
+    h1: (name, label) => `Quando torna disponibile l'${name} ${label}?`,
+    crumb: "Orari dei rifornimenti",
+    description: (o) => (o.n === 0
+      ? `Finora nessun rifornimento di ${o.name} confermato ${o.label} ${dal(o.since)}. Ogni rifornimento compare qui per ora, per giorno e per Apple Store appena PickupChecker lo conferma.`
+      : o.pct && o.range
+        ? `${ilPct(o.pct)} ${dei(o.n)} rifornimenti di ${o.name} confermati ${o.label} ${dal(o.since)} è avvenuto nella fascia ${o.range}, ora locale del negozio. Ora per ora, giorno per giorno, negozio per negozio.`
+        : `${pl(o.n, "rifornimento", "rifornimenti")} di ${o.name} ${o.n === 1 ? "confermato" : "confermati"} ${o.label} ${dal(o.since)}, in ${pl(o.days, "giorno", "giorni")}: per ora, per giorno e per Apple Store, dai controlli di PickupChecker sulla pagina di ritiro di Apple.`),
+    updated: (stamp, since) => <>Ultimo aggiornamento: {stamp} · monitoraggio {dal(since)}</>,
+    h2: {
+      now: (name, label) => `L'${name} è disponibile ${label} in questo momento?`,
+      hours: (name, label) => `A che ora torna disponibile l'${name} ${label}?`,
+      days: (name, label) => `In quali giorni ci sono stati rifornimenti di ${name} ${label}?`,
+      stores: (name, label) => `Quali Apple Store ${label} hanno avuto più rifornimenti di ${name}?`,
+      places: (name, label) => `Dove torna disponibile più spesso l'${name} ${label}?`,
+      versions: (name, label) => `Quale versione di ${name} torna disponibile più spesso ${label}?`,
+      lasts: (name, label) => `Quanto dura un rifornimento di ${name} ${label}?`,
+      elsewhere: (name) => `Quando torna disponibile l'${name} altrove?`,
+      otherVersions: (name) => `Quando torna disponibile ogni versione di ${name}?`,
+      more: (name) => `Cos'altro c'è da sapere sull'${name}?`,
+    },
+    nav: { now: "In questo momento", hours: "Ora del giorno", days: "Giorno per giorno", stores: "Per negozio", places: "Per luogo", versions: "Per versione", lasts: "Quanto dura", faq: "Domande" },
+    daysLead: (o) => <><b className="text-ink">{pl(o.days, "giorno", "giorni")} su {N(o.tracked)}</b> {dal(o.since)} {o.days === 1 ? "ha" : "hanno"} avuto almeno un rifornimento di {o.name} confermato {o.label}.</>,
+    most: (o) => <><b className="text-ink">{o.who}</b> ha il maggior numero di rifornimenti di {o.name} confermati {o.label}: {N(o.k)} su {N(o.n)}.</>,
+    lastsTooFew: (o) => (o.n === 0
+      ? `Nessuna disponibilità di ${o.name} ${o.label} è stata ancora cronometrata dal rifornimento all'esaurimento; PickupChecker indica una mediana solo a partire da ${N(o.min)} disponibilità cronometrate.`
+      : `Finora ${o.n === 1 ? "è stata cronometrata" : "sono state cronometrate"} ${N(o.n)} disponibilità di ${o.name} ${o.label} dal rifornimento all'esaurimento; PickupChecker indica una mediana solo a partire da ${N(o.min)} disponibilità cronometrate.`),
+    head: {
+      hour: "Ora locale", restocks: "Rifornimenti", share: "Quota", date: "Data", stores: "Negozi", busiest: "Ora più intensa",
+      store: "Apple Store", city: "Città", place: "Luogo", version: "Versione", last: "Ultimo rifornimento", now: "Negozi con disponibilità ora",
+    },
+    soFar: "finora",
+    localNote: "Ore e date sono nell'ora locale di ciascun negozio.",
+    faq: {
+      scheduleQ: (name, label) => `C'è un calendario fisso dei rifornimenti di ${name} ${label}?`,
+      scheduleA: (fact) => `No: Apple non pubblica alcun calendario dei rifornimenti per i suoi negozi. ${fact} Sono osservazioni confermate di PickupChecker sulla pagina di ritiro di Apple, mai una promessa sul prossimo rifornimento.`,
+      whenQ: (name, label) => `A che ora conviene controllare la disponibilità dell'${name} ${label}?`,
+      whenA: (o) => `Se controlli a mano, fatti trovare su apple.com nella fascia ${o.range}, ${o.zone}, con il ritiro in negozio selezionato. ${ilPct(o.pct)} dei rifornimenti finora è arrivato in quella fascia. Alle altre ore pensa un avviso.`,
+      whenNone: (o) => `Non c'è ancora un orario abituale ${o.label}: PickupChecker ne indica uno solo a partire da ${N(o.min)} rifornimenti in ${N(o.minDays)} giorni diversi. Fino ad allora, un avviso sui negozi che puoi raggiungere controlla al posto tuo a tutte le ore.`,
+      sinceQ: (name, label) => `Da quando PickupChecker monitora l'${name} ${label}?`,
+      sinceA: (o) => `${dal(o.since).replace(/^d/, "D")}. Ogni dato di questa pagina dice su quanti rifornimenti si basa: un orario abituale viene indicato solo a partire da ${N(o.min)} rifornimenti in ${N(o.minDays)} giorni diversi, e una durata mediana di disponibilità solo a partire da ${N(o.medianMin)} disponibilità cronometrate.`,
+      alertQ: (name, label) => `Posso ricevere un avviso quando l'${name} torna disponibile ${label}?`,
+      alertA: (name) => `Sì. Scegli l'${name} e gli Apple Store che puoi raggiungere: PickupChecker invia una notifica push nel momento in cui uno di loro l'ha disponibile per il ritiro. Poi prenoti tu su apple.com; PickupChecker è indipendente e non è affiliato ad Apple.`,
+      countQ: (name) => `Come viene contato un rifornimento di ${name}?`,
+    },
+    links: {
+      live: (name, label) => `Disponibilità in tempo reale dell'${name} ${label}`,
+      times: (name, label) => `Orari dei rifornimenti di ${name} ${label}`,
+    },
+    ld: {
+      name: (name, label) => `Orari dei rifornimenti di ${name} negli Apple Store ${label}`,
+      variables: ["ora locale del negozio", "data locale", "Apple Store", "versione", "rifornimenti confermati", "secondi di disponibilità prima dell'esaurimento"],
+    },
+  },
 };

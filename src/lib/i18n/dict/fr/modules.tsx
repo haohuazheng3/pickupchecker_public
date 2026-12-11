@@ -270,4 +270,95 @@ export const modules: Dict["modules"] = {
     unknown: "Le rythme des retours en stock est momentanément illisible ; le stock en direct de cette page n’est pas touché.",
     allModels: (o) => `Les trois iPhone : ${restocks(o.n)} en ${n(o.days)} jours${o.peak ? `, surtout vers ${o.peak}` : ""}.`,
   },
+  /**
+   * GearNow : le bloc de duoNow avec le produit en paramètre. `name` commence toujours par « Apple » (d’ et l’ sont
+   * sûrs) et rien ne s’accorde avec lui (Apple TV 4K, Apple HomeView) ; avec `total` > 1, on compte des « versions ».
+   */
+  gearNow: {
+    eyebrow: (name, label) => `${name} ${label} en ce moment`,
+    notNow: (o) => (o.n === 1
+      ? <><b className="text-ink">Pas en stock au {o.stamp}</b> : l’Apple Store {o.label} ne propose pas l’{o.name} en retrait.</>
+      : <><b className="text-ink">Pas en stock au {o.stamp}</b> : aucun des {n(o.n)} Apple Store {o.label} ne propose l’{o.name} en retrait.</>),
+    notNowOne: (o) => <><b className="text-ink">Pas en stock au {o.stamp}</b> : {o.store} {o.total > 1 ? `ne propose aucune version d’${o.name}` : `ne propose pas l’${o.name}`} en retrait.</>,
+    inStock: (o) => <><b className="text-ink">En stock au {o.stamp}</b> : {n(o.k)} Apple Store sur {n(o.n)} {o.label} {o.k > 1 ? "proposent" : "propose"} l’{o.name} en retrait — {o.list}.</>,
+    inStockOne: (o) => (o.total > 1
+      ? <><b className="text-ink">En stock au {o.stamp}</b> : {o.store} propose {plural("fr", o.k, { one: "# version", other: "# versions" })} d’{o.name} sur {n(o.total)} en retrait — {o.list}.</>
+      : <><b className="text-ink">En stock au {o.stamp}</b> : {o.store} propose l’{o.name} en retrait.</>),
+    storeItem: (store, configs, total) => (total > 1 ? <>{store} ({plural("fr", configs, { one: "# version", other: "# versions" })} sur {n(total)})</> : <>{store}</>),
+    neverYet: (o) => `Aucun retour en stock d’${o.name} confirmé ${o.label} depuis le début du suivi, le ${o.since}.`,
+    factsTitle: (name, label) => `Chiffres clés : ${name} ${label}`,
+    fN: (o) => <>PickupChecker a confirmé <b className="text-ink">{n(o.n)}</b> {o.n > 1 ? "retours" : "retour"} en stock d’{o.name} {frWhere(o)} depuis le {o.since}, sur {o.days === 1 ? "une seule journée" : `${n(o.days)} jours différents`}.</>,
+    fShare: (o) => <><b className="text-ink">{o.pct}</b> des {restocks(o.n)} d’{o.name} {o.label} depuis le {o.since} ont eu lieu dans la tranche {o.range}, {o.zone} ; l’heure la plus active a été {o.busiest} ({restocks(o.busiestN)}).</>,
+    fTooFew: (o) => `${restocks(o.n)} d’${o.name} ${o.n > 1 ? "confirmés" : "confirmé"} ${o.label} sur ${o.days === 1 ? "une seule journée" : `${n(o.days)} jours`} : trop peu pour indiquer une heure habituelle ; PickupChecker attend ${n(o.min)} retours en stock sur ${n(o.minDays)} jours différents.`,
+    fMedian: (o) => <>La durée médiane d’affichage de l’{o.name} {o.label} sur la page de retrait d’Apple est d’<b className="text-ink">environ {o.median}</b> ({n(o.n)} affichages mesurés depuis le {o.since}).</>,
+    fTop: (o) => <>La version d’{o.name} la plus souvent revenue en stock {o.label} est <b className="text-ink">{o.config}</b> : {n(o.k)} retours sur {n(o.n)} ({o.pct}) depuis le {o.since}.</>,
+    fToday: (o) => (o.n > 0
+      ? <>Aujourd’hui ({o.date}, heure locale), PickupChecker a confirmé jusqu’ici <b className="text-ink">{n(o.n)}</b> {o.n > 1 ? "retours" : "retour"} en stock d’{o.name} {o.label}.</>
+      : <>Aujourd’hui ({o.date}, heure locale), PickupChecker n’a encore confirmé aucun retour en stock d’{o.name} {o.label}.</>),
+    fPrice: (o) => <>Le prix d’Apple pour l’{o.name} est de <b className="text-ink">{o.price}</b> ({o.note}), le même dans tous les Apple Store et sur apple.com.</>,
+    lastThree: (k, name, label) => (k === 1 ? `Le dernier retour en stock d’${name} ${label}` : `Les ${n(k)} derniers retours en stock d’${name} ${label}`),
+    storeTitle: (store) => `Retrait chez ${store} : adresse et horaires`,
+  },
+  /**
+   * GearTimes : la page des heures de retour en stock d’un produit de gearNow dans un lieu (titre, intertitres en forme
+   * de questions, mots des tableaux, questions fréquentes, libellés de liens). `name` et `label` comme dans gearNow ;
+   * rien ne s’accorde avec le produit, d’où « est-ce que » plutôt qu’une inversion en « -il ». Ni intervalle de
+   * vérification ni prix ici.
+   */
+  gearTimes: {
+    title: (name, label) => `Quand est-ce que l’${name} revient en stock ${label} ? Heure par heure`,
+    titleShort: (name, label) => `Quand est-ce que l’${name} revient en stock ${label} ?`,
+    h1: (name, label) => `Quand est-ce que l’${name} revient en stock ${label} ?`,
+    crumb: "Heures de retour en stock",
+    description: (o) => (o.n === 0
+      ? `Pas encore de retour en stock d’${o.name} confirmé ${o.label} depuis le ${o.since}. Dès que PickupChecker en confirme un, il apparaît ici par heure, par jour et par Apple Store.`
+      : o.pct && o.range
+        ? `${o.pct} des ${restocks(o.n)} d’${o.name} confirmés ${o.label} depuis le ${o.since} ont eu lieu dans la tranche ${o.range}, heure locale du magasin. Par heure, par jour et par magasin.`
+        : `${restocks(o.n)} d’${o.name} ${o.n > 1 ? "confirmés" : "confirmé"} ${o.label} depuis le ${o.since}, sur ${plural("fr", o.days, { one: "# jour", other: "# jours" })} : par heure, par jour et par Apple Store, d’après les propres vérifications de PickupChecker sur la page de retrait d’Apple.`),
+    updated: (stamp, since) => <>Mise à jour : {stamp} · suivi depuis le {since}</>,
+    h2: {
+      now: (name, label) => `Est-ce que l’${name} est en stock ${label} en ce moment ?`,
+      hours: (name, label) => `À quelle heure ont lieu les retours en stock d’${name} ${label} ?`,
+      days: (name, label) => `Quels jours y a-t-il eu des retours en stock d’${name} ${label} ?`,
+      stores: (name, label) => `Quels Apple Store ${label} comptent le plus de retours en stock d’${name} ?`,
+      places: (name, label) => `Où ${label} les retours en stock d’${name} sont-ils les plus fréquents ?`,
+      versions: (name, label) => `Quelle version d’${name} revient le plus souvent en stock ${label} ?`,
+      lasts: (name, label) => `Combien de temps un retour en stock d’${name} reste-t-il affiché ${label} ?`,
+      elsewhere: (name) => `Quand est-ce que l’${name} revient en stock ailleurs ?`,
+      otherVersions: (name) => `Quand chaque version d’${name} revient-elle en stock ?`,
+      more: (name) => `Que savoir d’autre sur l’${name} ?`,
+    },
+    nav: { now: "En ce moment", hours: "Heure de la journée", days: "Jour par jour", stores: "Par magasin", places: "Par lieu", versions: "Par version", lasts: "Durée", faq: "Questions" },
+    daysLead: (o) => <><b className="text-ink">{plural("fr", o.days, { one: "# jour", other: "# jours" })} sur {n(o.tracked)}</b> depuis le {o.since} {o.days > 1 ? "ont" : "a"} connu au moins un retour en stock d’{o.name} confirmé {o.label}.</>,
+    most: (o) => <><b className="text-ink">{o.who}</b> compte le plus de retours en stock d’{o.name} confirmés {o.label} : {n(o.k)} sur {n(o.n)}.</>,
+    lastsTooFew: (o) => (o.n === 0
+      ? `Aucun affichage de l’${o.name} ${o.label} n’a encore été mesuré du retour en stock à la rupture ; PickupChecker n’indique une médiane qu’à partir de ${n(o.min)} affichages mesurés.`
+      : `Pour l’instant, ${plural("fr", o.n, { one: "# affichage", other: "# affichages" })} de l’${o.name} ${o.label} ${o.n > 1 ? "ont été mesurés" : "a été mesuré"} du retour en stock à la rupture ; PickupChecker n’indique une médiane qu’à partir de ${n(o.min)} affichages mesurés.`),
+    head: {
+      hour: "Heure locale", restocks: "Retours en stock", share: "Part", date: "Date", stores: "Magasins", busiest: "Heure la plus active",
+      store: "Apple Store", city: "Ville", place: "Lieu", version: "Version", last: "Dernier retour en stock", now: "Magasins qui l’affichent maintenant",
+    },
+    soFar: "pour l’instant",
+    localNote: "Les heures et les dates sont à l’heure locale de chaque magasin.",
+    faq: {
+      scheduleQ: (name, label) => `Y a-t-il un calendrier fixe des retours en stock d’${name} ${label} ?`,
+      scheduleA: (fact) => `Non : Apple ne publie aucun calendrier de retour en stock pour ses magasins. ${fact} Ce sont les observations confirmées de PickupChecker sur la page de retrait d’Apple, jamais la promesse d’un prochain retour en stock.`,
+      whenQ: (name, label) => `À quelle heure faut-il vérifier le stock de l’${name} ${label} ?`,
+      whenA: (o) => `Si vous vérifiez à la main, soyez sur apple.com dans la tranche ${o.range}, ${o.zone}, avec le retrait en magasin sélectionné : cette tranche a concentré ${o.pct} des retours en stock jusqu’ici. Une alerte surveille les autres heures.`,
+      whenNone: (o) => `Il n’y a pas encore d’heure habituelle ${o.label} : PickupChecker n’en indique une qu’à partir de ${n(o.min)} retours en stock sur ${n(o.minDays)} jours différents. D’ici là, une alerte sur les magasins à votre portée surveille pour vous, jour et nuit.`,
+      sinceQ: (name, label) => `Depuis quand PickupChecker suit-il l’${name} ${label} ?`,
+      sinceA: (o) => `Depuis le ${o.since}. Chaque chiffre de cette page indique sur combien de retours en stock il repose : une heure habituelle n’est indiquée qu’à partir de ${n(o.min)} retours en stock sur ${n(o.minDays)} jours différents, et une durée médiane d’affichage qu’à partir de ${n(o.medianMin)} affichages mesurés.`,
+      alertQ: (name, label) => `Puis-je recevoir une alerte quand l’${name} revient en stock ${label} ?`,
+      alertA: (name) => `Oui. Choisissez l’${name} et les Apple Store à votre portée : PickupChecker envoie une notification push dès que l’un d’eux l’affiche en retrait. Vous réservez ensuite vous-même sur apple.com ; PickupChecker est indépendant, sans lien avec Apple.`,
+      countQ: (name) => `Comment un retour en stock d’${name} est-il compté ?`,
+    },
+    links: {
+      live: (name, label) => `Stock en direct de l’${name} ${label}`,
+      times: (name, label) => `Heures de retour en stock de l’${name} ${label}`,
+    },
+    ld: {
+      name: (name, label) => `Heures de retour en stock de l’${name} dans les Apple Store ${label}`,
+      variables: ["heure locale du magasin", "date locale", "Apple Store", "version", "retours en stock confirmés", "secondes d’affichage avant la rupture"],
+    },
+  },
 };

@@ -269,4 +269,103 @@ export const modules: Dict["modules"] = {
     unknown: "Het aanvulpatroon kon nu niet worden gelezen; de live voorraad op deze pagina werkt gewoon.",
     allModels: (o: { n: number; days: number; peak: string | null }) => `Alle drie de iPhones: ${cnt(o.n, "aanvulling", "aanvullingen")} in ${n$(o.days)} dagen${o.peak ? `, de meeste rond ${o.peak}` : ""}.`,
   },
+
+  /**
+   * GearNow: duoNow with the product as a parameter (Apple HomeView, Apple TV 4K). `name` always begins with "Apple";
+   * it is written with "een" / "geen" or inside a compound ("Apple TV 4K-aanvullingen"), never with "de" / "het", so
+   * nothing has to agree with its gender. A version (style + finish) is an "uitvoering"; `total` 1 names the product itself.
+   */
+  gearNow: {
+    eyebrow: (name, label) => `${name} ${label} nu`,
+    notNow: (o) => <><b className="text-ink">Niet op voorraad, stand van {o.stamp}</b>: {o.n === 1 ? `de Apple Store ${o.label} heeft geen ${o.name} om af te halen.` : `geen van de ${n$(o.n)} Apple Stores ${o.label} heeft een ${o.name} om af te halen.`}</>,
+    notNowOne: (o) => <><b className="text-ink">Niet op voorraad, stand van {o.stamp}</b>: {o.store} heeft {o.total > 1 ? `geen enkele ${o.name}-uitvoering` : `geen ${o.name}`} om af te halen.</>,
+    inStock: (o) => <><b className="text-ink">Op voorraad, stand van {o.stamp}</b>: {n$(o.k)} van de {n$(o.n)} Apple Store{o.n === 1 ? "" : "s"} {o.label} {o.k === 1 ? "heeft" : "hebben"} een {o.name} om af te halen — {o.list}.</>,
+    inStockOne: (o) => (o.total > 1
+      ? <><b className="text-ink">Op voorraad, stand van {o.stamp}</b>: {o.store} heeft {n$(o.k)} van {n$(o.total)} {o.name}-uitvoeringen om af te halen — {o.list}.</>
+      : <><b className="text-ink">Op voorraad, stand van {o.stamp}</b>: {o.store} heeft een {o.name} om af te halen.</>),
+    /** One in-stock store of the list; with how many versions it lists when the page covers more than one. */
+    storeItem: (store, configs, total) => (total > 1 ? <>{store} ({n$(configs)} van {n$(total)} uitvoeringen)</> : <>{store}</>),
+    neverYet: (o) => `Geen bevestigde ${o.name}-aanvulling ${o.label} sinds we op ${o.since} begonnen te volgen.`,
+    factsTitle: (name, label) => `Kerncijfers: ${name} ${label}`,
+    fN: (o) => <>PickupChecker heeft sinds {o.since} <b className="text-ink">{n$(o.n)}</b> {o.n === 1 ? `${o.name}-aanvulling` : `${o.name}-aanvullingen`} {o.one ? o.label : o.stores === 1 ? `in de Apple Store ${o.label}` : `in de ${n$(o.stores)} Apple Stores ${o.label}`} bevestigd, op {o.days === 1 ? "één dag" : `${n$(o.days)} verschillende dagen`}.</>,
+    fShare: (o) => <><b className="text-ink">{o.pct}</b> van de {n$(o.n)} {o.name}-aanvullingen {o.label} sinds {o.since} viel tussen {o.range} {o.zone}; het drukste uur was {o.busiest} ({cnt(o.busiestN, "aanvulling", "aanvullingen")}).</>,
+    fTooFew: (o) => `${cnt(o.n, `bevestigde ${o.name}-aanvulling`, `bevestigde ${o.name}-aanvullingen`)} ${o.label} op ${cnt(o.days, "dag", "dagen")} — te weinig om al een vast uur te noemen; PickupChecker wacht op ${n$(o.min)} aanvullingen op ${n$(o.minDays)} verschillende dagen.`,
+    fMedian: (o) => <>De mediane tijd dat een {o.name} {o.label} op Apples afhaalpagina stond, is <b className="text-ink">ongeveer {o.median}</b> ({n$(o.n)} gemeten vermeldingen sinds {o.since}).</>,
+    fTop: (o) => <>De vaakst aangevulde {o.name}-uitvoering {o.label} is <b className="text-ink">{o.config}</b>: {n$(o.k)} van de {n$(o.n)} aanvullingen ({o.pct}) sinds {o.since}.</>,
+    fToday: (o) => (o.n > 0
+      ? <>Vandaag ({o.date}, lokale tijd) bevestigde PickupChecker tot nu toe <b className="text-ink">{n$(o.n)}</b> {o.n === 1 ? `${o.name}-aanvulling` : `${o.name}-aanvullingen`} {o.label}.</>
+      : <>Vandaag ({o.date}, lokale tijd) bevestigde PickupChecker nog geen {o.name}-aanvulling {o.label}.</>),
+    /** `price` formatted, `note` the country's tax note ("incl. btw"). */
+    fPrice: (o) => <>Apples prijs voor een {o.name} is <b className="text-ink">{o.price}</b> ({o.note}), dezelfde in elke Apple Store en op apple.com.</>,
+    lastThree: (k, name, label) => (k === 1 ? `De laatste ${name}-aanvulling ${label}` : `De laatste ${n$(k)} ${name}-aanvullingen ${label}`),
+    /** Store pages: the heading over the store's address, hours and directions. */
+    storeTitle: (store) => `Afhalen bij ${store}: adres en openingstijden`,
+  },
+
+  /**
+   * GearTimes: the restock-times page of the same products in one place ("Wanneer is een Apple TV 4K weer op voorraad
+   * in Ohio?"): its title, headings, table words, questions and link labels. `name` and `label` as in gearNow: `name`
+   * with "een" / "geen", bare, or inside the same compounds ("Apple TV 4K-aanvullingen", "-uitvoering"), never with
+   * "de" / "het". Headings are questions; no check interval and nothing about prices here.
+   */
+  gearTimes: {
+    title: (name, label) => `Wanneer is een ${name} weer op voorraad ${label}? Per uur`,
+    titleShort: (name, label) => `Wanneer is een ${name} weer op voorraad ${label}?`,
+    h1: (name, label) => `Wanneer is een ${name} weer op voorraad ${label}?`,
+    crumb: "Aanvultijden",
+    /** Meta description: `n` 0 before the first confirmed restock; `pct` and `range` ("9:00–11:00") once a usual hour is known. */
+    description: (o) => (o.n === 0
+      ? `Nog geen bevestigde ${o.name}-aanvulling ${o.label} sinds ${o.since}. Elke aanvulling verschijnt hier per uur, per dag en per Apple Store zodra PickupChecker die bevestigt.`
+      : o.pct && o.range
+        ? `${o.pct} van de ${n$(o.n)} bevestigde ${o.name}-aanvullingen ${o.label} sinds ${o.since} viel tussen ${o.range}, lokale tijd van de winkel. Per uur, per dag, per winkel.`
+        : `${cnt(o.n, `bevestigde ${o.name}-aanvulling`, `bevestigde ${o.name}-aanvullingen`)} ${o.label} sinds ${o.since}, op ${cnt(o.days, "dag", "dagen")}: per uur, per dag en per Apple Store, uit de eigen checks van PickupChecker op Apples afhaalpagina.`),
+    updated: (stamp, since) => <>Bijgewerkt {stamp} · gevolgd sinds {since}</>,
+    h2: {
+      now: (name, label) => `Is er nu een ${name} op voorraad ${label}?`,
+      hours: (name, label) => `Hoe laat is een ${name} weer op voorraad ${label}?`,
+      days: (name, label) => `Op welke dagen was er een ${name}-aanvulling ${label}?`,
+      stores: (name, label) => `Welke Apple Stores ${label} hebben het vaakst weer een ${name} op voorraad?`,
+      places: (name, label) => `Waar ${label} is een ${name} het vaakst weer op voorraad?`,
+      versions: (name, label) => `Welke ${name}-uitvoering wordt het vaakst aangevuld ${label}?`,
+      lasts: (name, label) => `Hoe lang blijft een ${name}-aanvulling beschikbaar ${label}?`,
+      elsewhere: (name) => `Wanneer is een ${name} elders weer op voorraad?`,
+      otherVersions: (name) => `Wanneer is elke ${name}-uitvoering weer op voorraad?`,
+      more: (name) => `Wat is er nog meer te lezen over ${name}?`,
+    },
+    nav: { now: "Nu", hours: "Tijdstip", days: "Per dag", stores: "Per winkel", places: "Per plaats", versions: "Per uitvoering", lasts: "Hoe lang het duurt", faq: "Vragen" },
+    daysLead: (o) => <><b className="text-ink">Op {n$(o.days)} van de {cnt(o.tracked, "dag", "dagen")}</b> sinds {o.since} was er minstens één bevestigde {o.name}-aanvulling {o.label}.</>,
+    /** `who` is a store or a place (a link). */
+    most: (o) => <><b className="text-ink">{o.who}</b> heeft de meeste bevestigde {o.name}-aanvullingen {o.label}: {n$(o.k)} van de {n$(o.n)}.</>,
+    lastsTooFew: (o) => (o.n === 0
+      ? `Er is nog geen ${o.name}-aanvulling ${o.label} gemeten van verschijnen tot uitverkocht; PickupChecker noemt pas een mediaan vanaf ${n$(o.min)} gemeten vermeldingen.`
+      : `Tot nu toe ${o.n === 1 ? "is" : "zijn"} er ${cnt(o.n, `${o.name}-aanvulling`, `${o.name}-aanvullingen`)} ${o.label} gemeten van verschijnen tot uitverkocht; PickupChecker noemt pas een mediaan vanaf ${n$(o.min)} gemeten vermeldingen.`),
+    head: {
+      hour: "Lokaal uur", restocks: "Aanvullingen", share: "Aandeel", date: "Datum", stores: "Winkels", busiest: "Drukste uur",
+      store: "Apple Store", city: "Stad", place: "Plaats", version: "Uitvoering", last: "Laatste aanvulling", now: "Winkels met voorraad nu",
+    },
+    soFar: "tot nu toe",
+    localNote: "Uren en datums zijn in de eigen lokale tijd van elke winkel.",
+    faq: {
+      scheduleQ: (name, label) => `Is er een vast schema voor ${name}-aanvullingen ${label}?`,
+      /** `fact` is the page's first Key fact, a full sentence. */
+      scheduleA: (fact) => `Nee: Apple publiceert geen aanvulschema voor zijn winkels. ${fact} Dit zijn de eigen bevestigde waarnemingen van PickupChecker op Apples afhaalpagina, nooit een belofte over de volgende aanvulling.`,
+      whenQ: (name, label) => `Hoe laat moet ik checken voor een ${name} ${label}?`,
+      whenA: (o) => `Check je zelf, zit dan tussen ${o.range} ${o.zone} op apple.com met afhalen geselecteerd: in dat venster viel tot nu toe ${o.pct} van de aanvullingen. Een alert let op de andere uren.`,
+      whenNone: (o) => `Er is ${o.label} nog geen vast uur: PickupChecker noemt er pas een vanaf ${n$(o.min)} aanvullingen op ${n$(o.minDays)} verschillende dagen. Tot die tijd houdt een alert op de winkels die je kunt bereiken dag en nacht de wacht.`,
+      sinceQ: (name, label) => `Sinds wanneer wordt ${name} ${label} gevolgd?`,
+      sinceA: (o) => `Sinds ${o.since}. Elk cijfer op deze pagina zegt op hoeveel aanvullingen het berust: een vast uur noemen we pas vanaf ${n$(o.min)} aanvullingen op ${n$(o.minDays)} verschillende dagen, en een mediane vermeldingsduur pas vanaf ${n$(o.medianMin)} gemeten vermeldingen.`,
+      alertQ: (name, label) => `Kan ik een alert krijgen als er weer een ${name} op voorraad is ${label}?`,
+      alertA: (name) => `Ja. Kies ${name} en de Apple Stores die je kunt bereiken, en PickupChecker stuurt een push zodra een van die winkels er een heeft om af te halen. Daarna reserveer je zelf op apple.com; PickupChecker is onafhankelijk en niet verbonden aan Apple.`,
+      /** Answered with duoNow.technique. */
+      countQ: (name) => `Hoe wordt een ${name}-aanvulling geteld?`,
+    },
+    links: {
+      live: (name, label) => `Live voorraad ${name} ${label}`,
+      times: (name, label) => `Aanvultijden ${name} ${label}`,
+    },
+    ld: {
+      name: (name, label) => `Aanvultijden van ${name} in Apple Stores ${label}`,
+      variables: ["lokaal uur van de winkel", "lokale datum", "Apple Store", "uitvoering", "bevestigde aanvullingen", "seconden beschikbaar tot uitverkocht"],
+    },
+  },
 };

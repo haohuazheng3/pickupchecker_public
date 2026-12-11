@@ -256,4 +256,96 @@ export const modules: Dict["modules"] = {
     unknown: "暫時未能讀取補貨規律；本頁的即時現貨不受影響。",
     allModels: (o: { n: number; days: number; peak: string | null }) => `三款 iPhone 合計：${n(o.days)} 日內補貨 ${n(o.n)} 次${o.peak ? `，最多在 ${o.peak} 左右` : ""}。`,
   },
+  /** GearNow：與 duoNow 同一段，產品改為參數。`name` 是頁面所寫的產品名（必以「Apple」開頭），`store` 是分店名；`total` 是本頁涵蓋多少款，只有 1 款時句子直接說產品本身。 */
+  gearNow: {
+    eyebrow: (name, label) => `${label}現時的 ${name} 現貨`,
+    notNow: (o) => <><b className="text-ink">截至 {o.stamp} 沒有現貨</b>：{o.n === 1 ? `${o.label}的 Apple Store 沒有` : `${o.label} ${n(o.n)} 間 Apple Store 全部沒有`} {o.name} 可供取貨。</>,
+    notNowOne: (o) => <><b className="text-ink">截至 {o.stamp} 沒有現貨</b>：{o.store}{o.total > 1 ? `沒有任何 ${o.name} 款式可供取貨` : `沒有 ${o.name} 可供取貨`}。</>,
+    inStock: (o) => <><b className="text-ink">截至 {o.stamp} 有現貨</b>：{o.label} {n(o.n)} 間 Apple Store 中有 {n(o.k)} 間可取貨 {o.name}——{o.list}。</>,
+    inStockOne: (o) => (o.total > 1
+      ? <><b className="text-ink">截至 {o.stamp} 有現貨</b>：{o.store}的 {n(o.total)} 款 {o.name} 中有 {n(o.k)} 款可供取貨——{o.list}。</>
+      : <><b className="text-ink">截至 {o.stamp} 有現貨</b>：{o.store}有 {o.name} 可供取貨。</>),
+    storeItem: (store, configs, total) => (total > 1 ? <>{store}（{n(total)} 款中 {n(configs)} 款）</> : <>{store}</>),
+    neverYet: (o) => `自 ${o.since} 開始追蹤以來，${o.label}仍未有已確認的 ${o.name} 補貨。`,
+    factsTitle: (name, label) => `重點數據：${label}的 ${name}`,
+    fN: (o) => <>PickupChecker 自 {o.since} 起在{o.one ? o.label : `${o.label} ${n(o.stores)} 間 Apple Store`}確認了 <b className="text-ink">{n(o.n)}</b> 次 {o.name} 補貨，分佈在 {n(o.days)} 個不同日子。</>,
+    fShare: (o) => <>{o.label}自 {o.since} 起的 {n(o.n)} 次 {o.name} 補貨中，<b className="text-ink">{o.pct}</b> 落在{o.zone} {o.range}；補貨最多的一小時是 {o.busiest}（{n(o.busiestN)} 次）。</>,
+    fTooFew: (o) => `${o.label}在 ${n(o.days)} 日內已確認的 ${o.name} 補貨共 ${n(o.n)} 次——數量太少，暫時未能說出慣常時段；PickupChecker 要在 ${n(o.minDays)} 個不同日子累積 ${n(o.min)} 次補貨才會列出。`,
+    fMedian: (o) => <>{o.label}的 {o.name} 在 Apple 取貨頁面上架時間的中位數約為 <b className="text-ink">{o.median}</b>（自 {o.since} 起計時的 {n(o.n)} 次）。</>,
+    fTop: (o) => <>{o.label}最常補貨的 {o.name} 款式是 <b className="text-ink">{o.config}</b>：自 {o.since} 起 {n(o.n)} 次補貨中佔 {n(o.k)} 次（{o.pct}）。</>,
+    fToday: (o) => (o.n > 0
+      ? <>今日（{o.date}，當地時間）至今，PickupChecker 在{o.label}確認了 <b className="text-ink">{n(o.n)}</b> 次 {o.name} 補貨。</>
+      : <>今日（{o.date}，當地時間）至今，{o.label}仍未有已確認的 {o.name} 補貨。</>),
+    /** `price` 已格式化；`note` 是該國的稅項說明。 */
+    fPrice: (o) => <>{o.name} 在 Apple 的價錢是 <b className="text-ink">{o.price}</b>（{o.note}），每間 Apple Store 和 apple.com 都一樣。</>,
+    lastThree: (k, name, label) => (k === 1 ? `${label}最近一次 ${name} 補貨` : `${label}最近 ${n(k)} 次 ${name} 補貨`),
+    /** 分店頁：分店地址、營業時間和路線上方的標題。 */
+    storeTitle: (store) => `在${store}取貨：地址及營業時間`,
+  },
+  /**
+   * GearTimesPage: the restock-times page of the other tracked products (Apple HomeView, Apple TV 4K) in one place (a
+   * country, a region, a city) — its title, headings, table words, questions and link labels. `name` always begins with
+   * "Apple" and sits between half-width spaces; `label` is a bare place noun. No check interval, nothing about prices.
+   */
+  gearTimes: {
+    /** <title> without the site name; `titleShort` when `title` runs too long. */
+    title: (name, label) => `${label}的 ${name} 幾時補貨？逐小時統計`,
+    titleShort: (name, label) => `${label}的 ${name} 幾時補貨？`,
+    h1: (name, label) => `${label}的 ${name} 幾時補貨？`,
+    crumb: "補貨時間",
+    /** Meta description. `n` = 0 before the first confirmed restock; `pct` and `range` only once a usual hour is known. */
+    description: (o) => (o.n === 0
+      ? `自 ${o.since} 起，${o.label}仍未有已確認的 ${o.name} 補貨。PickupChecker 一確認補貨，就會按鐘點、按日和按 Apple Store 列在這裏。`
+      : o.pct && o.range
+        ? `${o.label}自 ${o.since} 起已確認的 ${n(o.n)} 次 ${o.name} 補貨中，${o.pct} 落在分店當地時間 ${o.range}。逐小時、逐日、逐間分店列出。`
+        : `${o.label}自 ${o.since} 起已確認 ${n(o.n)} 次 ${o.name} 補貨，分佈在 ${n(o.days)} 個不同日子：按鐘點、按日和按 Apple Store 列出，全部來自 PickupChecker 自己對 Apple 取貨頁面的檢查。`),
+    updated: (stamp, since) => <>{stamp} 更新 · 自 {since} 起追蹤</>,
+    h2: {
+      now: (name, label) => `${label}現時有 ${name} 現貨嗎？`,
+      hours: (name, label) => `${label}的 ${name} 通常在甚麼時間補貨？`,
+      days: (name, label) => `${label}的 ${name} 哪幾日有補貨？`,
+      stores: (name, label) => `${label}哪間 Apple Store 最常補貨 ${name}？`,
+      places: (name, label) => `${label}哪個地方最常補貨 ${name}？`,
+      versions: (name, label) => `${label}最常補貨的 ${name} 款式是哪一款？`,
+      lasts: (name, label) => `${label}的 ${name} 補貨後會上架多久？`,
+      elsewhere: (name) => `其他地方的 ${name} 幾時補貨？`,
+      otherVersions: (name) => `${name} 各個款式幾時補貨？`,
+      more: (name) => `關於 ${name}，還有甚麼可以看？`,
+    },
+    nav: { now: "現時", hours: "鐘點", days: "逐日", stores: "按分店", places: "按地區", versions: "按款式", lasts: "上架多久", faq: "常見問題" },
+    daysLead: (o) => <>自 {o.since} 起的 <b className="text-ink">{n(o.tracked)} 日中有 {n(o.days)} 日</b>，{o.label}最少有一次已確認的 {o.name} 補貨。</>,
+    /** `who` is a store or a place (a link). */
+    most: (o) => <>{o.label}已確認的 {o.name} 補貨，最多的是 <b className="text-ink">{o.who}</b>：{n(o.n)} 次中佔 {n(o.k)} 次。</>,
+    lastsTooFew: (o) => (o.n === 0
+      ? `${o.label}暫時未有任何一次 ${o.name} 補貨完成由上架到售罄的計時；PickupChecker 要累積 ${n(o.min)} 次計時才會列出中位數。`
+      : `${o.label}至今有 ${n(o.n)} 次 ${o.name} 補貨完成由上架到售罄的計時；PickupChecker 要累積 ${n(o.min)} 次計時才會列出中位數。`),
+    head: {
+      hour: "當地鐘點", restocks: "補貨", share: "佔比", date: "日期", stores: "分店", busiest: "最多的鐘點",
+      store: "Apple Store", city: "城市", place: "地區", version: "款式", last: "最近補貨", now: "現時有貨的分店",
+    },
+    soFar: "暫計",
+    localNote: "鐘點和日期均為各分店的當地時間。",
+    faq: {
+      scheduleQ: (name, label) => `${label}的 ${name} 有固定的補貨時間表嗎？`,
+      /** `fact` is the page's first Key fact, a full sentence. */
+      scheduleA: (fact) => `沒有：Apple 不會公布分店的補貨時間表。${fact}這些是 PickupChecker 自己在 Apple 取貨頁面確認到的記錄，並非下次補貨的保證。`,
+      whenQ: (name, label) => `${label}的 ${name}，應該幾點查看？`,
+      whenA: (o) => `如果自己手動查，請在${o.zone} ${o.range}留在 apple.com 並揀好店舖提取：至今 ${o.pct} 的補貨都落在這個時段。其餘時間交給提醒留意。`,
+      whenNone: (o) => `${o.label}暫時未有慣常時段：PickupChecker 要在 ${n(o.minDays)} 個不同日子累積 ${n(o.min)} 次補貨才會列出。在此之前，為你去得到的分店設定提醒，讓提醒全日替你留意。`,
+      sinceQ: (name, label) => `${label}的 ${name} 由幾時開始追蹤？`,
+      sinceA: (o) => `自 ${o.since} 起。本頁每個數字都註明以多少次補貨為依據：慣常時段要在 ${n(o.minDays)} 個不同日子累積 ${n(o.min)} 次補貨才會列出，上架時間中位數則要有 ${n(o.medianMin)} 次計時才會列出。`,
+      alertQ: (name, label) => `${label}的 ${name} 補貨時，可以收到提醒嗎？`,
+      alertA: (name) => `可以。揀選 ${name} 和你去得到的 Apple Store，其中一間一有貨可供取貨，PickupChecker 便會即時發出推送。之後由你自己在 apple.com 訂購並選擇店舖提取；PickupChecker 是獨立網站，與 Apple 並無關連。`,
+      /** Answered with duoNow.technique. */
+      countQ: (name) => `一次 ${name} 補貨是怎樣計算的？`,
+    },
+    links: {
+      live: (name, label) => `${label}的 ${name} 即時現貨`,
+      times: (name, label) => `${label}的 ${name} 補貨時間`,
+    },
+    ld: {
+      name: (name, label) => `${label} Apple Store 的 ${name} 補貨時間`,
+      variables: ["分店當地鐘點", "當地日期", "Apple Store", "款式", "已確認補貨次數", "售罄前上架的秒數"],
+    },
+  },
 };

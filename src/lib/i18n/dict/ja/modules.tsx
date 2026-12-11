@@ -262,4 +262,101 @@ export const modules: Dict["modules"] = {
     unknown: "入荷パターンをいま読み込めませんでした。このページのライブ在庫には影響ありません。",
     allModels: (o: { n: number; days: number; peak: string | null }) => `iPhone全3機種：${N(o.days)}日間で${N(o.n)}回入荷${o.peak ? `、最も多いのは${o.peak}ごろ` : ""}。`,
   },
+  /**
+   * GearNow：iPhone Duo以外の追跡製品（Apple HomeView、Apple TV 4K）のページ冒頭の結論ブロック。duoNowと同じ文で、製品名を
+   * `name`（必ず「Apple」で始まる）で受け取る。`store` は店舗名のみ。`total` はページが扱う種類（スタイル＋仕上げ）の数で、
+   * 1のときは製品そのものを指し、「1種類中1種類」とは書かない。
+   */
+  gearNow: {
+    eyebrow: (name, label) => `${label}の${name}在庫：現在`,
+    notNow: (o) => <><b className="text-ink">{o.stamp}時点で在庫なし</b>：{o.n === 1 ? `${o.label}のアップルストアは` : `${o.label}のアップルストア${N(o.n)}店舗はいずれも`}、{o.name}を店頭受け取りで扱っていません。</>,
+    notNowOne: (o) => <><b className="text-ink">{o.stamp}時点で在庫なし</b>：{o.total > 1 ? `${o.store}では、店頭受け取りできる${o.name}の種類はありません。` : `${o.store}は、${o.name}を店頭受け取りで扱っていません。`}</>,
+    inStock: (o) => <><b className="text-ink">{o.stamp}時点で在庫あり</b>：{o.label}のアップルストア{N(o.n)}店舗中{N(o.k)}店舗で、{o.name}を店頭受け取りできます — {o.list}。</>,
+    inStockOne: (o) => (o.total > 1
+      ? <><b className="text-ink">{o.stamp}時点で在庫あり</b>：{o.store}では、{o.name}全{N(o.total)}種類中{N(o.k)}種類を店頭受け取りできます — {o.list}。</>
+      : <><b className="text-ink">{o.stamp}時点で在庫あり</b>：{o.store}では、{o.name}を店頭受け取りできます。</>),
+    /** 在庫のある店舗の一覧の1件。ページが複数の種類を扱うときだけ、その店舗にある種類の数を添える。 */
+    storeItem: (store, configs, total) => (total > 1 ? <>{store}（{N(total)}種類中{N(configs)}種類）</> : <>{store}</>),
+    neverYet: (o) => `${o.since}に追跡を始めて以来、${o.label}で確認済みの${o.name}入荷はまだありません。`,
+    factsTitle: (name, label) => `要点：${label}の${name}`,
+    fN: (o) => <>PickupCheckerが{o.since}以降に{o.one ? o.label : `${o.label}のアップルストア${N(o.stores)}店舗`}で確認した{o.name}の入荷は<b className="text-ink">{N(o.n)}回</b>、入荷があった日は{N(o.days)}日です。</>,
+    fShare: (o) => <>{o.since}以降の{o.label}での{o.name}入荷{N(o.n)}回のうち、<b className="text-ink">{o.pct}</b>は{o.zone}{o.range}の間でした。最も多い時間帯は{o.busiest}（{N(o.busiestN)}回）です。</>,
+    fTooFew: (o) => `${o.label}で確認した${o.name}の入荷は${N(o.days)}日間で${N(o.n)}回です。いつもの時間帯を示すにはまだ少なく、PickupCheckerは${N(o.minDays)}日以上で${N(o.min)}回以上そろってから示します。`,
+    fMedian: (o) => <>{o.label}の{o.name}がAppleの店頭受け取りページに表示されていた時間の中央値は<b className="text-ink">約{o.median}</b>です（{o.since}以降に計測した{N(o.n)}回）。</>,
+    fTop: (o) => <>{o.label}で最も多く入荷した{o.name}の種類は<b className="text-ink">{o.config}</b>で、{o.since}以降の{N(o.n)}回中{N(o.k)}回（{o.pct}）です。</>,
+    fToday: (o) => (o.n > 0
+      ? <>今日（{o.date}、現地時間）はこれまでに、PickupCheckerが{o.label}で{o.name}の入荷を<b className="text-ink">{N(o.n)}回</b>確認しています。</>
+      : <>今日（{o.date}、現地時間）は、{o.label}での{o.name}の入荷をまだ確認していません。</>),
+    /** `price` は整形済みの価格、`note` はその国の税の注記（「税込」など）。 */
+    fPrice: (o) => <>{o.name}のAppleでの価格は<b className="text-ink">{o.price}</b>（{o.note}）で、どのアップルストアでもapple.comでも同じです。</>,
+    lastThree: (n, name, label) => (n === 1 ? `${label}での直近の${name}入荷` : `${label}での直近${N(n)}回の${name}入荷`),
+    /** 店舗ページ：その店舗の住所・営業時間・経路の上に置く見出し。 */
+    storeTitle: (store) => `${store}で受け取る：住所と営業時間`,
+  },
+  /**
+   * GearTimesPage: the restock-times page of the other tracked products (Apple HomeView, Apple TV 4K) in one place (a
+   * country, a region, a city) — its title, headings, table words, questions and link labels. `name` always begins with
+   * "Apple"; `label` is the bare place noun and takes its particle here. No check interval, nothing about prices.
+   */
+  gearTimes: {
+    /** <title> without the site name; `titleShort` when `title` runs too long. */
+    title: (name, label) => `${label}で${name}が入荷するのはいつ？時間帯別の記録`,
+    titleShort: (name, label) => `${label}で${name}が入荷するのはいつ？`,
+    h1: (name, label) => `${label}で${name}が入荷するのはいつ？`,
+    crumb: "入荷時間",
+    /** Meta description. `n` = 0 before the first confirmed restock; `pct` and `range` only once a usual hour is known. */
+    description: (o) => (o.n === 0
+      ? `${o.since}以降、${o.label}で確認済みの${o.name}入荷はまだありません。入荷はPickupCheckerが確認するたびに、時間帯別・日別・アップルストア別でこのページに加わります。`
+      : o.pct && o.range
+        ? `${o.since}以降に${o.label}で確認した${o.name}の入荷${N(o.n)}回のうち、${o.pct}は店舗の現地時間${o.range}の間でした。時間帯別・日別・店舗別にまとめています。`
+        : `${o.since}以降に${o.label}で確認した${o.name}の入荷は${N(o.n)}回、入荷があった日は${N(o.days)}日です。PickupCheckerがAppleの店頭受け取りページを自らチェックした記録を、時間帯別・日別・アップルストア別にまとめています。`),
+    updated: (stamp, since) => <>更新：{stamp} · {since}から追跡</>,
+    h2: {
+      now: (name, label) => `いま${label}で${name}の在庫はある？`,
+      hours: (name, label) => `${label}で${name}が入荷するのは何時ごろ？`,
+      days: (name, label) => `${label}で${name}が入荷したのはどの日？`,
+      stores: (name, label) => `${label}で${name}の入荷が多いアップルストアは？`,
+      places: (name, label) => `${label}のどこで${name}の入荷が多い？`,
+      versions: (name, label) => `${label}で入荷が多い${name}の種類は？`,
+      lasts: (name, label) => `${label}では、入荷した${name}の在庫表示はどれくらい続く？`,
+      elsewhere: (name) => `ほかの地域で${name}が入荷するのはいつ？`,
+      otherVersions: (name) => `${name}の種類ごとの入荷はいつ？`,
+      more: (name) => `${name}について、ほかに見られる情報は？`,
+    },
+    nav: { now: "現在", hours: "時間帯", days: "日別", stores: "店舗別", places: "地域別", versions: "種類別", lasts: "表示時間", faq: "よくある質問" },
+    daysLead: (o) => <>{o.since}以降の<b className="text-ink">{N(o.tracked)}日のうち{N(o.days)}日</b>で、{o.label}での{o.name}の入荷を1回以上確認しています。</>,
+    /** `who` is a store or a place (a link). */
+    most: (o) => <>{o.label}で確認した{o.name}の入荷が最も多いのは<b className="text-ink">{o.who}</b>で、{N(o.n)}回中{N(o.k)}回です。</>,
+    lastsTooFew: (o) => (o.n === 0
+      ? `${o.label}の${o.name}で、入荷から完売までの時間を計測できた回はまだありません。PickupCheckerは、計測が${N(o.min)}回そろってから中央値を示します。`
+      : `${o.label}の${o.name}で、入荷から完売までの時間を計測できたのはこれまでに${N(o.n)}回です。PickupCheckerは、計測が${N(o.min)}回そろってから中央値を示します。`),
+    head: {
+      hour: "現地時間", restocks: "入荷", share: "割合", date: "日付", stores: "店舗", busiest: "最多の時間帯",
+      store: "アップルストア", city: "都市", place: "地域", version: "種類", last: "最新の入荷", now: "現在在庫のある店舗",
+    },
+    soFar: "ここまで",
+    localNote: "時刻と日付は、いずれも各店舗の現地時間です。",
+    faq: {
+      scheduleQ: (name, label) => `${label}での${name}の入荷に、決まったスケジュールはある？`,
+      /** `fact` is the page's first Key fact, a full sentence. */
+      scheduleA: (fact) => `いいえ。Appleは店舗の入荷スケジュールを公表していません。${fact}これらはPickupCheckerがAppleの店頭受け取りページで自ら確認した記録で、次の入荷を約束するものではありません。`,
+      whenQ: (name, label) => `${label}の${name}は、何時にチェックすればいい？`,
+      whenA: (o) => `自分で確認するなら、${o.zone}${o.range}の間、店頭受け取りを選んだ状態でapple.comを開いておきましょう。これまでの入荷の${o.pct}がこの時間帯でした。それ以外の時間は、入荷通知が見張ります。`,
+      whenNone: (o) => `${o.label}では、いつもの時間帯はまだ示せません。PickupCheckerは、${N(o.minDays)}日以上で${N(o.min)}回以上の入荷がそろってから示します。それまでは、行ける店舗に入荷通知を設定しておけば、24時間の見張りを任せられます。`,
+      sinceQ: (name, label) => `${label}の${name}は、いつから追跡している？`,
+      sinceA: (o) => `${o.since}からです。このページの数値にはすべて、もとになった入荷の回数を添えています。いつもの時間帯は${N(o.minDays)}日以上で${N(o.min)}回以上の入荷がそろってから、表示時間の中央値は計測が${N(o.medianMin)}回そろってから示します。`,
+      alertQ: (name, label) => `${label}で${name}が入荷したら、通知を受け取れる？`,
+      alertA: (name) => `はい。${name}と、行けるアップルストアを選んでおくと、そのうちの1店舗で店頭受け取りできるようになった瞬間に、PickupCheckerがプッシュ通知を送ります。購入はご自身でapple.comから、店頭受け取りを選んで行います。PickupCheckerはAppleと提携していない独立したサービスです。`,
+      /** Answered with duoNow.technique. */
+      countQ: (name) => `${name}の入荷はどうやって数えている？`,
+    },
+    links: {
+      live: (name, label) => `${label}の${name}ライブ在庫`,
+      times: (name, label) => `${label}の${name}入荷時間`,
+    },
+    ld: {
+      name: (name, label) => `${label}のアップルストアにおける${name}の入荷時間`,
+      variables: ["店舗の現地時間（時）", "現地の日付", "アップルストア", "種類", "確認済みの入荷回数", "完売までの表示秒数"],
+    },
+  },
 };
