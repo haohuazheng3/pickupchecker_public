@@ -470,3 +470,17 @@ describe("alerts: a rule on one of them is a rule like any other", () => {
     expect(startFromPool(q({ model: "homeview", storage: "Tabletop" }), [], buildPhoneCatalog("de").configs)).toMatchObject({ model: "homeview", storage: undefined });
   });
 });
+
+describe("header product links", () => {
+  it("GEAR_ONLY_IN says where each product is sold, as the catalogues do", async () => {
+    const { GEAR, gearSoldIn } = await import("@/lib/apple/catalog-core");
+    const { catalogFor } = await import("@/lib/apple/catalog");
+    for (const g of GEAR) for (const cc of ["us", ...INTL_CODES] as const) expect([g.key, cc, gearSoldIn(g.key, cc)]).toEqual([g.key, cc, catalogFor(g.key, cc).length > 0]);
+  });
+  it("lists the three products after the Duo, in the page's tree, HomeView only where it is sold", async () => {
+    const { productLinks } = await import("@/components/site/HeaderNav");
+    expect(productLinks("").map((x) => x.href)).toEqual(["/stock/mac-studio", "/stock/apple-tv-4k", "/stock/apple-homeview"]);
+    expect(productLinks("/de-de").map((x) => x.href)).toEqual(["/de-de/stock/mac-studio", "/de-de/stock/apple-tv-4k"]);
+    expect(productLinks("/fr-ca").map((x) => x.label)).toEqual(["Mac Studio", "Apple TV 4K", "HomeView"]);
+  });
+});

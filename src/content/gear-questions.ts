@@ -1,6 +1,6 @@
 /**
  * The question pages of the other tracked products (Apple HomeView, Apple TV 4K, Mac Studio): the same set of
- * questions the iPhone Duo has a page for, one page per product and question, all drawn by one template
+ * questions the iPhone Duo has a page for (its two guides included), one page per product and question, all drawn by one template
  * (components/pages/GearQuestionPage.tsx) from the product's own live rows. English only.
  *
  * The restock-times page and "which version restocks most" also exist per country that sells the product
@@ -11,7 +11,7 @@
  */
 import { GEAR, type GearKey } from "@/lib/apple/catalog-core";
 
-export type GearQuestionKind = "restock-times" | "back-in-stock" | "stock-checker" | "stock-alerts" | "near-me" | "where-to-buy" | "sell-out-times" | "restocks-most";
+export type GearQuestionKind = "restock-times" | "back-in-stock" | "stock-checker" | "stock-alerts" | "near-me" | "where-to-buy" | "sell-out-times" | "restocks-most" | "how-to-grab" | "alert-app";
 
 export interface GearQuestion {
   key: GearKey;
@@ -29,6 +29,9 @@ export interface GearQuestion {
 /** What "which version restocks most" is called per product: the title's tail names the versions it compares. */
 export const RESTOCKS_MOST_TAIL: Partial<Record<GearKey, string>> = { homeview: "All 6 Versions", "mac-studio": "M5 Max vs M5 Ultra" };
 
+/** "a Mac Studio", "an Apple TV 4K". */
+const art = (n: string) => (/^[aeiou]/i.test(n) ? "an" : "a");
+
 const KINDS: { kind: GearQuestionKind; slug: (base: string) => string; title: (n: string, key: GearKey) => string; h1: (n: string, key: GearKey) => string; label: (n: string) => string; only?: GearKey[] }[] = [
   { kind: "restock-times", slug: (b) => `${b}-restock-times`, title: (n) => `When Does Apple Restock the ${n}? Hour by Hour`, h1: (n) => `When does Apple restock the ${n}?`, label: (n) => `When Apple restocks the ${n}` },
   { kind: "back-in-stock", slug: (b) => `${b}-back-in-stock`, title: (n) => `Is the ${n} Back in Stock? Apple Stores, Live`, h1: (n) => `Is the ${n} back in stock right now?`, label: (n) => `Is the ${n} back in stock?` },
@@ -43,6 +46,11 @@ const KINDS: { kind: GearQuestionKind; slug: (base: string) => string; title: (n
     h1: (n, key) => (key === "mac-studio" ? `Which ${n} restocks most and stays in stock longest: M5 Max or M5 Ultra?` : `Which ${n} version restocks most and stays in stock longest?`),
     label: (n) => `Which ${n} restocks most`, only: ["homeview", "mac-studio"],
   },
+  // The Duo's two guides, for each product (2026-12-12, owner: "补齐全部"): what to set up before a restock and what to
+  // do in the minute it lasts, and whether an app can tell you (the Duo's /how-to-grab-an-iphone-duo-restock and
+  // /iphone-duo-restock-alert-app). US pages, like every question here but restock times and "which restocks most".
+  { kind: "how-to-grab", slug: (b) => `how-to-grab-${art(b)}-${b}-restock`, title: (n) => `How to Grab ${art(n)} ${n} Restock Before It Sells Out`, h1: (n) => `How do I grab ${art(n)} ${n} restock before it sells out?`, label: (n) => `How to grab ${art(n)} ${n} restock` },
+  { kind: "alert-app", slug: (b) => `${b}-restock-alert-app`, title: (n) => `${n} Restock Alert App: A Push When a Store Has It`, h1: (n) => `Is there an app that alerts me when the ${n} is back in stock?`, label: (n) => `${n} restock alert app` },
 ];
 
 export const GEAR_QUESTIONS: GearQuestion[] = GEAR.flatMap((g) =>

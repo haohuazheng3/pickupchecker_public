@@ -144,7 +144,8 @@ describe("sitemap: every indexable country page, once, and nothing else", () => 
     // and per Apple HomeView style and finish (8).
     // …plus the Mac Studio of 2026-12-12: its page and two chip pages (3), its eight question pages, its restock-times
     // pages per state and city (the same 58 places) and per chip (2).
-    expect(us).toHaveLength(356 + 8 + 3 + 3 + placePages + 1 - 3 + 2 + 1 + 48 + 9 + 1 + 15 + 2 * placePages + 8 + 3 + 8 + placePages + 2); // + the dated research report; − the US pages retired 2026-11-08 (how-to-get, shortage, channels; five-second-checks was the other dated report)
+    // …plus, later on 2026-12-12, two guides for each of the three (how to grab a restock, the restock alert app): 6.
+    expect(us).toHaveLength(356 + 8 + 3 + 3 + placePages + 1 - 3 + 2 + 1 + 48 + 9 + 1 + 15 + 2 * placePages + 8 + 3 + 8 + placePages + 2 + 6); // + the dated research report; − the US pages retired 2026-11-08 (how-to-get, shortage, channels; five-second-checks was the other dated report)
     expect(us).toContain(`${base}/iphone-duo-restock-alert-app`);
     expect(us).toContain(`${base}/research/iphone-duo-week-2026-11-07`);
     expect(us).toContain(`${base}/service-report`);

@@ -117,6 +117,16 @@ export const GEAR: { key: GearKey; name: string; short: string; slug: string; bl
   { key: "apple-tv-4k", name: "Apple TV 4K", short: "Apple TV 4K", slug: "apple-tv-4k", blurb: "4th generation" },
   { key: "mac-studio", name: "Mac Studio", short: "Mac Studio", slug: "mac-studio", blurb: "M5 Max and M5 Ultra" },
 ];
+
+/**
+ * Where a product is sold when it is not sold in every covered country, for code that cannot load the catalogue (the
+ * header's links run in the browser). The Apple HomeView: the US, Canada, the UK, Australia and Singapore (apple.com,
+ * 2026-12-06). tests/gear.test.ts checks this against each country's catalogue.
+ */
+export const GEAR_ONLY_IN: Partial<Record<GearKey, CountryCode[]>> = { homeview: ["us", "ca", "uk", "au", "sg"] };
+export function gearSoldIn(key: GearKey, cc: CountryCode): boolean {
+  return GEAR_ONLY_IN[key]?.includes(cc) ?? true;
+}
 /** Phones first, then the other products. */
 export const ALL_MODELS: { key: ProductKey; name: string; short: string; slug: string; blurb: string }[] = [...MODELS, ...GEAR];
 

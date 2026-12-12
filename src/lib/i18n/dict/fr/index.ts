@@ -16,5 +16,6 @@ import { modules } from "./modules";
 import { content } from "./content";
 import { alerts } from "./alerts";
 import { account } from "./account";
+import { gear } from "./gear";
 
-export const fr: Dict = mapDict<Dict>({ common, chrome, place, pages, views, modules, content, alerts, account, decide }, typo);
+export const fr: Dict = mapDict<Dict>({ common, chrome, place, pages, views, modules, content, alerts, account, decide, gear }, typo);

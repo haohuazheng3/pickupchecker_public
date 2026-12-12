@@ -13,6 +13,7 @@ import { alerts } from "./alerts";
 import { account } from "./account";
 import { views } from "./views";
 import { decide } from "./decide";
+import { gear } from "./gear";
 
-export const en = { common, chrome, place, pages, views, modules, content, alerts, account, decide };
+export const en = { common, chrome, place, pages, views, modules, content, alerts, account, decide, gear };
 export type Dict = typeof en;

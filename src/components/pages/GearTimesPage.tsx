@@ -171,6 +171,7 @@ export function GearTimesView({ country: c, subject, segments = [], d, stats }: 
   const D = dictT();
   const W = D.modules.gearTimes;
   const w = D.modules.gearNow;
+  const G = D.gear.times;
   const dw = D.modules.duoNow;
   const F = D.views.restockTimes.fmt;
   const { product, place, lines, sell, times: t, now } = d;
@@ -283,6 +284,29 @@ export function GearTimesView({ country: c, subject, segments = [], d, stats }: 
       </>
     ),
   });
+  // By weekday: named only once the data spans two weeks (restockTimes.ts WEEKDAY_MIN_SPAN sets peakWeekday), as the
+  // Duo's pages do; before that the day-by-day table answers "which days".
+  if (any && t.peakWeekday != null) {
+    const order = [1, 2, 3, 4, 5, 6, 0];
+    sections.push({
+      id: "weekdays", nav: G.nav.weekdays, h2: G.weekdaysH2(pname, label),
+      body: (
+        <>
+          <p>{G.weekdaysLead({ day: F.weekday(t.peakWeekday), k: t.byWeekday[t.peakWeekday], n: t.n, span: t.spanDays, name: pname, label })}</p>
+          <Table caption={cap(G.nav.weekdays)} head={[G.weekdayHead, W.head.restocks, W.head.share]}>
+            {order.map((d) => (
+              <tr key={d} className="border-b border-line">
+                <th scope="row" className={rowTh}>{F.weekday(d)}</th>
+                <td className={td}>{N(t.byWeekday[d], lang)}</td>
+                <td className={td}>{pctIn(t.byWeekday[d] / t.n, lang)}</td>
+              </tr>
+            ))}
+          </Table>
+          <p className="text-sm text-ink-3">{G.weekdaysNote}</p>
+        </>
+      ),
+    });
+  }
   if (any && place.stores.length > 1 && storeRows.length > 0) {
     const top = storeRows[0];
     sections.push({
@@ -347,6 +371,33 @@ export function GearTimesView({ country: c, subject, segments = [], d, stats }: 
     });
   }
   sections.push({ id: "lasts", nav: W.nav.lasts, h2: W.h2.lasts(pname, label), body: known ? lead(lasts) : noneYet });
+
+  // The questions every one of these pages answers whatever the numbers (the Duo's restock-times pages have them too):
+  // why apple.com shows "unavailable" everywhere, what to do the moment a store lists it, and how a restock is counted.
+  const medianText = now.medianSec != null && now.medianN >= MEDIAN_MIN ? about(now.medianSec, lang, dw) : null;
+  sections.push({
+    id: "unavailable", nav: G.nav.unavailable, h2: G.unavailableH2(pname),
+    body: (
+      <>
+        {lead(G.unavailableLead(pname))}
+        {G.unavailableBody({ name: pname, label, median: medianText, days: any ? `${N(t.days, lang)}/${N(tracked, lang)}` : null }).map((x) => <p key={x}>{x}</p>)}
+      </>
+    ),
+  });
+  sections.push({
+    id: "buying", nav: G.nav.buying, h2: G.buyingH2(pname),
+    body: (
+      <>
+        {lead(G.buyingLead(pname))}
+        <ol>{G.buying({ name: pname, many }).map((x) => <li key={x}>{x}</li>)}</ol>
+        <p><Link href={alert} className={inText}>{dw.alertMe(label)}</Link></p>
+      </>
+    ),
+  });
+  sections.push({
+    id: "method", nav: G.nav.method, h2: G.methodH2(pname),
+    body: <ul>{G.method({ name: pname, label }).map((x) => <li key={x}>{x}</li>)}</ul>,
+  });
 
   /* ---- links: the same question elsewhere, for each version, and the product's other pages */
   const short = (k: CountryCode) => (lang === "en" ? COUNTRIES[k].short : countryLabel(k, lang));

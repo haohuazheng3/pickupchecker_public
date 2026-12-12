@@ -25,15 +25,20 @@ const { countryEntries } = await import("@/app/sitemap");
 const root = join(__dirname, "..");
 
 describe("the registry", () => {
-  it("has the Duo's questions for each product: eight for the HomeView and the Mac Studio, seven for the Apple TV 4K", () => {
-    expect(gearQuestionsOf("homeview").map((q) => q.kind)).toEqual(["restock-times", "back-in-stock", "stock-checker", "stock-alerts", "near-me", "where-to-buy", "sell-out-times", "restocks-most"]);
-    expect(gearQuestionsOf("apple-tv-4k").map((q) => q.kind)).toEqual(["restock-times", "back-in-stock", "stock-checker", "stock-alerts", "near-me", "where-to-buy", "sell-out-times"]);
+  it("has the Duo's questions for each product: ten for the HomeView and the Mac Studio, nine for the Apple TV 4K", () => {
+    const guides = ["how-to-grab", "alert-app"];
+    expect(gearQuestionsOf("homeview").map((q) => q.kind)).toEqual(["restock-times", "back-in-stock", "stock-checker", "stock-alerts", "near-me", "where-to-buy", "sell-out-times", "restocks-most", ...guides]);
+    expect(gearQuestionsOf("apple-tv-4k").map((q) => q.kind)).toEqual(["restock-times", "back-in-stock", "stock-checker", "stock-alerts", "near-me", "where-to-buy", "sell-out-times", ...guides]);
     // The Mac Studio has two versions to set side by side (M5 Max, M5 Ultra), so it has the "restocks most" page too.
     expect(gearQuestionsOf("mac-studio").map((q) => q.slug)).toEqual([
       "mac-studio-restock-times", "mac-studio-back-in-stock", "mac-studio-stock-checker", "mac-studio-stock-alerts", "mac-studio-near-me",
       "where-to-buy-mac-studio", "mac-studio-sell-out-times", "which-mac-studio-restocks-most",
+      "how-to-grab-a-mac-studio-restock", "mac-studio-restock-alert-app",
     ]);
-    expect(new Set(GEAR_QUESTION_SLUGS).size).toBe(23);
+    // The Duo's two guides (/how-to-grab-an-iphone-duo-restock, /iphone-duo-restock-alert-app), one per product.
+    expect(gearQuestionOf("homeview", "how-to-grab")?.slug).toBe("how-to-grab-an-apple-homeview-restock");
+    expect(gearQuestionOf("apple-tv-4k", "alert-app")?.slug).toBe("apple-tv-4k-restock-alert-app");
+    expect(new Set(GEAR_QUESTION_SLUGS).size).toBe(29);
     expect(gearQuestionOf("apple-tv-4k", "restocks-most")).toBeUndefined();
     expect(gearQuestionOf("mac-studio", "restocks-most")).toMatchObject({ title: "Which Mac Studio Restocks Most? M5 Max vs M5 Ultra", h1: "Which Mac Studio restocks most and stays in stock longest: M5 Max or M5 Ultra?" });
     expect(gearQuestionOf("homeview", "restocks-most")?.title).toBe("Which Apple HomeView Restocks Most? All 6 Versions");

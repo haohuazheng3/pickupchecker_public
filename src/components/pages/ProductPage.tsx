@@ -64,7 +64,7 @@ import { hreflangFor, sinceLabel } from "./shared";
 import { NATIVE_LOCALES, englishLocale, pathInLocale, type Lang, type Locale } from "@/lib/i18n/locales";
 import { dict, productWords, type Dict } from "@/lib/i18n/dict";
 import { pageLocale, t as dictT } from "@/lib/i18n/server";
-import { distance, bidi } from "@/lib/i18n/format";
+import { distance, bidi, price as priceIn } from "@/lib/i18n/format";
 import { appleStoreLabel, chipWords, cityLabel, configLabel, countryLabel, productLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
 
 const BASE = "https://pickupchecker.com";
@@ -269,6 +269,12 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
     c.cc === "us" ? pickupHelp(c.cc) : D.place.sources(c.cc).pickupHelp,
     ...(c.cc === "us" ? (gearTax ? [SALES_TAX_SOURCE] : []) : c.cc === "ca" && lang === "en" ? [CA_TAX_SOURCE] : [D.place.sources(c.cc).tax]),
   ];
+  // A new product's national page in another country (English tree or native version): the two sections the iPhone
+  // pages there have — where it is now by region, what it costs — and their questions (owner 2026-12-12, "补齐全部").
+  // The US page keeps its own copy (content/gear-pages.ts), as the Duo's does.
+  const gearIntl = isGear && top && !us;
+  const gearIntlSections: KeywordSection[] = gearIntl ? gearCountrySections(c, product, lines, inStock, gearTiers.map((t) => ({ label: t.label, price: priceIn(lang, c, t.price) })), V.taxNote(c), lang, D) : [];
+  const gearIntlFaq = gearIntl && gearPrice != null ? gearCountryFaq(c, pname, inStock, priceIn(lang, c, Math.min(...gearTiers.map((t) => t.price))), gearIntlSections, V.taxNote(c), D, !gear) : [];
   const h1 = bound ? bound.main.h1 ?? bound.main.title : ib ? ib.title : top ? (us ? `${product.name} pickup stock` : V.h1Country(product.name, c)) : V.h1Place(product.name, where);
   const short = lang === "en" ? c.short : countryLabel(c.cc, lang);
   const photo = ib ? (INTL_PLACE_PHOTOS[c.cc] ?? "phone-map") : undefined;
@@ -390,6 +396,12 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
           <Figure id={product.model === "duo" ? "foldable-hands" : "apple-store-pickup-counter"} />
         </div>
       )}
+      {gearIntlSections.length > 0 && (
+        <div className="mx-auto mt-8 max-w-3xl" data-block="gear-country">
+          <KeywordSections sections={gearIntlSections} facts={emptyFacts(c.cc)} />
+          <Figure id="apple-store-pickup-counter" />
+        </div>
+      )}
       {us && top && !copy && !isGear && (
         <div className="mx-auto mt-8 grid max-w-3xl gap-4 sm:grid-cols-2">
           {(product.model === "duo" ? ["foldable-hands", "apple-store-pickup-counter"] : ["phone-hand-camera", "apple-store-pickup-counter"]).map((id) => <Figure key={id} id={id} className="my-0" />)}
@@ -434,7 +446,7 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
           <SourceList sources={[c.cc === "us" ? pickupHelp(c.cc) : dictT().place.sources(c.cc).pickupHelp, { label: V.buySource(product.name, c), url: appleBuyUrl({ model: product.name, storage: "256GB", color: "" }, c.cc) }, c.cc === "us" ? TAX_SOURCES[c.cc as Exclude<typeof c.cc, "us">] : dictT().place.sources(c.cc).tax]} facts={emptyFacts(c.cc)} where={C.sourcesWhere(place.stores.length, c)} since={c.cc === "us" ? C.since : sinceLabel(c, lang, C.since)} />
         </div>
       ) : (
-        <div className="mt-6"><Faq items={faq} title={V.faqTitle(bidi(product.short, lang), label)} /></div>
+        <div className="mt-6"><Faq items={[...faq, ...gearIntlFaq]} title={V.faqTitle(bidi(product.short, lang), label)} /></div>
       )}
       {isGear && gearSources.length > 0 && (
         <section className="mt-6 text-sm" aria-labelledby="src-h" data-block="gear-sources">
@@ -457,15 +469,16 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
         )}
         <LinkRow title={C.more} links={[
           { href: placePagePath(place), label: top ? (us ? "Every Apple Store" : V.everyAppleStoreIn(c)) : gear ? `Apple Stores ${where}` : V.everyIphone(where) },
-          // The restock log and the map are the phones' (their model filters know no other product).
-          ...(isGear ? [] : [
-            { href: `${restocksPath(c.cc)}?model=${product.model}`, label: C.restockLog },
-            { href: `${mapPath(c.cc)}?model=${product.model}${place.store ? `&store=${place.store.storeNumber}` : ""}`, label: C.liveMap },
-          ]),
+          // The restock log and the map: their model filters know the new products too since 2026-12-07 (a chip in each
+          // country that sells them), so a new product's page links to them as a phone's does (added 2026-12-12).
+          { href: `${restocksPath(c.cc)}?model=${product.model}`, label: C.restockLog },
+          { href: `${mapPath(c.cc)}?model=${product.model}${place.store ? `&store=${place.store.storeNumber}` : ""}`, label: C.liveMap },
           ...(top ? [] : [{ href: productPath(product, t.root), label: V.across(bidi(product.short, lang), c) }]),
           ...(intlTop ? [{ href: prefixOf(c.cc), label: C.checker(c) }, ...(placeTarget(c.cc)?.indexable ? [{ href: storesIndexPath(c.cc), label: C.appleStoresIn(c) }] : [])] : []),
           // Native versions only (English pages keep their links): the Duo page leads to the restock-times page.
           ...(intlTop && loc.native && product.model === "duo" ? [{ href: `${prefixOf(c.cc)}/iphone-duo-restock-times`, label: dictT().place.home.restockTimesChip }] : []),
+          // …and a new product's native national page to its own restock-times page, as the Duo's does.
+          ...(intlTop && loc.native && gearTimesHref ? [{ href: gearTimesHref, label: D.modules.gearTimes.links.times(pname, inCountry) }] : []),
         ]} />
       </RelatedBlock>
     </div>
@@ -495,4 +508,46 @@ function modelFaq(c: Country, product: Product, inStock: number, D: Dict, countr
   const r = priceRange(c.cc, phone(product));
   const f = D.views.product.modelFaq(c, product.name, r.low, r.high, inStock);
   return [f.price, D.place.taxFaq(c.cc, countryName), f.reserve];
+}
+
+/**
+ * A new product's national page in another country: where it is now (the stores that list it, by region) and what it
+ * costs, the two sections the country's iPhone pages open with (modelSections). `tiers`: the page's versions by price.
+ */
+function gearCountrySections(c: Country, product: Product, lines: ReturnType<typeof storeLines>, inStock: number, tiers: { label: string; price: string }[], note: string, lang: Lang, D: Dict): KeywordSection[] {
+  const G = D.gear.country;
+  const pname = productLabel(product.name, lang);
+  const have = lines.filter((l) => l.available.length > 0);
+  const byRegion = new Map<string, number>();
+  for (const l of have) byRegion.set(l.store.state, (byRegion.get(l.store.state) ?? 0) + 1);
+  const regions = [...byRegion.entries()].sort((a, b) => b[1] - a[1]);
+  const near: KeywordSection = {
+    id: "near-me", h2: G.nearH2(pname, c),
+    lead: G.nearLead({ name: pname, c, k: inStock, n: lines.length, versions: product.parts.length, have: have.map((l) => ({ store: lang === "en" ? appleName(l.store) : appleStoreLabel(l.store, lang), city: cityLabel(c.cc, l.store.city, lang), configs: l.available.length })) }),
+    blocks: [
+      ...(regions.length > 1 && c.regionNoun ? [{ t: "table" as const, head: G.nearHead(c), rows: regions.map(([r, k]) => [regionLabel(c.cc, r, lang), String(k)]), caption: G.nearCaption(pname, c) }] : []),
+      { t: "p" as const, text: G.nearMe(pname, c, alertHref({ model: product.model, storage: product.storage, color: product.color, country: c.cc })) },
+    ],
+  };
+  if (tiers.length === 0) return [near];
+  const price: KeywordSection = {
+    id: "price", h2: G.priceH2(pname, c),
+    lead: G.priceLead({ name: pname, c, tiers, note }),
+    blocks: [
+      ...(tiers.length > 1 ? [{ t: "table" as const, head: G.priceHead, rows: tiers.map((t) => [t.label, t.price]), caption: G.priceCaption(pname, c) }] : []),
+      { t: "p" as const, text: G.pickup(pname) },
+    ],
+  };
+  return [near, price];
+}
+
+/** Its questions: the price (native pages; the English ones already answer it), the tax, and whether it can be reserved. */
+function gearCountryFaq(c: Country, pname: string, inStock: number, lowest: string, sections: KeywordSection[], note: string, D: Dict, withPrice: boolean): { q: string; a: string }[] {
+  const F = D.gear.country.faq;
+  const price = sections.find((x) => x.id === "price");
+  return [
+    ...(withPrice && price ? [{ q: F.priceQ(pname, c), a: price.lead }] : []),
+    { q: F.taxQ(pname, c), a: F.taxA({ name: pname, c, included: c.pricesIncludeTax, note, price: lowest }) },
+    { q: F.reserveQ(pname, c), a: F.reserveA({ name: pname, k: inStock }) },
+  ];
 }

@@ -6,9 +6,10 @@ import { place } from "./place";
 import { pages } from "./pages";
 import { views } from "./views";
 import { decide } from "./decide";
+import { gear } from "./gear";
 import { modules } from "./modules";
 import { content } from "./content";
 import { alerts } from "./alerts";
 import { account } from "./account";
 
-export const zhTW: Dict = { common, chrome, place, pages, views, modules, content, alerts, account, decide };
+export const zhTW: Dict = { common, chrome, place, pages, views, modules, content, alerts, account, decide, gear };

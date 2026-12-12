@@ -98,6 +98,8 @@ const DESCRIPTIONS: Record<GearQuestionKind, (name: string, stores: string, key:
   "where-to-buy": (name, stores) => `Where to buy the ${name} today: which of ${stores} have it for pickup now, and Apple's price in every country that sells it.`,
   "sell-out-times": (name, stores) => `How long ${aAn(name)} ${name} restock stays listed at ${stores}, timed between checks ${SPEED.checkSec} seconds apart, with the sample size stated.`,
   "restocks-most": (name, stores, key) => `${key === "mac-studio" ? `${name} M5 Max and M5 Ultra` : `All six ${name} versions`} side by side: confirmed restocks and the stores listing each now at ${stores}. Checked every ${SPEED.checkSec} seconds.`,
+  "how-to-grab": (name) => `How long ${aAn(name)} ${name} restock lasts at Apple Stores, what to set up before one, and the four steps that reserve it in the minute it is listed.`,
+  "alert-app": (name) => `Apple's own app sends no ${name} restock alert. PickupChecker does: a push about ${SPEED.alertSec} seconds after your Apple Store lists it. Install, speed, cost.`,
 };
 
 /** hreflang between the countries that have this page (restock times, which version restocks most); the others are US-only. */
@@ -679,9 +681,304 @@ function nearSection(x: Ctx): Section {
   };
 }
 
+/** The sell-out figure once there is one; before that the "fewer than 10 timed" sentence is said once, in its own section. */
+const brief = (x: Ctx) => (x.rt.sellout ? x.lasts : "");
+
+/** Why every store says "currently unavailable": the question behind most searches for a sold-out product. */
+function unavailableSection(x: Ctx): Section {
+  return {
+    id: "unavailable", nav: "“Unavailable”", h2: `Why does apple.com say the ${x.name} is unavailable at every store?`,
+    body: (
+      <>
+        <p><b>Because Apple shows pickup only while a store has {aAn(x.name)} {x.name} set aside to sell, and most of the time no store near you does.</b> &quot;Currently unavailable&quot; is answered store by store, for one {x.items.length > 1 ? x.noun : "model"} at one moment: a delivery shows up only at the store that received it (<a href={APPLE_PICKUP} target="_blank" rel="noopener">Apple: Delivery and Pickup</a>).</p>
+        <Keys items={[
+          { text: <>{x.live}</> },
+          ...(brief(x) ? [{ text: <>{brief(x)}</> }] : []),
+          { text: <>&quot;Unavailable&quot; says nothing about tomorrow: {x.history.charAt(0).toLowerCase()}{x.history.slice(1)}</> },
+          { text: <>The way past it is to be told the moment one store lists it: <Link href={x.alert}>an alert on the stores you can reach</Link></>, step: true },
+        ]} />
+      </>
+    ),
+  };
+}
+
+/** What to do in the minute a listing lasts: reserve it on apple.com before the next buyer does. */
+function momentSection(x: Ctx, h2 = `What should I do the moment a store lists the ${x.name}?`): Section {
+  const studio = x.q.key === "mac-studio";
+  return {
+    id: "moment", nav: "When it is listed", h2,
+    body: (
+      <>
+        <p><b>Reserve it on apple.com straight away: the {x.name} is held for you only once the pickup order goes through, and until then the next buyer can take it.</b> {brief(x)}</p>
+        <Steps steps={[
+          { title: "Open the store's link", hint: x.items.length > 1 ? `The push names the store and the ${x.noun}; the link opens Apple's buy page on that ${x.noun}.` : "The push names the store; the link opens Apple's buy page." },
+          { title: "Pick pickup at that store", hint: "Take the earliest time slot it offers; Apple holds the unit for that slot." },
+          { title: "Pay at once", hint: "Signed in to your Apple Account with a saved card or Apple Pay, checkout is a few taps." },
+        ]} />
+        <Keys items={[
+          ...(studio ? [{ text: <>Keep the memory and storage as Apple Stores stock them: change either and the Mac Studio is <b className="text-ink">built to order</b>, with no pickup today</>, no: true }] : []),
+          { text: <>Gone before you reach checkout? That is the normal case for a short listing, not a fault: the next restock sends the next push</> },
+          { text: <>Collect it in your slot with the order confirmation and a photo ID (<a href={APPLE_PICKUP} target="_blank" rel="noopener">Apple: Delivery and Pickup</a>)</> },
+        ]} />
+      </>
+    ),
+  };
+}
+
+/** "When will it be back?": no one knows the next one; what the record shows instead. */
+function forecastSection(x: Ctx, checker: boolean): Section {
+  return {
+    id: "forecast", nav: checker ? "Can it predict?" : "When it comes back",
+    h2: checker ? `Can a stock checker tell when a store will restock the ${x.name}?` : `When will the ${x.name} be back in stock?`,
+    body: (
+      <>
+        <p><b>No one outside Apple knows the next {x.name} restock: Apple publishes no schedule for its stores, and a checker can only report one the moment it happens.</b> What the record can tell is how often it has happened so far: {x.history.charAt(0).toLowerCase()}{x.history.slice(1)}</p>
+        <Keys items={[
+          { text: <>{x.hasPattern ? x.pattern : `A usual hour is named only from ${PATTERN_MIN} restocks on ${PATTERN_MIN_DAYS} different days; until then this page says so rather than guess`}</>, no: !x.hasPattern },
+          { text: <>A store that restocked often may simply sell out often: count is not a promise</> },
+          { text: <>{x.page("restock-times") ? <Link href={x.page("restock-times")!}>Every restock by hour, day and store</Link> : "Every restock is kept"}; an alert covers the hours nobody is watching</>, step: true },
+        ]} />
+      </>
+    ),
+  };
+}
+
+/** The nearest store versus the one that restocks most (near-me). */
+function nearestSection(x: Ctx): Section {
+  const top = x.rt.topStores[0] ? storeByNumber(x.rt.topStores[0].storeNumber) : undefined;
+  return {
+    id: "nearest", nav: "Nearest or busiest?", h2: `Is the nearest Apple Store the best one to watch for the ${x.name}?`,
+    body: (
+      <>
+        <p><b>Usually yes: a pickup order is collected in person, so the stores you can reach in your slot are the only ones whose stock you can use.</b> Watching two or three of them beats one far away that restocks more.</p>
+        <Keys items={[
+          { text: <>{top ? <>The store with the most confirmed restocks so far is {appleName(top)} ({cityLine(top)}); that says it sells out and refills often, not that it is easier</> : <>No store has enough confirmed restocks yet to rank; each store page shows its own history as it builds</>}</> },
+          { text: <>A slot is held only for the time Apple shows at checkout: a store an hour away needs that hour free</> },
+          { text: <>Tick every store you would really drive to; each one is one alert</>, step: true },
+        ]} />
+      </>
+    ),
+  };
+}
+
+/** What an AI assistant reading this page can and cannot answer about "near me". */
+function aiNearSection(x: Ctx): Section {
+  return {
+    id: "assistant", nav: "Asking an AI", h2: `Does "${x.short} near me" work when an AI assistant reads this page?`,
+    body: (
+      <>
+        <p><b>Partly: an assistant that reads this page sees which Apple Stores list the {x.name} right now, by state and store, with the time of the check, but not where you are.</b> Give it your city or ZIP, or open the finder above, which ranks the stores from your location inside your browser.</p>
+        <Keys items={[
+          { text: <>The list on this page is rebuilt on every load: an answer quoting it is as old as the moment the assistant read it ({x.asOf} for this copy)</> },
+          { text: <>Each store links to its own page with the same live status and its restock history</> },
+          { text: <>An assistant cannot hold a unit or alert you later; an alert on your stores can</>, step: true },
+        ]} />
+      </>
+    ),
+  };
+}
+
+/** Which store to go to (where-to-buy): reachable, listing it now, and the record so far. */
+function whichStoreSection(x: Ctx): Section {
+  const listing = x.snap.now.slice(0, 5).map((s) => appleName(s.store));
+  return {
+    id: "which-store", nav: "Which store", h2: `Which Apple Store should I go to for the ${x.name}?`,
+    body: (
+      <>
+        <p><b>The nearest one that lists it for pickup right now; when none does, the two or three you can reach, watched with an alert.</b> {x.snap.unknown ? x.live : x.count > 0 ? `Right now (${x.asOf}) that includes ${listWords(listing, 5)}${x.count > 5 ? ` and ${x.count - 5} more` : ""}.` : x.live}</p>
+        <Keys items={[
+          { text: <>Never travel on a listing alone: reserve on apple.com first, then go; a unit is held only once the order is placed</> },
+          { text: <>The price is the same at every Apple Store {x.c.inName}: <b className="text-ink">{x.priced}</b></> },
+          { text: <>{x.page("near-me") ? <Link href={x.page("near-me")!}>Rank every store from where you are</Link> : "Rank the stores from where you are on the product page"}</>, step: true },
+        ]} />
+      </>
+    ),
+  };
+}
+
+/** Delivery from apple.com instead of pickup (where-to-buy). */
+function deliverySection(x: Ctx): Section {
+  return {
+    id: "delivery", nav: "Delivery instead", h2: `Can I order the ${x.name} on apple.com for delivery instead?`,
+    body: (
+      <>
+        <p><b>Yes: apple.com also ships the {x.name}, and the date it promises is on <a href={x.buy} target="_blank" rel="noopener">Apple&apos;s buy page</a>; this site does not track it.</b> Pickup is the way to have it the same day, delivery the way to stop watching.</p>
+        <Keys items={[
+          { text: <>When stores are out, the delivery date usually moves out too; it is Apple&apos;s own estimate, shown before you pay</> },
+          { text: <>Choosing delivery and watching pickup is not a conflict: if a store lists it first, an alert says so</> },
+          ...(x.q.key === "mac-studio" ? [{ text: <>Any memory or storage beyond the two stocked configurations exists only as a delivery order: it is built after you buy it</> }] : []),
+        ]} />
+      </>
+    ),
+  };
+}
+
+/** What a listing's length means for checks every few minutes (sell-out times). */
+function slowCheckerSection(x: Ctx): Section {
+  const sell = x.rt.sellout;
+  return {
+    id: "slow-checkers", nav: "Slow checkers", h2: `What does this mean for a tracker that checks every few minutes?`,
+    body: (
+      <>
+        <p><b>{sell ? `A tracker that looks every few minutes misses most ${x.name} restocks: half of the timed ones were gone within ${n(sell.medianSec)} seconds.` : `It can miss a restock entirely: a listing shorter than a tracker's interval is never seen, and only the timed listings here say how short ${x.name} ones are.`}</b> A check interval is only as useful as it is short next to the listing it is trying to catch.</p>
+        <Keys items={[
+          { text: <>{RHYTHM}</> },
+          { text: <>The measured intervals, not the plan, are in the <Link href="/service-report">service report</Link></> },
+          { text: <>Refreshing apple.com by hand is a check every time you remember to look</>, no: true },
+        ]} />
+      </>
+    ),
+  };
+}
+
+/** Which versions to set alerts for (which restocks most). */
+function whichAlertSection(x: Ctx): Section {
+  const studio = x.q.key === "mac-studio";
+  return {
+    id: "which-alerts", nav: "What to watch", h2: `Which ${x.name} ${x.nouns} should I set alerts for?`,
+    body: (
+      <>
+        <p><b>The ones you would really buy, at the stores you can reach: {studio ? "M5 Max and M5 Ultra are separate alerts, so watch both only if either would do." : "each style and finish is its own alert, so a second finish you would accept doubles your chances."}</b> A {x.noun} that restocks more is not one you are likelier to get; it is one that sells out more.</p>
+        <Keys items={[
+          { text: <>One alert is one store and one {x.noun}: {PLANS.plus.limit} alerts on Plus cover, for example, {studio ? `both chips at ${Math.floor(PLANS.plus.limit / 2)} stores` : `two finishes at ${Math.floor(PLANS.plus.limit / 2)} stores`}</> },
+          { text: <>{PRICE_SENTENCE}</> },
+          { text: <Link href={x.alert}>Set the alerts</Link>, step: true },
+        ]} />
+      </>
+    ),
+  };
+}
+
+/** Before a restock: what to have ready (how to grab). */
+function prepSection(x: Ctx): Section {
+  return {
+    id: "before", nav: "Before the window", h2: `What should I set up before ${aAn(x.name)} ${x.name} restock?`,
+    body: (
+      <>
+        <p><b>Everything that would cost you a minute at checkout: be signed in, have a payment method saved, know the exact {x.items.length > 1 ? x.noun : "model"} and the stores you will pick up from, and have alerts on.</b></p>
+        <Steps steps={[
+          { title: "Sign in and save a card", hint: "On apple.com, in the browser you will open the alert in, with Apple Pay or a saved card." },
+          { title: x.items.length > 1 ? `Decide the ${x.noun}` : "Decide the stores", hint: x.items.length > 1 ? `${x.items.length} ${x.nouns}: each is its own listing, so pick the ones you would accept now.` : "Two or three stores you can reach within the slot Apple offers." },
+          { title: "Turn alerts on", hint: "On an iPhone, add PickupChecker to the Home Screen and allow notifications; with no device, alerts come by email." },
+        ]} />
+        <p><Link href="/install">How to install the app on iPhone, Android or a computer</Link></p>
+      </>
+    ),
+  };
+}
+
+/** Where it goes wrong (how to grab). */
+function pitfallsSection(x: Ctx): Section {
+  const studio = x.q.key === "mac-studio";
+  return {
+    id: "pitfalls", nav: "Where it goes wrong", h2: `Where does grabbing ${aAn(x.name)} ${x.name} restock usually go wrong?`,
+    body: (
+      <>
+        <p><b>Almost always in the seconds between the alert and the payment: a sign-in, a missing card, the wrong {x.items.length > 1 ? x.noun : "store"}, or a store too far for the slot.</b></p>
+        <Keys items={[
+          ...(studio ? [{ text: <>Changing the memory or storage turns it into a built-to-order Mac with no pickup today</>, no: true }] : []),
+          { text: <>Opening the alert on a device where you are not signed in to apple.com</>, no: true },
+          { text: <>Choosing a store you cannot reach in the slot: the order is held, not shipped</>, no: true },
+          { text: <>Waiting to decide: the listing ends when the units are bought, not on a timer</>, no: true },
+          { text: <>None of these happen twice once the setup above is done</>, step: true },
+        ]} />
+      </>
+    ),
+  };
+}
+
+/** Anything faster than an alert? (how to grab) */
+function fasterSection(x: Ctx): Section {
+  return {
+    id: "faster", nav: "Anything faster?", h2: `Is there a faster way to get the ${x.name} than an alert?`,
+    body: (
+      <>
+        <p><b>Not at an Apple Store: Apple takes no holds before a store lists it, announces no restock, and keeps no waiting list for pickup.</b> Being told first and reserving in a few taps is the whole race.</p>
+        <Keys items={[
+          { text: <>Delivery from apple.com is the alternative that needs no speed, at the date Apple quotes</> },
+          { text: <>{RHYTHM}</> },
+          { text: <>The push is sent about {SPEED.alertSec} seconds after a restock is confirmed; arrival on the phone depends on Apple&apos;s or Google&apos;s push service</> },
+        ]} />
+      </>
+    ),
+  };
+}
+
+/** Does Apple's own app alert you? (alert app) */
+function appleAppSection(x: Ctx): Section {
+  return {
+    id: "apple-app", nav: "Apple's own app", h2: `Does Apple's own app alert you when the ${x.name} restocks?`,
+    body: (
+      <>
+        <p><b>No, as far as we can find (December 2026): the Apple Store app and apple.com show which stores have the {x.name} for pickup when you look, but neither offers a &quot;notify me&quot; for a store.</b> {brief(x)}</p>
+        <Keys items={[
+          { text: <>Apple publishes no restock schedule for its stores (<a href={APPLE_PICKUP} target="_blank" rel="noopener">Apple: Delivery and Pickup</a>)</> },
+          { text: <>Checking the Apple Store app every few minutes</>, no: true },
+          { text: <>A push the moment your store lists it</>, step: true },
+        ]} />
+      </>
+    ),
+  };
+}
+
+/** How the app works and installs (alert app). */
+function appSection(x: Ctx): Section {
+  return {
+    id: "app", nav: "How the app works", h2: `How does the PickupChecker app work for the ${x.name}?`,
+    body: (
+      <>
+        <p><b>It is a web app you add to your Home Screen, with no App Store download: you pick the {x.items.length > 1 ? x.nouns : "model"} and the Apple Stores, and it sends a push when one of them lists the {x.name} for pickup.</b> {RHYTHM}</p>
+        <Table caption="Installing PickupChecker for alerts, by device" head={["Device", "How", "Alerts arrive as"]} min="24rem">
+          <tr className="border-b border-line"><th scope="row" className={rowTh}>iPhone, iPad</th><td className="py-2 pe-3 align-top">Safari → Share → Add to Home Screen, then open it and allow notifications</td><td className="py-2 pe-3 align-top">Notifications of the Home Screen app</td></tr>
+          <tr className="border-b border-line"><th scope="row" className={rowTh}>Android</th><td className="py-2 pe-3 align-top">Chrome → Install app (or Add to Home screen), allow notifications</td><td className="py-2 pe-3 align-top">Phone notifications</td></tr>
+          <tr className="border-b border-line"><th scope="row" className={rowTh}>Computer</th><td className="py-2 pe-3 align-top">Allow notifications in the browser</td><td className="py-2 pe-3 align-top">Browser notifications, and an email too</td></tr>
+          <tr className="border-b border-line"><th scope="row" className={rowTh}>No device set up</th><td className="py-2 pe-3 align-top">Nothing to install</td><td className="py-2 pe-3 align-top">Email</td></tr>
+        </Table>
+        <p><Link href="/install">The install guide, step by step</Link></p>
+      </>
+    ),
+  };
+}
+
+/** How fast the push arrives, and what it costs (alert app). */
+function speedCostSection(x: Ctx): Section {
+  return {
+    id: "speed", nav: "Speed and cost", h2: `How fast is the ${x.name} alert, and is it free?`,
+    body: (
+      <>
+        <p><b>The push is sent about {SPEED.alertSec} seconds after a restock is confirmed, from checks every {SPEED.fastSec} seconds of the stores you pick; looking at live stock is free and alerts are part of the paid plans.</b> {PRICE_SENTENCE}</p>
+        <StatGrid cols={3} className="my-4">
+          <Stat value={SPEED.fastSec} unit="s" label="between checks of a store you set an alert on" tone="accent" />
+          <Stat value={`~${SPEED.alertSec}`} unit="s" label="from a confirmed restock to the push being sent" />
+          <Stat value={`$${PLANS.plus.priceUsd}`} label={`a month for ${PLANS.plus.limit} alerts (store × ${x.noun})`} size="sm" />
+        </StatGrid>
+        <Measured>Arrival on the phone depends on Apple&apos;s or Google&apos;s push service and is not measured; the parts that are measured are in the <Link href="/service-report">service report</Link>.</Measured>
+      </>
+    ),
+  };
+}
+
+/** Do you need an alert app at all? (alert app) */
+function needSection(x: Ctx): Section {
+  return {
+    id: "need", nav: "Do you need one?", h2: `Do you actually need an alert app for the ${x.name}?`,
+    body: (
+      <>
+        <p><b>Only while no store near you lists it: {x.snap.unknown ? "the live list says whether that is now" : x.count > 0 ? `right now ${x.count} of ${x.stores} do, so you may not need one today` : `right now none of ${x.stores} does`}.</b> {brief(x)}</p>
+        <Keys items={[
+          { text: <>{x.live}</> },
+          { text: <>Bought it? An alert can be switched off or the plan cancelled at any time in the dashboard</> },
+          { text: <Link href={x.productHref}>Every store, live, free</Link>, step: true },
+        ]} />
+      </>
+    ),
+  };
+}
+
 // ---------------------------------------------------------------- per question: lead, tiles, sections, FAQ
 
-interface Plan { lead: ReactNode; sections: Section[]; faq: Faq[]; figures: [string, string]; dataset?: { name: string; description: string; variables: string[] }; howTo?: boolean }
+interface HowToSpec { name: string; steps: { name: string; text: string }[] }
+interface Plan { lead: ReactNode; sections: Section[]; faq: Faq[]; figures: [string, string]; dataset?: { name: string; description: string; variables: string[] }; howTo?: true | HowToSpec }
 
 function plan(x: Ctx): Plan {
   const { q, name } = x;
@@ -710,7 +1007,7 @@ function plan(x: Ctx): Plan {
     case "restock-times":
       return {
         lead: <><b className="text-ink">{x.history}</b> {x.rt.n > 0 ? x.pattern : `Right now: ${x.live.charAt(0).toLowerCase()}${x.live.slice(1)}`.replace(" right now (", " (")}</>,
-        sections: [...timesSections(x), ...(x.items.length > 1 ? [rankSection(x, `Which ${name} ${x.noun} is restocked most?`)] : []), selloutSection(x), alertSection(x, false)],
+        sections: [...timesSections(x), ...(x.items.length > 1 ? [rankSection(x, `Which ${name} ${x.noun} is restocked most?`)] : []), selloutSection(x), unavailableSection(x), checks, momentSection(x), alertSection(x, false)],
         faq: [
           { q: `Is there a fixed ${name} restock schedule?`, a: `No published one: Apple does not announce store restocks. ${x.history} ${x.n > 0 ? x.pattern : ""} What this page shows is what was observed, store by store, never a promise of the next one.`.replace(/\s+/g, " ").trim() },
           faqSince,
@@ -724,7 +1021,7 @@ function plan(x: Ctx): Plan {
     case "back-in-stock":
       return {
         lead: <><b className="text-ink">{x.snap.unknown ? x.live : x.count > 0 ? `Yes: ${x.live.charAt(0).toLowerCase()}${x.live.slice(1)}` : `Not at this moment: ${x.live.charAt(0).toLowerCase()}${x.live.slice(1)}`}</b> {x.history}</>,
-        sections: withCountries([nowSection(x, `Which Apple Stores have the ${name} back in stock right now?`), latestSection(x), versions, selloutSection(x), alertSection(x, false), checks]),
+        sections: withCountries([nowSection(x, `Which Apple Stores have the ${name} back in stock right now?`), latestSection(x), versions, forecastSection(x, false), selloutSection(x), unavailableSection(x), alertSection(x, false), checks]),
         faq: [
           { q: `Is the ${name} back in stock at Apple Stores?`, a: `${x.live} ${x.history} The list on this page is rebuilt on every load.` },
           faqVersions,
@@ -738,7 +1035,7 @@ function plan(x: Ctx): Plan {
     case "stock-checker":
       return {
         lead: <><b className="text-ink">{x.live}</b> The table below is the checker: every {x.us ? "state" : "region"} with an Apple Store, read from apple.com every {SPEED.checkSec} seconds.</>,
-        sections: withCountries([nowSection(x, `Which Apple Stores have the ${name} in stock right now?`), versions, appleSection(x), checks, latestSection(x), alertSection(x, false)]),
+        sections: withCountries([nowSection(x, `Which Apple Stores have the ${name} in stock right now?`), versions, appleSection(x), checks, latestSection(x), forecastSection(x, true), unavailableSection(x), alertSection(x, false)]),
         faq: [
           { q: `Is there a stock checker for the ${name}?`, a: `Yes, this page: it shows which of ${x.stores} list the ${name} for pickup right now and is rebuilt on every load. ${RHYTHM}` },
           faqVersions,
@@ -752,7 +1049,7 @@ function plan(x: Ctx): Plan {
     case "stock-alerts":
       return {
         lead: <><b className="text-ink">Pick the {x.noun} and the Apple Stores you can reach: those stores are then checked every {SPEED.fastSec} seconds, and a push is sent about {SPEED.alertSec} seconds after a restock is confirmed.</b> {x.live}</>,
-        sections: [alertSection(x, true), checks, nowSection(x, `Is the ${name} in stock anywhere right now?`), versions, selloutSection(x)],
+        sections: [alertSection(x, true), checks, nowSection(x, `Is the ${name} in stock anywhere right now?`), momentSection(x, `What should I do the moment ${aAn(name)} ${name} alert arrives?`), versions, selloutSection(x), slowCheckerSection(x)],
         faq: [
           { q: `How fast is ${aAn(name)} ${name} alert?`, a: `A store with a paid alert is checked every ${SPEED.fastSec} seconds, and the push is sent about ${SPEED.alertSec} seconds after the restock is confirmed by a second check. Arrival on the phone depends on Apple's or Google's push service and is not measured; the measured parts are in the [service report](/service-report).` },
           { q: `What does ${aAn(name)} ${name} alert cost?`, a: `${PRICE_SENTENCE} Plus covers ${PLANS.plus.limit} alerts, Pro ${PLANS.pro.limit} ($${PLANS.pro.priceUsd}/month) and Max ${PLANS.max.limit} ($${PLANS.max.priceUsd}/month); one alert is one store and one ${x.noun}. Looking at live stock on this site is free.` },
@@ -766,7 +1063,7 @@ function plan(x: Ctx): Plan {
     case "near-me":
       return {
         lead: <><b className="text-ink">{x.live}</b> The finder below ranks all {x.total} US Apple Stores by distance from you or your ZIP and shows which of the nearest have it.</>,
-        sections: withCountries([nowSection(x, `Which Apple Stores have the ${name} right now?`), nearSection(x), versions, alertSection(x, false)]),
+        sections: withCountries([nowSection(x, `Which Apple Stores have the ${name} right now?`), nearSection(x), nearestSection(x), versions, aiNearSection(x), alertSection(x, false)]),
         faq: [
           { q: "Can I search by ZIP without sharing my location?", a: "Yes: type a 5-digit ZIP and the stores are ranked from its Census center; the browser only fetches a small file of ZIP centers chosen by the first three digits, and nothing about you is sent or stored. If you do use your location, it stays on your device." },
           { q: `Why does my nearest store show no ${name}?`, a: `${x.live} A store shows it only while Apple lists it for pickup there; ${x.lasts.charAt(0).toLowerCase()}${x.lasts.slice(1)} An alert on that store replaces the refreshing.` },
@@ -779,7 +1076,7 @@ function plan(x: Ctx): Plan {
     case "where-to-buy":
       return {
         lead: <><b className="text-ink">{x.snap.unknown ? x.live : x.count > 0 ? `Today, for pickup: ${x.live.charAt(0).toLowerCase()}${x.live.slice(1)}` : `For pickup today, nowhere at this moment: ${x.live.charAt(0).toLowerCase()}${x.live.slice(1)}`}</b> Apple&apos;s price is {x.priced} {x.c.inName}{x.q.key === "homeview" ? " for each of the six versions" : ""}.</>,
-        sections: withCountries([channelsSection(x), nowSection(x, `Which Apple Stores have the ${name} for pickup today?`), versions, appleSection(x), alertSection(x, false)]),
+        sections: withCountries([channelsSection(x), nowSection(x, `Which Apple Stores have the ${name} for pickup today?`), whichStoreSection(x), versions, deliverySection(x), appleSection(x), alertSection(x, false)]),
         faq: [
           { q: `Where can I buy the ${name} today?`, a: `${x.live} Pickup is reserved on apple.com and collected at the store; delivery from apple.com and other retailers are not tracked here.` },
           { q: `How much is the ${name}?`, a: `${x.priced} ${x.c.inName}${x.q.key === "homeview" ? " for every version, tabletop or wall-mounted" : studio ? ` for the two configurations Apple Stores stock (${MAC_STUDIO_CONFIGS.map((m) => `${m.key}: ${m.short}`).join("; ")})` : " for the 128GB model"}, on [apple.com](${x.buy}) (read ${x.read}); US prices are before sales tax. The country table on this page has Apple's price everywhere it is sold.` },
@@ -792,10 +1089,11 @@ function plan(x: Ctx): Plan {
     case "sell-out-times":
       return {
         lead: <><b className="text-ink">{x.lasts}</b> {x.live}</>,
-        sections: [selloutSection(x), ...(x.items.length > 1 ? [rankSection(x, `Which ${name} ${x.noun} sells out, and which stays listed?`)] : []), latestSection(x), versions, checks, alertSection(x, false)],
+        sections: [selloutSection(x), ...(x.items.length > 1 ? [rankSection(x, `Which ${name} ${x.noun} sells out, and which stays listed?`)] : []), latestSection(x), slowCheckerSection(x), unavailableSection(x), versions, checks, momentSection(x), alertSection(x, false)],
         faq: [
           { q: `Does the ${name} sell out quickly?`, a: `${x.lasts} ${x.live}` },
           { q: "How is a sell-out timed?", a: `From the check that first saw a version listed at a store to the check that first saw it gone. ${RHYTHM} Every time is therefore an upper bound, and a listing shorter than one interval can be missed.` },
+          { q: `Why does every Apple Store say the ${name} is unavailable?`, a: `Because a store shows pickup only while it has one set aside to sell, and a listing ends when the units are bought. "Currently unavailable" is answered for one ${x.items.length > 1 ? x.noun : "model"} at one store at one moment, and says nothing about the next hour.` },
           faqSince,
           faqAlert,
         ],
@@ -806,7 +1104,7 @@ function plan(x: Ctx): Plan {
       const of = (style: string) => new Set(x.snap.now.filter((s) => s.items.some((i) => i.storage === style)).map((s) => s.store.storeNumber)).size;
       return {
         lead: <><b className="text-ink">{x.history}</b> {studio ? "The table sets the two stocked configurations, M5 Max and M5 Ultra, side by side: confirmed restocks, and how many stores list each one right now." : "The table ranks all six versions by confirmed restocks and shows how many stores list each one right now."}</>,
-        sections: [rankSection(x, studio ? `Which ${name} restocks most: M5 Max or M5 Ultra?` : `Which ${name} version restocks most?`), versions, selloutSection(x), latestSection(x), alertSection(x, false)],
+        sections: [rankSection(x, studio ? `Which ${name} restocks most: M5 Max or M5 Ultra?` : `Which ${name} version restocks most?`), versions, selloutSection(x), latestSection(x), whichAlertSection(x), alertSection(x, false)],
         faq: [
           studio
             ? { q: "Is the Mac Studio with M5 Max or with M5 Ultra easier to find?", a: x.snap.unknown ? x.live : `Right now (${x.asOf}) ${of("M5 Max")} of ${x.stores} ${of("M5 Max") === 1 ? "lists" : "list"} the M5 Max and ${of("M5 Ultra")} ${of("M5 Ultra") === 1 ? "lists" : "list"} the M5 Ultra. That is this moment's count, not a forecast.` }
@@ -824,6 +1122,42 @@ function plan(x: Ctx): Plan {
           : { name: `Apple HomeView versions: restocks and availability at ${x.us ? "US Apple Stores" : `Apple Stores ${x.c.inName}`}`, description: `For each of the six Apple HomeView versions: confirmed restocks at ${x.stores} since ${longDate(x.since)} and the stores listing it for pickup at the latest check.`, variables: ["Apple HomeView version", "confirmed restocks", "stores listing it now", "last seen in stock"] },
       };
     }
+    case "how-to-grab":
+      return {
+        lead: <><b className="text-ink">Have everything ready before the restock, be told the moment one of your stores lists it, and reserve it on apple.com in the same minute: a listing ends when the units are bought, not on a timer.</b> {x.live}</>,
+        sections: [{ ...selloutSection(x), nav: "How much time", h2: `How much time do you have once ${aAn(name)} ${name} is listed?` }, prepSection(x), momentSection(x, `What do I do when the ${name} alert comes?`), pitfallsSection(x), fasterSection(x), nowSection(x, `Which Apple Stores list the ${name} right now?`), alertSection(x, false)],
+        faq: [
+          { q: `How fast does ${aAn(name)} ${name} restock sell out?`, a: `${x.lasts} A time here runs from the check that first saw it listed to the check that first saw it gone.` },
+          { q: `Can I reserve the ${name} before a store restocks?`, a: `No: Apple takes a pickup order only once a store lists it, and keeps no waiting list for pickup. Delivery from [apple.com](${x.buy}) is the alternative, at the date Apple quotes.` },
+          ...(studio ? [{ q: "Can I change the memory or storage and still pick it up today?", a: `No. ${MAC_STUDIO_BTO}: only the two stocked configurations (M5 Max and M5 Ultra) can be picked up the same day.` }] : [faqVersions]),
+          faqAlert,
+          faqReserve,
+        ],
+        figures: ["phone-card-payment", "apple-store-pickup-counter"],
+        howTo: {
+          name: `How to grab ${aAn(name)} ${name} restock at an Apple Store`,
+          steps: [
+            { name: "Prepare checkout", text: `Sign in to apple.com in the browser you will use, with Apple Pay or a saved card, and decide the ${x.items.length > 1 ? x.noun : "stores"} you want.` },
+            { name: "Turn alerts on", text: `Set alerts on the ${name} at the Apple Stores you can reach; those stores are checked every ${SPEED.fastSec} seconds.` },
+            { name: "Reserve straight away", text: "When the push arrives, open the link, pick pickup at that store, take the earliest slot and pay." },
+            { name: "Collect it", text: "Go to the store in your slot with the order confirmation and a photo ID." },
+          ],
+        },
+      };
+    case "alert-app":
+      return {
+        lead: <><b className="text-ink">Yes: PickupChecker is {aAn(name)} {name} restock alert app you add to your Home Screen, with no App Store download; it checks the Apple Stores you pick every {SPEED.fastSec} seconds and sends a push about {SPEED.alertSec} seconds after a restock is confirmed.</b> {x.live}</>,
+        sections: [appleAppSection(x), appSection(x), speedCostSection(x), nowSection(x, `Is the ${name} in stock anywhere right now?`), checks, needSection(x), alertSection(x, false)],
+        faq: [
+          { q: `Does Apple have its own ${name} restock alert?`, a: `Not for pickup as far as we can find (December 2026): the Apple Store app and apple.com show live pickup availability when you check, and Apple publishes no restock schedule ([Apple: Delivery and Pickup](${APPLE_PICKUP})).` },
+          { q: "Do I need to download anything?", a: "No: on an iPhone, add PickupChecker to the Home Screen from Safari and turn notifications on there; on Android and on a computer the browser's own notifications work. With no device set up, alerts come by email. [The install guide](/install) shows each step." },
+          { q: `Is the ${name} alert app free?`, a: `Looking at live stock is free. ${PRICE_SENTENCE} One alert is one store and one ${x.noun}.` },
+          faqHow,
+          faqReserve,
+        ],
+        figures: ["phone-notification", "phone-sofa-shopping"],
+        howTo: true,
+      };
   }
 }
 
@@ -834,7 +1168,7 @@ export async function GearQuestionPage({ product, kind, country = US }: { produc
   const c = country;
   const w = words(q, c);
   const parts = catalogFor(product, c.cc).map((i) => i.partNumber);
-  const wantWorld = c.cc === "us" && kind !== "stock-alerts" && kind !== "sell-out-times" && kind !== "restocks-most";
+  const wantWorld = c.cc === "us" && kind !== "stock-alerts" && kind !== "sell-out-times" && kind !== "restocks-most" && kind !== "how-to-grab" && kind !== "alert-app";
   const [rows, rt, feed, facts, world] = await Promise.all([
     modelStock(product, c.cc),
     productRestockTimes(product, c.cc, gearSince(c.cc, product)),
@@ -871,7 +1205,11 @@ export async function GearQuestionPage({ product, kind, country = US }: { produc
       measurementTechnique: `apple.com in-store pickup availability read every ${SPEED.checkSec} seconds (every ${SPEED.fastSec} for stores with alerts); two agreeing checks required; first sightings excluded`,
       ...(rt.unknown || x.n === 0 ? {} : { size: `${n(x.n)} confirmed restocks` }),
     }] : []),
-    ...(p.howTo ? [{
+    ...(p.howTo && p.howTo !== true ? [{
+      "@context": "https://schema.org", "@type": "HowTo", name: p.howTo.name,
+      step: p.howTo.steps.map((st, i) => ({ "@type": "HowToStep", position: i + 1, name: st.name, text: st.text })),
+    }] : []),
+    ...(p.howTo === true ? [{
       "@context": "https://schema.org", "@type": "HowTo", name: `How to get an alert when the ${g.name} is back in stock at an Apple Store`,
       step: [
         { "@type": "HowToStep", position: 1, name: "Choose what to watch", text: `Open the alert setup and tick the ${g.name} ${x.items.length > 1 ? x.nouns : "model"} you want.` },
