@@ -298,9 +298,11 @@ export const modules: Dict["modules"] = {
     allModels: (o) => `Üç iPhone birlikte: ${gun(o.days)}de ${yenileme(o.n)}${o.peak ? `; çoğu ${o.peak} civarında` : ""}.`,
   },
   /**
-   * GearNow: duoNow with the product as a parameter (Apple HomeView, Apple TV 4K). `name` never takes a case suffix
-   * (its last sound varies: "4K", "HomeView", "Silver"): it stands bare before a noun, "için", "var" or "yok". A version
-   * (a style and a finish) is a "sürüm"; with `total` 1 the sentence names the product itself, never "1 sürümden 1'i".
+   * GearNow: duoNow with the product as a parameter (Apple HomeView, Apple TV 4K, Mac Studio; the name begins with
+   * "Apple" or "Mac"). `name` never takes a case suffix (its last sound varies: "4K", "HomeView", "Silver", "Studio",
+   * "M5 Max"): it stands bare before a noun, "için", "var" or "yok". A version (a style and a finish; a Mac Studio's
+   * chip, "M5 Max") is a "sürüm", which names neither colour nor chip; `config` follows a colon or stands in a list, so
+   * it takes no suffix either. With `total` 1 the sentence names the product itself, never "1 sürümden 1'i".
    */
   gearNow: {
     eyebrow: (name, label) => `Şu anda ${label} ${name}`,
@@ -331,7 +333,7 @@ export const modules: Dict["modules"] = {
     storeTitle: (store) => `${dan(store)} teslim alma: adres ve çalışma saatleri`,
   },
   /**
-   * GearTimes: the restock-times page of the other products (Apple HomeView, Apple TV 4K) in one place (country, region,
+   * GearTimes: the restock-times page of the other products (Apple HomeView, Apple TV 4K, Mac Studio) in one place (country, region,
    * city): its title, question headings, table words, questions and link labels; the numbers arrive as gearNow's Key
    * facts. As in gearNow, `label` (locative) opens its clause and `name` never takes a case suffix: it is the nominative
    * subject ("Apple TV 4K ne zaman stoka giriyor?") or stands before a noun or "için". A version is a "sürüm". No check

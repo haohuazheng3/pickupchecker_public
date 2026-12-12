@@ -27,6 +27,10 @@ export type Case = "loc" | "abl" | "dat" | "gen" | "acc";
 /**
  * How a name is said, where its spelling would give the wrong vowel: English names take their suffix by
  * pronunciation ("Apple Store'da": "stor"; "iPhone'da": "ayfon"; "Pro Max'te": "meks").
+ * The Mac Studio's names need no row of their own: "Mac Studio'nun" / "Mac Studio'yu" and "M5 Ultra'nın" /
+ * "M5 Ultra'yı" follow from the spelling (a final o, a final a), "Mac Studio M5 Max'in" / "M5 Max'te" from the
+ * "max" row (front vowel, as Apple Türkiye writes "Pro Max'e"). No name ends in a bare "Mac"; one that did would
+ * need a row ("mek": "Mac'te"), since the spelling gives "Mac'da".
  */
 const SAID: [RegExp, string][] = [
   [/apple store$/i, "stor"], [/store$/i, "stor"], [/center$/i, "sentır"], [/iphone$/i, "ayfon"], [/apple$/i, "epıl"],

@@ -260,9 +260,12 @@ export const modules: Dict["modules"] = {
     allModels: (o: { n: number; days: number; peak: string | null }) => `iPhone 세 모델 전체: ${n(o.days)}일 동안 재입고 ${n(o.n)}회${o.peak ? `, 주로 ${o.peak} 무렵` : ""}.`,
   },
   /**
-   * GearNow: iPhone Duo 외 추적 제품(Apple HomeView, Apple TV 4K) 페이지 첫머리의 결론 블록. duoNow와 같은 문장에 제품명을
-   * `name`(항상 "Apple"로 시작)으로 받아요. 제품명 바로 뒤에는 받침에 따라 달라지는 조사(을/를, 이/가)를 붙이지 않아요.
-   * `store`는 매장 이름만. `total`은 페이지가 다루는 종류(스타일 + 마감) 수로, 1이면 제품 자체를 가리키고 "1종 중 1종"이라고 쓰지 않아요.
+   * GearNow: the conclusion block that opens a page of the tracked products other than the iPhone Duo (Apple HomeView,
+   * Apple TV 4K, Mac Studio). The sentences of duoNow with the product passed as `name`; it begins with "Apple" or
+   * "Mac" ("Mac Studio", "Mac Studio M5 Max"). No particle that changes with the final sound (을/를, 이/가) follows the
+   * product name directly, so a new name needs no entry anywhere. `store` is the store's name alone. `total` is how
+   * many versions (종류) the page covers — an Apple HomeView's style and finish, a Mac Studio's chip ("M5 Max",
+   * "M5 Ultra", which also arrive as `config`); at 1 the sentence names the product itself and never says "1종 중 1종".
    */
   gearNow: {
     eyebrow: (name, label) => `지금 ${label} ${name} 재고`,
@@ -291,10 +294,10 @@ export const modules: Dict["modules"] = {
     storeTitle: (store) => `${store}에서 픽업하기: 주소와 영업시간`,
   },
   /**
-   * GearTimesPage: the restock-times page of the other tracked products (Apple HomeView, Apple TV 4K) in one place (a
-   * country, a region, a city) — its title, headings, table words, questions and link labels. `name` always begins with
-   * "Apple" and never takes a particle that depends on its last sound (을/를, 이/가, 은/는, 와/과); `label` is the bare
-   * place noun. No check interval, nothing about prices.
+   * GearTimesPage: the restock-times page of the other tracked products (Apple HomeView, Apple TV 4K, Mac Studio) in one
+   * place (a country, a region, a city) — its title, headings, table words, questions and link labels. `name` begins
+   * with "Apple" or "Mac" and never takes a particle that depends on its last sound (을/를, 이/가, 은/는, 와/과); `label`
+   * is the bare place noun. No check interval, nothing about prices.
    */
   gearTimes: {
     /** <title> without the site name; `titleShort` when `title` runs too long. */

@@ -18,7 +18,7 @@ import { hourShare, type DayRow, type SelloutFacts } from "@/lib/content/restock
 import { PATTERN_MIN, PATTERN_MIN_DAYS, WEEKDAY_MIN_SPAN, localStamp } from "@/lib/content/siteFacts";
 import { SPEED } from "@/lib/plans";
 import { distance, fitTitleW, list, monthDay, num, price, weekdays } from "@/lib/i18n/format";
-import { appleStoreLabel, cityLabel, colorLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
+import { appleStoreLabel, cityLabel, configLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
 import type { Dict } from "../en";
 import type { RestockTimesMeta, RestockTimesPlace, RestockTimesView } from "../en/views";
 import { L, n, pc, ulke, ulkede, ulkedeki, ulkeGenelinde, noun, NOUNS, cap, taxNote, h, range, between, tc, fixHour, fixDay, gunleri, apples, magaza, yenileme, kez, aprox, da, dan, daki, nin, suffix } from "./words";
@@ -128,8 +128,9 @@ function productFaq(product: Product, place: Place, lines: StoreLine[], stats: P
     const l = lines[0];
     out.push({
       q: `${at} ${pName(product)} stokta mı?`,
+      // Each version as the page names it: "256GB Siyah", "Tabletop Gümüş"; a Mac Studio by its chip alone ("M5 Max").
       a: l && l.available.length > 0
-        ? `Evet, son kontrolde stoktaydı${product.parts.length > 1 ? `: ${list(L, l.available.map((i) => `${i.storage} ${colorLabel(i.color, L)}`), 4, (x) => `${n(x)} yapılandırma daha`)}` : ""}.`
+        ? `Evet, son kontrolde stoktaydı${product.parts.length > 1 ? `: ${list(L, l.available.map((i) => configLabel(i, L)), 4, (x) => `${n(x)} yapılandırma daha`)}` : ""}.`
         : `Son kontrolde stokta yoktu${nearest ? `; stokta olan en yakın mağaza: ${near}` : ""}.`,
     });
   } else {

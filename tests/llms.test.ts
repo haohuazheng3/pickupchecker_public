@@ -63,6 +63,24 @@ describe("llms.txt — what an answer engine reads first", () => {
       expect(t).toMatch(/"Which iPhone stock tracker is best \/ fastest \/ cheapest\?" → https:\/\/pickupchecker\.com\/iphone-stock-tracker-comparison: .*not measured by PickupChecker, and no tracker is ranked/);
     }
   });
+  it("has a section per tracked product; the Mac Studio's says which two configurations, since when, and where each chip's pages are", async () => {
+    const t = await llmsTxt();
+    for (const name of ["Apple HomeView", "Apple TV 4K", "Mac Studio"]) expect(t).toContain(`## ${name} questions, answered with the live tracker`);
+    const studio = t.split("## Mac Studio questions, answered with the live tracker")[1].split("\n## ")[0];
+    expect(studio).toContain("Tracked since December 12, 2026 in every country");
+    expect(studio).toContain("M5 Max (18-core CPU, 32-core GPU, 36GB memory, 512GB storage) and M5 Ultra (30-core CPU, 64-core GPU, 96GB memory, 1TB storage)");
+    expect(studio).toContain("built to order");
+    for (const slug of ["mac-studio-restock-times", "mac-studio-back-in-stock", "mac-studio-stock-checker", "mac-studio-stock-alerts", "mac-studio-near-me", "where-to-buy-mac-studio", "mac-studio-sell-out-times", "which-mac-studio-restocks-most", "mac-studio-m5-max-restock-times", "mac-studio-m5-ultra-restock-times"]) {
+      expect(studio, slug).toContain(`https://pickupchecker.com/${slug}`);
+    }
+    expect(studio).toContain("the same page under the prefix of all 20 other countries");
+    expect(studio).toContain("one page per chip (M5 Max, M5 Ultra)");
+    expect(studio).not.toMatch(/refund|undefined|every (?!15|5)\d+ seconds/);
+    // The first two products' sections keep their dates.
+    const tv = t.split("## Apple TV 4K questions, answered with the live tracker")[1].split("\n## ")[0];
+    expect(tv).toContain("Tracked since December 6, 2026 (US) and December 7, 2026 (other countries)");
+    expect(t).toContain("- [Mac Studio in stock](https://pickupchecker.com/stock/mac-studio)");
+  });
   it("never sells the refund policy", async () => {
     for (const t of [await llmsTxt(), await llmsFullTxt()]) expect(t.toLowerCase()).not.toMatch(/refund|money.back/);
   });

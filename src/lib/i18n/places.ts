@@ -131,8 +131,38 @@ const STYLE: Partial<Record<Lang, Record<string, string>>> = {
 export function storageLabel(storage: string, lang: Lang): string {
   return STYLE[lang]?.[storage] ?? storage;
 }
-/** "256GB Night Sky" → "256GB ナイトスカイ"; "Wall-mounted Space Gray" → "Montage mural Gris cosmique". */
-export function configLabel(item: { storage: string; color: string }, lang: Lang): string {
+/**
+ * The Mac Studio's first choice is its chip ("M5 Max" / "M5 Ultra", the same in every language): the word over that
+ * row of chips and the heading over its grid, where a phone's page says "Storage" and "By storage and color". The
+ * noun is the one on Apple's buy page of each language (apple.com/{cc}/shop/buy-mac/mac-studio, 2026-12-11).
+ */
+const CHIP: Record<Lang, { row: string; grid: string }> = {
+  en: { row: "Chip", grid: "By chip" },
+  ja: { row: "チップ", grid: "チップ別" },
+  ko: { row: "칩", grid: "칩별" },
+  "zh-TW": { row: "晶片", grid: "依晶片" },
+  "zh-HK": { row: "晶片", grid: "按晶片" },
+  de: { row: "Chip", grid: "Nach Chip" },
+  "de-CH": { row: "Chip", grid: "Nach Chip" },
+  fr: { row: "Puce", grid: "Par puce" },
+  "fr-CA": { row: "Puce", grid: "Par puce" },
+  it: { row: "Chip", grid: "Per chip" },
+  es: { row: "Chip", grid: "Por chip" },
+  "es-MX": { row: "Chip", grid: "Por chip" },
+  nl: { row: "Chip", grid: "Per chip" },
+  sv: { row: "Chip", grid: "Per chip" },
+  ar: { row: "الشريحة", grid: "حسب الشريحة" },
+  tr: { row: "Çip", grid: "Çipe göre" },
+};
+export function chipWords(lang: Lang): { row: string; grid: string } {
+  return CHIP[lang];
+}
+/** Products sold in one finish only, with more than one version: the finish tells nothing apart, so a version is named by its first choice alone. */
+const ONE_FINISH = new Set(["Mac Studio", "mac-studio"]); // a catalogue item's model name, and an alert rule's model key
+export const oneFinish = (model?: string): boolean => Boolean(model && ONE_FINISH.has(model));
+/** "256GB Night Sky" → "256GB ナイトスカイ"; "Wall-mounted Space Gray" → "Montage mural Gris cosmique"; a Mac Studio: "M5 Max". */
+export function configLabel(item: { storage: string; color: string; model?: string }, lang: Lang): string {
+  if (oneFinish(item.model)) return storageLabel(item.storage, lang);
   return `${storageLabel(item.storage, lang)} ${colorLabel(item.color, lang)}`;
 }
 /** A product's name ("Apple HomeView Wall-mounted Space Gray") with its style and colour as the H1 says them ("… Montage mural Gris cosmique"); the model stays Apple's. */

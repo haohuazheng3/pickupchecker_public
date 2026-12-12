@@ -88,6 +88,33 @@ export function modelDe(name: string): string {
   return out;
 }
 
+/**
+ * A product name's gender. "iPhone …" and "Apple …" names are neuter ("das iPhone Duo", "das Apple TV 4K"); a Mac is
+ * masculine, as Apple Germany writes it ("Der Mac Studio … er"). Not "MacBook", which is neuter.
+ */
+const maskulin = (name: string): boolean => /^Mac\b/.test(name);
+/** The name with its article, nominative: "das iPhone Duo", "der Mac Studio". */
+export const derDas = (name: string): string => `${maskulin(name) ? "der" : "das"} ${name}`;
+/** The name with its article, accusative: "das iPhone Duo", "den Mac Studio". */
+export const denDas = (name: string): string => `${maskulin(name) ? "den" : "das"} ${name}`;
+/** The pronoun for the product, nominative ("es" / "er") and accusative ("es" / "ihn"). */
+export const erEs = (name: string): string => (maskulin(name) ? "er" : "es");
+export const ihnEs = (name: string): string => (maskulin(name) ? "ihn" : "es");
+/**
+ * The product in the gear blocks (modules.gearNow, gearTimes). An "Apple …" name stands there without an article
+ * ("bietet Apple TV 4K zur Abholung an", "Restocks von Apple TV 4K", "zu Apple TV 4K"); a Mac takes its article and
+ * case: "der Mac Studio", "bietet den Mac Studio … an", "nach dem Mac Studio", "Restocks des Mac Studio", "zum Mac
+ * Studio".
+ */
+export const gearName = {
+  nom: (name: string): string => (maskulin(name) ? `der ${name}` : name),
+  akk: (name: string): string => (maskulin(name) ? `den ${name}` : name),
+  dat: (name: string): string => (maskulin(name) ? `dem ${name}` : name),
+  /** After a noun: "Restocks von Apple TV 4K", "Restocks des Mac Studio". */
+  von: (name: string): string => (maskulin(name) ? `des ${name}` : `von ${name}`),
+  zu: (name: string): string => (maskulin(name) ? `zum ${name}` : `zu ${name}`),
+};
+
 /** A region of a country in German: "Bundesland", "Kanton" (with plural). */
 const REGION_WORD: Record<string, { one: string; other: string }> = {
   state: { one: "Bundesland", other: "Bundesländer" },

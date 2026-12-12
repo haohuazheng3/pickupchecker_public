@@ -224,6 +224,11 @@ export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+/** The article a product or version name takes: "an Apple HomeView", "an M5 Max" (a letter read by its name), "a Mac Studio", "a Tabletop Silver". */
+export function aAn(next: string): "a" | "an" {
+  return /^(?:[aeiou]|[fhlmnrsx]\d)/i.test(next.trim()) ? "an" : "a";
+}
+
 export function fmtDuration(ms: number, lang: Lang = "en"): string {
   if (lang !== "en") return durationIn(lang, ms);
   const s = Math.round(ms / 1000);

@@ -1,8 +1,8 @@
 /**
  * PickupChecker poller — runs on the VPS host (Linode or Hetzner, systemd), full mode.
  *
- *  • every CADENCE_SEC (15) a sweep: 42 anchors × 2 phone batches = 84 requests, plus 42 for Apple HomeView and
- *    Apple TV 4K (a third request per anchor; fewer while the pace guard has widened it), CONCURRENCY at once (14)
+ *  • every CADENCE_SEC (15) a sweep: 42 anchors × 2 phone batches = 84 requests, plus 42 for Apple HomeView,
+ *    Apple TV 4K and Mac Studio (a third request per anchor; fewer while the pace guard has widened it), CONCURRENCY at once (14)
  *  • the fast lane (stock/fastlane.ts): every FAST_CADENCE_SEC (5) each store a paid alert points at is
  *    asked on its own (`store=R###`, ~7 KB); a first "available" anywhere is re-asked within a second
  *    (instant confirm) so an alert follows a sighting in ~1–2 s. Runs only in full mode (IPv6 egress), on each host

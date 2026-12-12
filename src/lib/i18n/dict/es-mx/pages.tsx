@@ -4,7 +4,7 @@
  */
 import type { Dict } from "../en";
 import { COUNTRIES, type CountryCode } from "@/lib/apple/countries";
-import { n, enPais, dePais, pais, noun, cap, reposiciones, tiendas, ciudades } from "./words";
+import { n, enPais, dePais, pais, noun, cap, reposiciones, tiendas, ciudades, del } from "./words";
 
 const CHECK_NOTE = "cada 15 s; 5 s con alerta";
 /** "pesos mexicanos" for Mexico's prices, "euros" for the euro; any other currency by its code. */
@@ -58,12 +58,12 @@ export const pages: Dict["pages"] = {
     week: (k: number) => ` · ${n(k)} sem.`,
     lastCheck: "última revisión",
     more: (k: number) => `+${n(k)} más`,
-    latest: (short: string) => `Últimos resurtidos del ${short}`,
-    none: (short: string) => `Aún no hay resurtidos del ${short}.`,
+    latest: (short: string) => `Últimos resurtidos ${del(short)}`,
+    none: (short: string) => `Aún no hay resurtidos ${del(short)}.`,
     allRestocks: "Todos los resurtidos",
-    modelMap: (short: string) => `Mapa del ${short}`,
+    modelMap: (short: string) => `Mapa ${del(short)}`,
     buy: "Comprar en apple.com",
-    liveStock: (short: string) => `Disponibilidad del ${short} en vivo`,
+    liveStock: (short: string) => `Disponibilidad ${del(short)} en vivo`,
     live: "En vivo",
     alsoTracking: "También seguimos:",
     liveMap: "Mapa en vivo",
@@ -119,7 +119,7 @@ export const pages: Dict["pages"] = {
     restocks30: (k: number) => `${reposiciones(k)} · últimos 30 días`,
     lookupOff: "Apple no ofrece en este momento consultas de recolección en esta tienda. Volvemos a preguntar cada 30 minutos y mostraremos su disponibilidad en cuanto Apple responda.",
     checked: "Revisado",
-    alertHere: (short: string) => `Avísame del ${short} aquí`,
+    alertHere: (short: string) => `Avísame ${del(short)} aquí`,
     panel: (name: string) => `Para Apple ${name}: elige los iPhone y marca esta tienda y las cercanas`,
     configsInStock: "configuraciones disponibles",
     stockNowH2: "Disponibilidad para recolección en este momento",

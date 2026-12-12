@@ -1,7 +1,7 @@
 /**
  * SQL for reads that span every part of a store or of the site and must stay about phones.
  *
- * Every country also tracks Apple TV 4K, and five of them Apple HomeView (catalog-core GEAR). Their rows sit in
+ * Every country also tracks Apple TV 4K and Mac Studio, and five of them Apple HomeView (catalog-core GEAR). Their rows sit in
  * the same tables and belong to their own pages. A read that names no parts would count them as phone stock or
  * phone restocks, so it adds this: every country's parts of those products.
  */

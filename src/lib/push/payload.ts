@@ -6,7 +6,7 @@ import type { AlertLine } from "../mail/resend";
 import { appleBuyUrl, storePath, storeLocality, appleName } from "../apple/catalog-us";
 import { COUNTRIES_WITH_PAGES, type CountryCode } from "../apple/countries";
 import { baseLang, localizePath, type Lang } from "../i18n/locales";
-import { appleStoreLabel, cityLabel, colorLabel, countryLabel, storageLabel } from "../i18n/places";
+import { appleStoreLabel, cityLabel, colorLabel, configLabel, countryLabel, storageLabel } from "../i18n/places";
 import { notifyText } from "../i18n/notify";
 import { phoneConfirms } from "./platform";
 
@@ -24,9 +24,9 @@ export function alertQuote(line: Pick<AlertLine, "store" | "quote">, lang: Lang 
 /** The language each country's pickup API answers in (its shop path). */
 const QUOTE_LANG: Partial<Record<CountryCode, string>> = { jp: "ja", kr: "ko", tw: "zh", de: "de", at: "de", ch: "de", fr: "fr", be: "fr", it: "it", es: "es", mx: "es", nl: "nl", se: "sv", tr: "tr" };
 
-/** "iPhone Duo 256GB Night Sky" as a reader of `lang` writes it (Apple's colour names). */
+/** "iPhone Duo 256GB Night Sky" as a reader of `lang` writes it (Apple's colour names); a Mac Studio by its chip alone: "Mac Studio M5 Max". */
 export function configText(item: { model: string; storage: string; color: string }, lang: Lang = "en"): string {
-  return `${item.model} ${storageLabel(item.storage, lang)} ${colorLabel(item.color, lang)}`;
+  return `${item.model} ${configLabel(item, lang)}`;
 }
 /** "Apple SoHo · New York, NY" / "Apple 銀座 · 東京, 日本". */
 export function whereText(store: AlertLine["store"], lang: Lang = "en", long = false): string {
@@ -275,7 +275,7 @@ export function restockPayload(lines: AlertLine | AlertLine[], watchId: string, 
   // "Apple SoHo · New York, NY"; elsewhere "Apple Regent Street · London, UK"; in Japanese "Apple 銀座 · 東京, 日本".
   const where = whereText(first.store, lang);
   const quote = alertQuote(first, lang);
-  const body = opts.still ? `${T.stillInStock} · ${T.pushBody(where, quote)}` : T.pushBody(where, quote);
+  const body = opts.still ? `${T.stillInStock} · ${T.pushBody(where, quote, first.item.model)}` : T.pushBody(where, quote, first.item.model);
   return {
     v: 1,
     kind: "restock",

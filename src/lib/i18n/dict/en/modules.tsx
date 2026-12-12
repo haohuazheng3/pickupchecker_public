@@ -16,6 +16,8 @@ const s = (n: number) => (n === 1 ? "" : "s");
 export interface MeasuredLane { p50: string; p95: string; n: number; slow: boolean }
 /** Thousands grouped ("3,891"): the DuoNow block's numbers are quoted, so they read as prose, not as raw counters. */
 const nn = (n: number) => n.toLocaleString("en-US");
+/** The article a product name takes: "an Apple TV 4K restock", "a Mac Studio restock". */
+const an = (name: string) => (/^[aeiou]/i.test(name) ? "an" : "a");
 
 export const modules = {
   /** DailyBars: 30 days of restocks (bars) and sell-outs (stacked under them). */
@@ -357,13 +359,13 @@ export const modules = {
     allModels: (o: { n: number; days: number; peak: string | null }) => `All three iPhones: ${nn(o.n)} restock${s(o.n)} in ${o.days} days${o.peak ? `, most around ${o.peak}` : ""}.`,
   },
   /**
-   * GearNow: the conclusion block of a page of the other tracked products (Apple HomeView, Apple TV 4K) — the model,
+   * GearNow: the conclusion block of a page of the other tracked products (Apple HomeView, Apple TV 4K, Mac Studio) — the model,
    * one style or one configuration — at every level (country, state, city, store). Same order as DuoNow, with the
    * product as a parameter; everything that names no product (evidence line, method line, tiles, lifetimes, "last in
    * stock") is read from duoNow.
    *
    * For translators: `name` is the product as the page names it, already in the page's language ("Apple TV 4K",
-   * "Apple HomeView Tabletop Silver"); it always begins with "Apple". `label` is the place phrase with its
+   * "Apple HomeView Tabletop Silver", "Mac Studio M5 Max"); it begins with "Apple" or "Mac". `label` is the place phrase with its
    * preposition ("in Ohio", "at Apple Easton Town Center"); `store` a store's bare name. `total` is how many versions
    * the page covers: 1 on a configuration page and for the Apple TV 4K — the sentence then names the product itself and
    * never says "1 of 1". Write the product without gendered agreement where the language allows it.
@@ -403,11 +405,11 @@ export const modules = {
   },
   /**
    * GearTimesPage: "When is the {Apple TV 4K} restocked {in Ohio}?" — the restock-times page of one of the other
-   * tracked products (Apple HomeView, Apple TV 4K: the whole model, or one version of it) in one place (a country, a
+   * tracked products (Apple HomeView, Apple TV 4K, Mac Studio: the whole model, or one version of it) in one place (a country, a
    * region, a city). Its numbers arrive as the Key facts of gearNow; these are the page's own title, headings, table
    * words, questions and link labels.
    *
-   * For translators: `name` and `label` as in gearNow (`name` begins with "Apple"; `label` carries its preposition:
+   * For translators: `name` and `label` as in gearNow (`name` begins with "Apple" or "Mac"; `label` carries its preposition:
    * "in Ohio", "in the UK"). Headings are the questions people ask, written as questions. Never state a check interval
    * here (the method line under the Key facts does), and nothing about prices or refunds.
    */
@@ -438,7 +440,7 @@ export const modules = {
       /** Over a table of regions or cities. */
       places: (name: string, label: string) => `Where ${label} is the ${name} restocked most often?`,
       versions: (name: string, label: string) => `Which ${name} version is restocked most often ${label}?`,
-      lasts: (name: string, label: string) => `How long does an ${name} restock stay listed ${label}?`,
+      lasts: (name: string, label: string) => `How long does ${an(name)} ${name} restock stay listed ${label}?`,
       /** Over links to the same page for other places. */
       elsewhere: (name: string) => `When is the ${name} restocked in other places?`,
       /** Over links to the same page for each version (style, finish) of the product. */
@@ -477,7 +479,7 @@ export const modules = {
       alertQ: (name: string, label: string) => `Can I get an alert when the ${name} is restocked ${label}?`,
       alertA: (name: string) => `Yes. Choose the ${name} and the Apple Stores you can reach, and PickupChecker sends a push the moment one of them lists it for pickup. You then reserve it yourself on apple.com; PickupChecker is independent and not affiliated with Apple.`,
       /** Answered with duoNow.technique. */
-      countQ: (name: string) => `How is an ${name} restock counted?`,
+      countQ: (name: string) => `How is ${an(name)} ${name} restock counted?`,
     },
     links: {
       /** The product's live stock page for the same place. */

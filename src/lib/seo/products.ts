@@ -14,7 +14,8 @@
  *
  * The US tree also carries Apple's other tracked products (catalog-core GEAR): Apple HomeView as a model, its two
  * styles (the `storage` slot: "apple-homeview-tabletop", "apple-homeview-wall-mounted") and its six finishes
- * ("apple-homeview-tabletop-silver"); Apple TV 4K, sold in one configuration, as the model page alone.
+ * ("apple-homeview-tabletop-silver"); Apple TV 4K, sold in one configuration, as the model page alone; Mac Studio as
+ * a model and its two chips ("mac-studio-m5-max", "mac-studio-m5-ultra"), each of which is one configuration.
  */
 import { ALL_MODELS, GEAR, MODELS, STORES, STATE_CODES, catalogFor, citiesWithStores, citySlug, colorsFor, stateSlug, stateCodeOf, storagesFor, storeTimeZone, type ProductKey, type Store, appleName } from "../apple/catalog-us";
 import { prefixOf, type CountryCode } from "../apple/countries";
@@ -66,16 +67,22 @@ export const PHONE_PRODUCTS: Product[] = MODELS.flatMap((m) => [
   ...catalogFor(m.key).map((c) => make(m.key, c.storage, c.color)),
 ]);
 /**
- * The other products: the model, then (only where it comes in more than one configuration) its styles and each
- * configuration. No colour-only pages: "Silver" across a tabletop and a wall-mounted display is not something
- * anyone shops for.
+ * Which pages a product that is not a phone gets from its configurations (the US tree and every country's): the
+ * model, then (only where it comes in more than one configuration) its styles and each configuration. A style sold
+ * in a single finish is its configuration already (the Mac Studio's two chips, silver only), so it gets no second
+ * page under the finish's name. No colour-only pages: "Silver" across a tabletop and a wall-mounted display is not
+ * something anyone shops for.
  */
-export const GEAR_PRODUCTS: Product[] = GEAR.flatMap((m) => {
-  const configs = catalogFor(m.key);
-  if (configs.length < 2) return [make(m.key)];
-  const styles = storagesFor(m.key);
-  return [make(m.key), ...(styles.length > 1 ? styles.map((s) => make(m.key, s)) : []), ...configs.map((c) => make(m.key, c.storage, c.color))];
-});
+export function gearVariants(configs: { storage: string; color: string }[]): { storage: string; color?: string }[] {
+  if (configs.length < 2) return [];
+  const styles = [...new Set(configs.map((c) => c.storage))];
+  const finishes = (style: string) => configs.filter((c) => c.storage === style).length;
+  return [
+    ...(styles.length > 1 ? styles.map((s) => ({ storage: s })) : []),
+    ...configs.filter((c) => styles.length < 2 || finishes(c.storage) > 1).map((c) => ({ storage: c.storage, color: c.color })),
+  ];
+}
+export const GEAR_PRODUCTS: Product[] = GEAR.flatMap((m) => [make(m.key), ...gearVariants(catalogFor(m.key)).map((v) => make(m.key, v.storage, v.color))]);
 /** Every product page of the US tree, phones first. */
 export const PRODUCTS: Product[] = [...PHONE_PRODUCTS, ...GEAR_PRODUCTS];
 const BY_SLUG = new Map(PRODUCTS.map((p) => [p.slug, p]));

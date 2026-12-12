@@ -1,5 +1,5 @@
 /**
- * The question pages of the other tracked products (Apple HomeView, Apple TV 4K), in the form of the iPhone Duo's:
+ * The question pages of the other tracked products (Apple HomeView, Apple TV 4K, Mac Studio), in the form of the iPhone Duo's:
  * the question as the H1, one quotable answer sentence under it and under every H2, live numbers that are
  * PickupChecker's own, tables instead of paragraphs, 4–5 questions at the end, and JSON-LD (WebPage with
  * dateModified, BreadcrumbList, FAQPage, Dataset or HowTo, ItemList of the stores listing it now).
@@ -7,7 +7,7 @@
  * One template, eight questions (content/gear-questions.ts). Every number comes from the product's own rows: the
  * live status (lib/content/gearNow.ts), the confirmed restocks since its tracking began (restockTimes.ts
  * productRestockTimes) and the latest restocks (stock/queries restockFeed). These products have been tracked since
- * 2026-12-06, so every sentence that needs history states how much there is and names no pattern below the site's
+ * 2026-12-06 (the Mac Studio since 2026-12-12), so every sentence that needs history states how much there is and names no pattern below the site's
  * thresholds (PATTERN_MIN restocks on PATTERN_MIN_DAYS days; 10 timed sell-outs for a median). A read that fails
  * says so instead of showing zeros as facts.
  */
@@ -30,18 +30,30 @@ import { PATTERN_MIN, PATTERN_MIN_DAYS, hourLabel, localStamp } from "@/lib/cont
 import { busiestWindow, productRestockTimes, type RestockTimes } from "@/lib/content/restockTimes";
 import { gearCountries, gearSnapshotFrom, gearWorld, type GearCountryNow, type GearSnapshot } from "@/lib/content/gearNow";
 import { modelStock, restockFeed, type RestockRow } from "@/lib/stock/queries";
-import { alertHref, itemListJsonLd, listWords, plural } from "@/lib/seo/enrich";
+import { aAn, alertHref, itemListJsonLd, listWords, plural } from "@/lib/seo/enrich";
 import { productPath } from "@/lib/seo/products";
 import { treeOf } from "@/lib/seo/tree";
-import { GEAR_COUNTRY_QUESTION_SLUGS, gearQuestionOf, gearQuestionsOf, gearSince, type GearQuestion, type GearQuestionKind } from "@/content/gear-questions";
+import { GEAR_COUNTRY_QUESTION_SLUGS, RESTOCKS_MOST_TAIL, gearQuestionOf, gearQuestionsOf, gearSince, type GearQuestion, type GearQuestionKind } from "@/content/gear-questions";
+import { MAC_STUDIO_BTO, MAC_STUDIO_CONFIGS } from "@/content/gear-pages";
 import { gearTimesModel, gearTimesPath, gearTimesPlaces, gearTimesVersions } from "@/lib/content/gearTimesPlaces";
 
 const SITE = "https://pickupchecker.com";
 const APPLE_PICKUP = "https://www.apple.com/shop/shipping-pickup";
 const WIKI_MEDIAN = "https://en.wikipedia.org/wiki/Median";
 const WIKI_INVENTORY = "https://en.wikipedia.org/wiki/Inventory";
-/** The day Apple's buy pages were read for versions, prices and countries. */
-const APPLE_READ = "December 6, 2026";
+/** The day Apple's buy pages were read for a product's versions, prices and countries. */
+const APPLE_READ_ON: Record<GearKey, string> = { homeview: "December 6, 2026", "apple-tv-4k": "December 6, 2026", "mac-studio": "December 11, 2026" };
+/**
+ * What one of a product's versions is called: the HomeView has "versions" (a style and a finish), the Apple TV 4K one
+ * "model", the Mac Studio "configurations" (Apple's own word for its chip, memory and storage sets).
+ */
+const NOUN: Record<GearKey, { one: string; many: string }> = {
+  homeview: { one: "version", many: "versions" },
+  "apple-tv-4k": { one: "model", many: "models" },
+  "mac-studio": { one: "configuration", many: "configurations" },
+};
+/** "An Apple HomeView", "A Mac Studio". */
+const AAn = (next: string) => (aAn(next) === "an" ? "An" : "A");
 
 const n = (x: number) => x.toLocaleString("en-US");
 /** Rows of the latest-restocks feed a page reads. */
@@ -52,7 +64,7 @@ const longDate = (ymd: string) => LONG.format(new Date(`${ymd}T12:00:00Z`));
 const SHORT = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 const shortDate = (ymd: string) => SHORT.format(new Date(`${ymd}T12:00:00Z`));
 const gearOf = (key: GearKey) => GEAR.find((g) => g.key === key)!;
-/** "Tabletop Silver" for the HomeView, "128GB" for the Apple TV 4K (one colour: not worth saying). */
+/** "Tabletop Silver" for the HomeView, "128GB" for the Apple TV 4K and "M5 Max" for the Mac Studio (one colour: not worth saying). */
 const versionOf = (key: GearKey, i: Pick<CatalogItem, "storage" | "color">) => (key === "homeview" ? `${i.storage} ${i.color}` : i.storage);
 
 /** The page's address in a country: the US at the top level, another country under its prefix. */
@@ -72,20 +84,20 @@ function words(q: GearQuestion, c: Country) {
   const total = storesOf(c.cc).length;
   /** "the 269 US Apple Stores", "the 39 Apple Stores in the UK", "the Apple Store in Turkey" when there is one. */
   const stores = total === 1 ? `the Apple Store ${c.inName}` : us ? `the ${total} US Apple Stores` : `the ${total} Apple Stores ${c.inName}`;
-  const title = us ? q.title : q.title.replace("? Hour by Hour", ` ${c.inName}?`).replace("? All 6 Versions", ` ${c.inName}?`);
+  const title = us ? q.title : q.title.replace("? Hour by Hour", ` ${c.inName}?`).replace(`? ${RESTOCKS_MOST_TAIL[q.key] ?? "All 6 Versions"}`, ` ${c.inName}?`);
   const h1 = us ? q.h1 : q.h1.replace(/\?$/, ` ${c.inName}?`);
   return { us, name, total, stores, title, h1 };
 }
 
-const DESCRIPTIONS: Record<GearQuestionKind, (name: string, stores: string) => string> = {
+const DESCRIPTIONS: Record<GearQuestionKind, (name: string, stores: string, key: GearKey) => string> = {
   "restock-times": (name, stores) => `Every confirmed ${name} restock at ${stores}, by hour, day and store, from checks every ${SPEED.checkSec} seconds. No guessed schedule.`,
   "back-in-stock": (name, stores) => `Is the ${name} back in stock? Which of ${stores} list it for pickup right now and the latest restocks, checked every ${SPEED.checkSec} seconds.`,
   "stock-checker": (name, stores) => `Which of ${stores} list the ${name} for pickup right now, by state, plus every other country that sells it. Checked every ${SPEED.checkSec} seconds.`,
   "stock-alerts": (name) => `${name} in-stock alerts: your Apple Stores checked every ${SPEED.fastSec} seconds, a push about ${SPEED.alertSec} seconds after a confirmed restock. What it covers and costs.`,
   "near-me": (name, stores) => `Which of ${stores} list the ${name} for pickup right now, sorted by distance from you or your ZIP. Checked every ${SPEED.checkSec} seconds.`,
   "where-to-buy": (name, stores) => `Where to buy the ${name} today: which of ${stores} have it for pickup now, and Apple's price in every country that sells it.`,
-  "sell-out-times": (name, stores) => `How long an ${name} restock stays listed at ${stores}, timed between checks ${SPEED.checkSec} seconds apart, with the sample size stated.`,
-  "restocks-most": (name, stores) => `All six ${name} versions side by side: confirmed restocks and the stores listing each now at ${stores}. Checked every ${SPEED.checkSec} seconds.`,
+  "sell-out-times": (name, stores) => `How long ${aAn(name)} ${name} restock stays listed at ${stores}, timed between checks ${SPEED.checkSec} seconds apart, with the sample size stated.`,
+  "restocks-most": (name, stores, key) => `${key === "mac-studio" ? `${name} M5 Max and M5 Ultra` : `All six ${name} versions`} side by side: confirmed restocks and the stores listing each now at ${stores}. Checked every ${SPEED.checkSec} seconds.`,
 };
 
 /** hreflang between the countries that have this page (restock times, which version restocks most); the others are US-only. */
@@ -99,7 +111,7 @@ export function gearQuestionMetadata(key: GearKey, kind: GearQuestionKind, count
   const q = gearQuestionOf(key, kind);
   if (!q || !gearQuestionExists(q, country.cc)) return {};
   const w = words(q, country);
-  const description = DESCRIPTIONS[kind](w.name, w.stores);
+  const description = DESCRIPTIONS[kind](w.name, w.stores, key);
   const path = gearQuestionPath(q, country.cc);
   return {
     title: { absolute: `${w.title} · PickupChecker` },
@@ -160,7 +172,15 @@ interface Ctx {
   /** "the 269 US Apple Stores" */
   stores: string;
   items: CatalogItem[];
+  /** Apple's price as a figure: "$299", or the span of a product with two ("$2,499–$5,499"). */
   money: string;
+  /** The same in a sentence: "$299", "$2,499 with M5 Max and $5,499 with M5 Ultra". */
+  priced: string;
+  /** What one of its versions is called ("version", "model", "configuration"), and several. */
+  noun: string;
+  nouns: string;
+  /** The day Apple's buy page was read. */
+  read: string;
   snap: GearSnapshot;
   rt: RestockTimes;
   feed: RestockRow[];
@@ -190,9 +210,12 @@ function build(q: GearQuestion, c: Country, snap: GearSnapshot, rt: RestockTimes
   const w = words(q, c);
   const g = gearOf(q.key);
   const items = catalogFor(q.key, c.cc);
-  const money = formatPrice(c, items[0]?.price ?? 0);
+  // One price for every version of a product, except the Mac Studio's two chips.
+  const tiers = [...new Map(items.map((i) => [i.price, i])).values()];
+  const money = tiers.length > 1 ? `${formatPrice(c, tiers[0].price)}–${formatPrice(c, tiers[tiers.length - 1].price)}` : formatPrice(c, items[0]?.price ?? 0);
+  const priced = tiers.length > 1 ? listWords(tiers.map((i) => `${formatPrice(c, i.price)} with ${i.storage}`)) : money;
   const count = snap.now.length;
-  const since = gearSince(c.cc);
+  const since = gearSince(c.cc, q.key);
   const one = w.total === 1;
   const live = snap.unknown
     ? `Live ${w.name} stock could not be read at this moment.`
@@ -212,7 +235,7 @@ function build(q: GearQuestion, c: Country, snap: GearSnapshot, rt: RestockTimes
     ? `The ${w.name} restock history could not be read just now.`
     : restocks === 0
       ? `No confirmed ${w.name} restock has been recorded ${c.inName} since tracking began on ${longDate(since)}.`
-      : `PickupChecker has recorded ${lag && feed.length >= FEED_LIMIT ? "at least " : ""}${plural(restocks, "confirmed restock")} of the ${w.name} at ${plural(nStores, "Apple Store")} ${c.inName} since ${longDate(since)}${latest?.store ? `; the latest was ${latest.item && items.length > 1 ? `a ${versionOf(q.key, latest.item)}` : "one"} at ${appleName(latest.store)}, ${localStamp(latest.at, latest.store)} store time` : ""}.`;
+      : `PickupChecker has recorded ${lag && feed.length >= FEED_LIMIT ? "at least " : ""}${plural(restocks, "confirmed restock")} of the ${w.name} at ${plural(nStores, "Apple Store")} ${c.inName} since ${longDate(since)}${latest?.store ? `; the latest was ${latest.item && items.length > 1 ? `${aAn(versionOf(q.key, latest.item))} ${versionOf(q.key, latest.item)}` : "one"} at ${appleName(latest.store)}, ${localStamp(latest.at, latest.store)} store time` : ""}.`;
   const hasPattern = !rt.unknown && rt.peakHour !== null;
   const win = busiestWindow(rt.byHour);
   const pattern = hasPattern
@@ -225,7 +248,7 @@ function build(q: GearQuestion, c: Country, snap: GearSnapshot, rt: RestockTimes
   const tree = treeOf(c.cc);
   const product = tree.productBySlug(g.slug);
   return {
-    q, c, us: w.us, name: w.name, short: g.short, total: w.total, stores: w.stores, items, money, snap, rt, feed, world, asOf, since, count, n: restocks, live, history, pattern, hasPattern, lasts,
+    q, c, us: w.us, name: w.name, short: g.short, total: w.total, stores: w.stores, items, money, priced, noun: NOUN[q.key].one, nouns: NOUN[q.key].many, read: APPLE_READ_ON[q.key], snap, rt, feed, world, asOf, since, count, n: restocks, live, history, pattern, hasPattern, lasts,
     productHref: product ? productPath(product, tree.root) : prefixOf(c.cc) || "/",
     alert: alertHref({ model: q.key, country: c.cc }),
     buy: appleFamilyUrl(q.key, c.cc),
@@ -246,15 +269,21 @@ interface Section { id: string; nav: string; h2: string; body: ReactNode }
 /** "Which versions, what price, how many stores now": every page has it once. */
 function versionsSection(x: Ctx): Section {
   const many = x.items.length > 1;
+  const studio = x.q.key === "mac-studio";
+  const tree = treeOf(x.c.cc);
+  // The pages of a product's styles: the HomeView's two on its US pages, the Mac Studio's two chips in every country.
+  const styles = !many || !(x.us || studio) ? [] : [...new Set(x.items.map((i) => i.storage))].map((s) => ({ href: productPath(tree.productFor(x.q.key, s), tree.root), label: s }));
   return {
-    id: "versions", nav: many ? "Versions" : "The model",
-    h2: many ? `Which ${x.name} versions does Apple sell, and which are in stock?` : `Which ${x.name} is tracked, and what does it cost?`,
+    id: "versions", nav: studio ? "Configurations" : many ? "Versions" : "The model",
+    h2: studio ? `Which ${x.name} configurations do Apple Stores stock, and which are in stock now?` : many ? `Which ${x.name} versions does Apple sell, and which are in stock?` : `Which ${x.name} is tracked, and what does it cost?`,
     body: (
       <>
         <p><b>{x.q.key === "homeview"
           ? `Apple sells the ${x.name} ${x.c.inName} in six versions, ${x.money} each: a tabletop display in Silver, Space Gray, Starlight and Rose Pink, and a wall-mounted one in Silver and Space Gray.`
-          : `The current ${x.name} is the 4th generation with 128GB of storage, ${x.money} ${x.c.inName}; earlier generations are not tracked.`}</b> Versions and prices are Apple&apos;s own (<a href={x.buy} target="_blank" rel="noopener">apple.com buy page</a>, read {APPLE_READ}).</p>
-        <Table caption={`${x.name}: Apple Stores ${x.c.inName} listing each version for pickup at the latest check (${x.asOf})`} head={["Version", "Price", `Stores listing it now (of ${x.total})`, "Last seen in stock"]}>
+          : studio
+            ? `Apple Stores ${x.c.inName} stock two ${x.name} configurations, both in silver: ${MAC_STUDIO_CONFIGS.map((m) => `${m.key} (${m.short}) at ${formatPrice(x.c, x.items.find((i) => i.storage === m.key)?.price ?? 0)}`).join(" and ")}.`
+            : `The current ${x.name} is the 4th generation with 128GB of storage, ${x.money} ${x.c.inName}; earlier generations are not tracked.`}</b>{studio ? ` ${MAC_STUDIO_BTO}.` : ""} {studio ? "Configurations" : "Versions"} and prices are Apple&apos;s own (<a href={x.buy} target="_blank" rel="noopener">apple.com buy page</a>, read {x.read}).</p>
+        <Table caption={`${x.name}: Apple Stores ${x.c.inName} listing each ${studio ? x.noun : "version"} for pickup at the latest check (${x.asOf})`} head={[studio ? "Configuration" : "Version", "Price", `Stores listing it now (of ${x.total})`, "Last seen in stock"]}>
           {x.snap.byConfig.map((v) => (
             <tr key={v.item.partNumber} className="border-b border-line">
               <th scope="row" className={rowTh}>{versionOf(x.q.key, v.item)}</th>
@@ -264,7 +293,7 @@ function versionsSection(x: Ctx): Section {
             </tr>
           ))}
         </Table>
-        <ChipLinks items={[{ href: x.productHref, label: `${x.name}: every store, live` }, ...(x.us && many ? [{ href: "/stock/apple-homeview-tabletop", label: "Tabletop" }, { href: "/stock/apple-homeview-wall-mounted", label: "Wall-mounted" }] : [])]} />
+        <ChipLinks items={[{ href: x.productHref, label: `${x.name}: every store, live` }, ...styles]} />
       </>
     ),
   };
@@ -327,7 +356,7 @@ function latestSection(x: Ctx): Section {
       <>
         <p><b>{x.history}</b> {CONFIRM}</p>
         {rows.length > 0 && (
-          <Table caption={`The latest confirmed ${x.name} restocks ${x.c.inName}, newest first (store local time)`} head={["When", "Store", ...(x.items.length > 1 ? ["Version"] : []), "Still listed?"]}>
+          <Table caption={`The latest confirmed ${x.name} restocks ${x.c.inName}, newest first (store local time)`} head={["When", "Store", ...(x.items.length > 1 ? [x.q.key === "mac-studio" ? "Configuration" : "Version"] : []), "Still listed?"]}>
             {rows.map((r) => (
               <tr key={r.id} className="border-b border-line">
                 <td className={td}>{localStamp(new Date(r.at).toISOString(), r.store)}</td>
@@ -430,14 +459,14 @@ function rankSection(x: Ctx, h2: string): Section {
   const answer = x.snap.unknown || x.rt.unknown
     ? "The live figures could not be read just now."
     : x.rt.n === 0
-      ? `${x.n === 0 ? `No version has a confirmed restock yet since ${longDate(x.since)}` : "The per-version restock counts refresh every five minutes and do not include the newest restocks yet"}; right now the ${versionOf(x.q.key, widest.item)} is the one listed at the most stores (${widest.stores} of ${x.total}).`
+      ? `${x.n === 0 ? `No ${x.noun} has a confirmed restock yet since ${longDate(x.since)}` : `The per-${x.noun} restock counts refresh every five minutes and do not include the newest restocks yet`}; right now the ${versionOf(x.q.key, widest.item)} is the one listed at the most stores (${widest.stores} of ${x.total}).`
       : `The ${versionOf(x.q.key, most.item)} has the most confirmed restocks since ${longDate(x.since)} (${n(most.restocks)}), and the ${versionOf(x.q.key, widest.item)} is listed at the most stores right now (${widest.stores} of ${x.total}).`;
   return {
-    id: "rank", nav: "Version by version", h2,
+    id: "rank", nav: x.q.key === "mac-studio" ? "M5 Max vs M5 Ultra" : "Version by version", h2,
     body: (
       <>
-        <p><b>{answer}</b> Many restocks mean a version that keeps selling out and coming back; many stores listing it mean one that is simply available.</p>
-        <Table caption={`${x.name} versions ${x.c.inName}: confirmed restocks since ${longDate(x.since)} and stores listing each now (${x.asOf})`} head={["Version", "Confirmed restocks", `Stores listing it now (of ${x.total})`]}>
+        <p><b>{answer}</b> Many restocks mean a {x.noun} that keeps selling out and coming back; many stores listing it mean one that is simply available.</p>
+        <Table caption={`${x.name} ${x.nouns} ${x.c.inName}: confirmed restocks since ${longDate(x.since)} and stores listing each now (${x.asOf})`} head={[x.q.key === "mac-studio" ? "Configuration" : "Version", "Confirmed restocks", `Stores listing it now (of ${x.total})`]}>
           {[...rows].sort((a, b) => b.restocks - a.restocks || b.stores - a.stores).map((v) => (
             <tr key={v.item.partNumber} className="border-b border-line">
               <th scope="row" className={rowTh}>{versionOf(x.q.key, v.item)}</th>
@@ -455,7 +484,7 @@ function rankSection(x: Ctx, h2: string): Section {
 function selloutSection(x: Ctx): Section {
   const sell = x.rt.sellout;
   return {
-    id: "sellout", nav: "How long it lasts", h2: `How long does an ${x.name} restock stay in stock?`,
+    id: "sellout", nav: "How long it lasts", h2: `How long does ${aAn(x.name)} ${x.name} restock stay in stock?`,
     body: (
       <>
         <p><b>{x.lasts}</b> A sell-out time here is the span from the check that first saw the version listed to the check that first saw it gone, so it is accurate to one check interval.</p>
@@ -508,9 +537,9 @@ function appleSection(x: Ctx): Section {
     id: "apple", nav: "On apple.com", h2: `How do I check ${x.name} pickup on apple.com myself?`,
     body: (
       <>
-        <p><b>Open Apple&apos;s <a href={x.buy} target="_blank" rel="noopener">{x.name} buy page</a>, choose {x.items.length > 1 ? "the version" : "the model"}, pick pickup and enter your {x.us ? "ZIP code" : "postcode or city"}: Apple lists the nearby stores as available today or currently unavailable for that one version at that one moment</b> (<a href={APPLE_PICKUP} target="_blank" rel="noopener">Apple: Delivery and Pickup</a>).</p>
+        <p><b>Open Apple&apos;s <a href={x.buy} target="_blank" rel="noopener">{x.name} buy page</a>, choose {x.items.length > 1 ? `the ${x.noun}` : "the model"}, pick pickup and enter your {x.us ? "ZIP code" : "postcode or city"}: Apple lists the nearby stores as available today or currently unavailable for that one version at that one moment</b> (<a href={APPLE_PICKUP} target="_blank" rel="noopener">Apple: Delivery and Pickup</a>).</p>
         <Steps steps={[
-          { title: x.items.length > 1 ? "Choose the version" : "Open the buy page", hint: x.items.length > 1 ? "Apple answers for one style and finish at a time; a different finish is a different answer." : "There is one current model, so one answer per store." },
+          { title: x.items.length > 1 ? `Choose the ${x.noun}` : "Open the buy page", hint: x.q.key === "mac-studio" ? "Apple answers for one configuration at a time. Keep the memory and storage as offered: change either and the Mac is built to order, with no pickup today." : x.items.length > 1 ? "Apple answers for one style and finish at a time; a different finish is a different answer." : "There is one current model, so one answer per store." },
           { title: "Pick pickup, enter where you are", hint: "Apple shows about a dozen stores around that place, not the whole country." },
           { title: "Read each store's line", hint: "Available today can be reserved now; currently unavailable means not at this moment, and says nothing about an hour from now." },
         ]} />
@@ -526,15 +555,15 @@ function alertSection(x: Ctx, long: boolean): Section {
     id: "alerts", nav: "Alerts", h2: long ? `How do ${x.name} stock alerts work?` : `Can I get an alert when the ${x.name} is back in stock?`,
     body: (
       <>
-        <p><b>{long ? `An alert is one Apple Store and one ${x.name} ${x.items.length > 1 ? "version" : "model"}: from the moment it is on, that store is checked every ${SPEED.fastSec} seconds and a push is sent about ${SPEED.alertSec} seconds after a restock there is confirmed.` : `Yes. ${PRICE_SENTENCE}`}</b>{long ? <> Alerts start at ${PLANS.plus.priceUsd}/month for {PLANS.plus.limit} alerts; looking at live stock is free.</> : null}</p>
+        <p><b>{long ? `An alert is one Apple Store and one ${x.name} ${x.noun}: from the moment it is on, that store is checked every ${SPEED.fastSec} seconds and a push is sent about ${SPEED.alertSec} seconds after a restock there is confirmed.` : `Yes. ${PRICE_SENTENCE}`}</b>{long ? <> Alerts start at ${PLANS.plus.priceUsd}/month for {PLANS.plus.limit} alerts; looking at live stock is free.</> : null}</p>
         <Steps steps={[
-          { title: x.items.length > 1 ? "Tick the versions" : "Open the alert setup", hint: x.items.length > 1 ? "Each style and finish is its own alert, so you only hear about the one you want." : `The ${x.name} has one model; it is preselected from this page.` },
+          { title: x.items.length > 1 ? `Tick the ${x.nouns}` : "Open the alert setup", hint: x.q.key === "mac-studio" ? "M5 Max and M5 Ultra are separate alerts, so you only hear about the one you want." : x.items.length > 1 ? "Each style and finish is its own alert, so you only hear about the one you want." : `The ${x.name} has one model; it is preselected from this page.` },
           { title: "Tick the stores you can reach", hint: "A pickup order is collected in person: two or three reachable stores beat one far away." },
           { title: "Turn notifications on", hint: "On an iPhone: add PickupChecker to the Home Screen first; without any device, the alert arrives by email." },
         ]} />
         {long && (
           <>
-            <Table caption="The paid plans: what each one covers" head={["Plan", "Price", "Alerts (store × version)"]} min="18rem">
+            <Table caption="The paid plans: what each one covers" head={["Plan", "Price", `Alerts (store × ${x.q.key === "mac-studio" ? x.noun : "version"})`]} min="18rem">
               {PAID_PLANS.map((k) => (
                 <tr key={k} className="border-b border-line">
                   <th scope="row" className={rowTh}>{PLANS[k].name}</th>
@@ -546,12 +575,12 @@ function alertSection(x: Ctx, long: boolean): Section {
             <Keys items={[
               { text: <>One alert per batch: the push goes out when a store that had none <b className="text-ink">lists it again</b></> },
               { text: <>Then {REMIND_NOTE}</> },
-              { text: <>An {x.name} alert counts toward the plan exactly like an iPhone one</> },
+              { text: <>{AAn(x.name)} {x.name} alert counts toward the plan exactly like an iPhone one</> },
               { text: <>PickupChecker cannot reserve for you: you place the pickup order on apple.com yourself</>, no: true },
             ]} />
           </>
         )}
-        <p><Link href={x.alert} className="btn btn-primary">Set an {x.name} alert</Link></p>
+        <p><Link href={x.alert} className="btn btn-primary">Set {aAn(x.name)} {x.name} alert</Link></p>
       </>
     ),
   };
@@ -568,14 +597,14 @@ function countriesSection(x: Ctx): Section | null {
       <>
         <p><b>{all
           ? `In all ${x.world.length} countries PickupChecker tracks: Apple sells the ${x.name} in each of them, and every Apple Store there is checked.`
-          : `In ${listWords(x.world.map((r) => (r.country.cc === "us" ? "the US" : r.country.cc === "uk" ? "the UK" : r.country.name)), 8)}: Apple sells the ${x.name} in those ${x.world.length} countries only, and every Apple Store in them is checked.`}</b> Prices are Apple&apos;s own in each country (read {APPLE_READ}).</p>
-        <Table caption={`${x.name} by country: Apple Stores listing it for pickup at the latest check, and Apple's price`} head={["Country", "Stores listing it now", "Stores", "Apple's price", "Tax"]} min="30rem">
+          : `In ${listWords(x.world.map((r) => (r.country.cc === "us" ? "the US" : r.country.cc === "uk" ? "the UK" : r.country.name)), 8)}: Apple sells the ${x.name} in those ${x.world.length} countries only, and every Apple Store in them is checked.`}</b> Prices are Apple&apos;s own in each country (read {x.read}).</p>
+        <Table caption={`${x.name} by country: Apple Stores listing it for pickup at the latest check, and Apple's price`} head={["Country", "Stores listing it now", "Stores", x.q.key === "mac-studio" ? "Apple's price (M5 Max / M5 Ultra)" : "Apple's price", "Tax"]} min="30rem">
           {x.world.map((r) => (
             <tr key={r.country.cc} className="border-b border-line">
               <th scope="row" className={rowTh}><Link href={`${prefixOf(r.country.cc)}/stock/${g.slug}`}>{r.country.name}</Link></th>
               <td className={td}>{r.now == null ? "–" : r.now}</td>
               <td className={td}>{r.total}</td>
-              <td className={td}>{formatPrice(r.country, r.price)}</td>
+              <td className={td}>{r.prices.length > 1 ? r.prices.map((v) => formatPrice(r.country, v)).join(" / ") : formatPrice(r.country, r.price)}</td>
               <td className="py-2 pe-3 align-top text-ink-3">{r.country.cc === "us" || r.country.cc === "ca" ? "before sales tax" : r.country.taxNote}</td>
             </tr>
           ))}
@@ -611,7 +640,7 @@ function channelsSection(x: Ctx): Section {
         </Table>
         <Keys items={[
           { text: <>Pickup is the only one of the three that can turn &quot;none&quot; into &quot;today&quot; within minutes, which is why it is the one worth watching</> },
-          { text: <>The price is the same at every Apple Store of a country: <b className="text-ink">{x.money}</b> {x.c.inName}</> },
+          { text: <>The price is the same at every Apple Store of a country: <b className="text-ink">{x.priced}</b> {x.c.inName}</> },
         ]} />
       </>
     ),
@@ -657,16 +686,21 @@ interface Plan { lead: ReactNode; sections: Section[]; faq: Faq[]; figures: [str
 function plan(x: Ctx): Plan {
   const { q, name } = x;
   const link = (kind: GearQuestionKind, label: string) => { const p = x.page(kind); return p ? `[${label}](${p})` : label; };
-  const faqAlert: Faq = { q: `Can I get an alert when the ${name} is back in stock?`, a: `Yes. ${PRICE_SENTENCE} One alert is one store and one ${x.items.length > 1 ? "version" : "model"}; ${link("stock-alerts", `how ${name} alerts work`)} has the details.` };
+  const studio = q.key === "mac-studio";
+  const faqAlert: Faq = { q: `Can I get an alert when the ${name} is back in stock?`, a: `Yes. ${PRICE_SENTENCE} One alert is one store and one ${x.noun}; ${link("stock-alerts", `how ${name} alerts work`)} has the details.` };
   const faqReserve: Faq = { q: `Can PickupChecker reserve the ${name} for me?`, a: `No: PickupChecker tells you the moment a store lists it for pickup, and you reserve it yourself on apple.com, where Apple holds it for you at that store ([Apple: Delivery and Pickup](${APPLE_PICKUP})). PickupChecker is independent and not affiliated with Apple.` };
   const faqHow: Faq = { q: `How current is "right now" on this page?`, a: `The numbers were read at ${x.asOf}. ${RHYTHM} ${CONFIRM}` };
-  const faqSince: Faq = { q: `Since when has the ${name} been tracked?`, a: `Since ${longDate(x.since)} ${x.c.inName} (the US from December 6, 2026, every other country from December 7). Every figure on this page that needs history says how many restocks it rests on, and no usual hour is named below ${PATTERN_MIN} restocks on ${PATTERN_MIN_DAYS} different days.` };
+  const faqSince: Faq = { q: `Since when has the ${name} been tracked?`, a: `Since ${longDate(x.since)} ${x.c.inName} (${studio ? "the same day in every country" : "the US from December 6, 2026, every other country from December 7"}). Every figure on this page that needs history says how many restocks it rests on, and no usual hour is named below ${PATTERN_MIN} restocks on ${PATTERN_MIN_DAYS} different days.` };
+  const slug = gearOf(q.key).slug;
   const faqCountries: Faq = { q: `In which countries is the ${name} tracked?`, a: q.key === "homeview"
     ? `Wherever Apple sells it: the US, Canada, the UK, Australia and Singapore. Each has its own live page: [the US](/stock/apple-homeview), [Canada](/ca/stock/apple-homeview), [the UK](/uk/stock/apple-homeview), [Australia](/au/stock/apple-homeview), [Singapore](/sg/stock/apple-homeview).`
-    : `In all ${gearCountries(q.key).length} countries PickupChecker tracks; each country's page is under its prefix, for example [the US](/stock/apple-tv-4k), [the UK](/uk/stock/apple-tv-4k), [Canada](/ca/stock/apple-tv-4k), [Germany](/de/stock/apple-tv-4k) and [Japan](/jp/stock/apple-tv-4k).` };
-  const faqVersions: Faq = { q: q.key === "homeview" ? "Which Apple HomeView versions are tracked?" : "Which Apple TV 4K is tracked?", a: q.key === "homeview"
-    ? `All six that Apple sells ${x.c.inName}: the tabletop display in Silver, Space Gray, Starlight and Rose Pink, and the wall-mounted one in Silver and Space Gray, ${x.money} each ([apple.com](${x.buy}), read ${APPLE_READ}).`
-    : `The current one: the 4th generation with 128GB of storage, ${x.money} ${x.c.inName} ([apple.com](${x.buy}), read ${APPLE_READ}). Earlier generations are not tracked.` };
+    : `In all ${gearCountries(q.key).length} countries PickupChecker tracks; each country's page is under its prefix, for example [the US](/stock/${slug}), [the UK](/uk/stock/${slug}), [Canada](/ca/stock/${slug}), [Germany](/de/stock/${slug}) and [Japan](/jp/stock/${slug}).` };
+  const priceOf = (storage: string) => formatPrice(x.c, x.items.find((i) => i.storage === storage)?.price ?? 0);
+  const faqVersions: Faq = { q: q.key === "homeview" ? "Which Apple HomeView versions are tracked?" : studio ? "Which Mac Studio configurations are tracked?" : "Which Apple TV 4K is tracked?", a: q.key === "homeview"
+    ? `All six that Apple sells ${x.c.inName}: the tabletop display in Silver, Space Gray, Starlight and Rose Pink, and the wall-mounted one in Silver and Space Gray, ${x.money} each ([apple.com](${x.buy}), read ${x.read}).`
+    : studio
+      ? `The two that Apple Stores ${x.c.inName} keep in stock, both in silver: ${MAC_STUDIO_CONFIGS[0].key} with an ${MAC_STUDIO_CONFIGS[0].specs} (${priceOf("M5 Max")}), and ${MAC_STUDIO_CONFIGS[1].key} with a ${MAC_STUDIO_CONFIGS[1].specs} (${priceOf("M5 Ultra")}) ([apple.com](${x.buy}), read ${x.read}). ${MAC_STUDIO_BTO}.`
+      : `The current one: the 4th generation with 128GB of storage, ${x.money} ${x.c.inName} ([apple.com](${x.buy}), read ${x.read}). Earlier generations are not tracked.` };
   const versions = versionsSection(x);
   const checks = checksSection(x);
   const countries = countriesSection(x);
@@ -676,16 +710,16 @@ function plan(x: Ctx): Plan {
     case "restock-times":
       return {
         lead: <><b className="text-ink">{x.history}</b> {x.rt.n > 0 ? x.pattern : `Right now: ${x.live.charAt(0).toLowerCase()}${x.live.slice(1)}`.replace(" right now (", " (")}</>,
-        sections: [...timesSections(x), ...(x.items.length > 1 ? [rankSection(x, `Which ${name} version is restocked most?`)] : []), selloutSection(x), alertSection(x, false)],
+        sections: [...timesSections(x), ...(x.items.length > 1 ? [rankSection(x, `Which ${name} ${x.noun} is restocked most?`)] : []), selloutSection(x), alertSection(x, false)],
         faq: [
           { q: `Is there a fixed ${name} restock schedule?`, a: `No published one: Apple does not announce store restocks. ${x.history} ${x.n > 0 ? x.pattern : ""} What this page shows is what was observed, store by store, never a promise of the next one.`.replace(/\s+/g, " ").trim() },
           faqSince,
-          { q: `How is an ${name} restock detected?`, a: `${RHYTHM} ${CONFIRM} A version that goes from unavailable to available at a store is one restock of that version at that store.` },
+          { q: `How is ${aAn(name)} ${name} restock detected?`, a: `${RHYTHM} ${CONFIRM} A version that goes from unavailable to available at a store is one restock of that version at that store.` },
           faqAlert,
           faqCountries,
         ],
         figures: ["apple-store-entrance", "apple-store-pickup-counter"],
-        dataset: { name: `${name} restock times at Apple Stores ${x.c.inName}`, description: `Every confirmed ${name} restock at ${x.stores} since ${longDate(x.since)}: by store local hour, by day, by store and by version, from PickupChecker's checks of apple.com in-store pickup every ${SPEED.checkSec} seconds.`, variables: ["store local hour", "local date", "Apple Store", `${name} version`, "confirmed restocks"] },
+        dataset: { name: `${name} restock times at Apple Stores ${x.c.inName}`, description: `Every confirmed ${name} restock at ${x.stores} since ${longDate(x.since)}: by store local hour, by day, by store and by version, from PickupChecker's checks of apple.com in-store pickup every ${SPEED.checkSec} seconds.`, variables: ["store local hour", "local date", "Apple Store", `${name} ${x.items.length > 1 ? x.noun : "version"}`, "confirmed restocks"] },
       };
     case "back-in-stock":
       return {
@@ -717,11 +751,11 @@ function plan(x: Ctx): Plan {
       };
     case "stock-alerts":
       return {
-        lead: <><b className="text-ink">Pick the {x.items.length > 1 ? "version" : "model"} and the Apple Stores you can reach: those stores are then checked every {SPEED.fastSec} seconds, and a push is sent about {SPEED.alertSec} seconds after a restock is confirmed.</b> {x.live}</>,
+        lead: <><b className="text-ink">Pick the {x.noun} and the Apple Stores you can reach: those stores are then checked every {SPEED.fastSec} seconds, and a push is sent about {SPEED.alertSec} seconds after a restock is confirmed.</b> {x.live}</>,
         sections: [alertSection(x, true), checks, nowSection(x, `Is the ${name} in stock anywhere right now?`), versions, selloutSection(x)],
         faq: [
-          { q: `How fast is an ${name} alert?`, a: `A store with a paid alert is checked every ${SPEED.fastSec} seconds, and the push is sent about ${SPEED.alertSec} seconds after the restock is confirmed by a second check. Arrival on the phone depends on Apple's or Google's push service and is not measured; the measured parts are in the [service report](/service-report).` },
-          { q: `What does an ${name} alert cost?`, a: `${PRICE_SENTENCE} Plus covers ${PLANS.plus.limit} alerts, Pro ${PLANS.pro.limit} ($${PLANS.pro.priceUsd}/month) and Max ${PLANS.max.limit} ($${PLANS.max.priceUsd}/month); one alert is one store and one ${x.items.length > 1 ? "version" : "model"}. Looking at live stock on this site is free.` },
+          { q: `How fast is ${aAn(name)} ${name} alert?`, a: `A store with a paid alert is checked every ${SPEED.fastSec} seconds, and the push is sent about ${SPEED.alertSec} seconds after the restock is confirmed by a second check. Arrival on the phone depends on Apple's or Google's push service and is not measured; the measured parts are in the [service report](/service-report).` },
+          { q: `What does ${aAn(name)} ${name} alert cost?`, a: `${PRICE_SENTENCE} Plus covers ${PLANS.plus.limit} alerts, Pro ${PLANS.pro.limit} ($${PLANS.pro.priceUsd}/month) and Max ${PLANS.max.limit} ($${PLANS.max.priceUsd}/month); one alert is one store and one ${x.noun}. Looking at live stock on this site is free.` },
           { q: "Do I need to install an app?", a: "On an iPhone, add PickupChecker to the Home Screen from Safari and turn notifications on there; on Android and on a computer the browser's own notifications work. With no device set up, the alert is sent by email instead. [The install guide](/install) shows each step." },
           { q: `Will I get more than one push for the same ${name} restock?`, a: `One when the store lists it again, then ${REMIND_NOTE}. A version that sells out and comes back more than two minutes later is a new restock and a new alert.` },
           faqReserve,
@@ -744,11 +778,11 @@ function plan(x: Ctx): Plan {
       };
     case "where-to-buy":
       return {
-        lead: <><b className="text-ink">{x.snap.unknown ? x.live : x.count > 0 ? `Today, for pickup: ${x.live.charAt(0).toLowerCase()}${x.live.slice(1)}` : `For pickup today, nowhere at this moment: ${x.live.charAt(0).toLowerCase()}${x.live.slice(1)}`}</b> Apple&apos;s price is {x.money} {x.c.inName}{x.q.key === "homeview" ? " for each of the six versions" : ""}.</>,
+        lead: <><b className="text-ink">{x.snap.unknown ? x.live : x.count > 0 ? `Today, for pickup: ${x.live.charAt(0).toLowerCase()}${x.live.slice(1)}` : `For pickup today, nowhere at this moment: ${x.live.charAt(0).toLowerCase()}${x.live.slice(1)}`}</b> Apple&apos;s price is {x.priced} {x.c.inName}{x.q.key === "homeview" ? " for each of the six versions" : ""}.</>,
         sections: withCountries([channelsSection(x), nowSection(x, `Which Apple Stores have the ${name} for pickup today?`), versions, appleSection(x), alertSection(x, false)]),
         faq: [
           { q: `Where can I buy the ${name} today?`, a: `${x.live} Pickup is reserved on apple.com and collected at the store; delivery from apple.com and other retailers are not tracked here.` },
-          { q: `How much is the ${name}?`, a: `${x.money} ${x.c.inName}${x.q.key === "homeview" ? " for every version, tabletop or wall-mounted" : " for the 128GB model"}, on [apple.com](${x.buy}) (read ${APPLE_READ}); US prices are before sales tax. The country table on this page has Apple's price everywhere it is sold.` },
+          { q: `How much is the ${name}?`, a: `${x.priced} ${x.c.inName}${x.q.key === "homeview" ? " for every version, tabletop or wall-mounted" : studio ? ` for the two configurations Apple Stores stock (${MAC_STUDIO_CONFIGS.map((m) => `${m.key}: ${m.short}`).join("; ")})` : " for the 128GB model"}, on [apple.com](${x.buy}) (read ${x.read}); US prices are before sales tax. The country table on this page has Apple's price everywhere it is sold.` },
           faqCountries,
           faqAlert,
           faqReserve,
@@ -758,7 +792,7 @@ function plan(x: Ctx): Plan {
     case "sell-out-times":
       return {
         lead: <><b className="text-ink">{x.lasts}</b> {x.live}</>,
-        sections: [selloutSection(x), ...(x.items.length > 1 ? [rankSection(x, `Which ${name} version sells out, and which stays listed?`)] : []), latestSection(x), versions, checks, alertSection(x, false)],
+        sections: [selloutSection(x), ...(x.items.length > 1 ? [rankSection(x, `Which ${name} ${x.noun} sells out, and which stays listed?`)] : []), latestSection(x), versions, checks, alertSection(x, false)],
         faq: [
           { q: `Does the ${name} sell out quickly?`, a: `${x.lasts} ${x.live}` },
           { q: "How is a sell-out timed?", a: `From the check that first saw a version listed at a store to the check that first saw it gone. ${RHYTHM} Every time is therefore an upper bound, and a listing shorter than one interval can be missed.` },
@@ -768,19 +802,28 @@ function plan(x: Ctx): Plan {
         figures: ["click-and-collect-queue", "apple-store-entrance"],
         dataset: { name: `${name} sell-out times at US Apple Stores`, description: `How long each confirmed ${name} restock stayed listed for in-store pickup at ${x.stores} since ${longDate(x.since)}, timed between checks ${SPEED.checkSec} seconds apart, with the sample size.`, variables: ["seconds from listing to sell-out", "timed restocks", `${name} version`, "stores listing it now"] },
       };
-    case "restocks-most":
+    case "restocks-most": {
+      const of = (style: string) => new Set(x.snap.now.filter((s) => s.items.some((i) => i.storage === style)).map((s) => s.store.storeNumber)).size;
       return {
-        lead: <><b className="text-ink">{x.history}</b> The table ranks all six versions by confirmed restocks and shows how many stores list each one right now.</>,
-        sections: [rankSection(x, `Which ${name} version restocks most?`), versions, selloutSection(x), latestSection(x), alertSection(x, false)],
+        lead: <><b className="text-ink">{x.history}</b> {studio ? "The table sets the two stocked configurations, M5 Max and M5 Ultra, side by side: confirmed restocks, and how many stores list each one right now." : "The table ranks all six versions by confirmed restocks and shows how many stores list each one right now."}</>,
+        sections: [rankSection(x, studio ? `Which ${name} restocks most: M5 Max or M5 Ultra?` : `Which ${name} version restocks most?`), versions, selloutSection(x), latestSection(x), alertSection(x, false)],
         faq: [
-          { q: "Is the tabletop or the wall-mounted Apple HomeView easier to find?", a: (() => { const of = (style: string) => new Set(x.snap.now.filter((s) => s.items.some((i) => i.storage === style)).map((s) => s.store.storeNumber)).size; return x.snap.unknown ? x.live : `Right now (${x.asOf}) ${of("Tabletop")} of ${x.stores} list a tabletop version and ${of("Wall-mounted")} list a wall-mounted one. That is this moment's count, not a forecast.`; })() },
-          { q: "Does a version with more restocks mean better odds?", a: "Not by itself: a version restocks often when it keeps selling out. The better sign for a buyer is the number of stores listing it now, and for a sold-out version, an alert at the stores you can reach." },
+          studio
+            ? { q: "Is the Mac Studio with M5 Max or with M5 Ultra easier to find?", a: x.snap.unknown ? x.live : `Right now (${x.asOf}) ${of("M5 Max")} of ${x.stores} ${of("M5 Max") === 1 ? "lists" : "list"} the M5 Max and ${of("M5 Ultra")} ${of("M5 Ultra") === 1 ? "lists" : "list"} the M5 Ultra. That is this moment's count, not a forecast.` }
+            : { q: "Is the tabletop or the wall-mounted Apple HomeView easier to find?", a: x.snap.unknown ? x.live : `Right now (${x.asOf}) ${of("Tabletop")} of ${x.stores} list a tabletop version and ${of("Wall-mounted")} list a wall-mounted one. That is this moment's count, not a forecast.` },
+          studio
+            ? { q: "Does a configuration with more restocks mean better odds?", a: "Not by itself: a configuration restocks often when it keeps selling out. The better sign for a buyer is the number of stores listing it now, and for a sold-out one, an alert at every store you can reach." }
+            : { q: "Does a version with more restocks mean better odds?", a: "Not by itself: a version restocks often when it keeps selling out. The better sign for a buyer is the number of stores listing it now, and for a sold-out version, an alert at the stores you can reach." },
+          ...(studio ? [faqVersions] : []),
           faqSince,
           faqAlert,
         ],
         figures: ["boxes-stacked", "apple-store-entrance-busy"],
-        dataset: { name: `Apple HomeView versions: restocks and availability at ${x.us ? "US Apple Stores" : `Apple Stores ${x.c.inName}`}`, description: `For each of the six Apple HomeView versions: confirmed restocks at ${x.stores} since ${longDate(x.since)} and the stores listing it for pickup at the latest check.`, variables: ["Apple HomeView version", "confirmed restocks", "stores listing it now", "last seen in stock"] },
+        dataset: studio
+          ? { name: `Mac Studio M5 Max and M5 Ultra: restocks and availability at ${x.us ? "US Apple Stores" : `Apple Stores ${x.c.inName}`}`, description: `For each of the two Mac Studio configurations Apple Stores stock: confirmed restocks at ${x.stores} since ${longDate(x.since)} and the stores listing it for pickup at the latest check.`, variables: ["Mac Studio configuration", "confirmed restocks", "stores listing it now", "last seen in stock"] }
+          : { name: `Apple HomeView versions: restocks and availability at ${x.us ? "US Apple Stores" : `Apple Stores ${x.c.inName}`}`, description: `For each of the six Apple HomeView versions: confirmed restocks at ${x.stores} since ${longDate(x.since)} and the stores listing it for pickup at the latest check.`, variables: ["Apple HomeView version", "confirmed restocks", "stores listing it now", "last seen in stock"] },
       };
+    }
   }
 }
 
@@ -794,7 +837,7 @@ export async function GearQuestionPage({ product, kind, country = US }: { produc
   const wantWorld = c.cc === "us" && kind !== "stock-alerts" && kind !== "sell-out-times" && kind !== "restocks-most";
   const [rows, rt, feed, facts, world] = await Promise.all([
     modelStock(product, c.cc),
-    productRestockTimes(product, c.cc, gearSince(c.cc)),
+    productRestockTimes(product, c.cc, gearSince(c.cc, product)),
     restockFeed({ parts, country: c.cc, limit: FEED_LIMIT, kind: "restock" }),
     getFacts(c.cc),
     wantWorld || kind === "restock-times" ? gearWorld(product) : Promise.resolve([] as GearCountryNow[]),
@@ -813,11 +856,11 @@ export async function GearQuestionPage({ product, kind, country = US }: { produc
     ? gearTimesVersions(product, c.cc).map((s) => ({ href: gearTimesPath(s, c.cc), label: (treeOf(c.cc).productBySlug(s.productSlug)?.name ?? s.productSlug).replace(`${g.name} `, "") }))
     : [];
   const sources: Source[] = [
-    { label: `Apple: ${g.name} buy page (versions and prices, read ${APPLE_READ})`, url: x.buy },
+    { label: `Apple: ${g.name} buy page (${product === "mac-studio" ? x.nouns : "versions"} and prices, read ${x.read})`, url: x.buy },
     { label: "Apple: Delivery and Pickup (how in-store pickup works)", url: APPLE_PICKUP },
     { label: "Wikipedia: Inventory (what \"in stock\" means for a retailer)", url: WIKI_INVENTORY },
   ];
-  const description = DESCRIPTIONS[kind](w.name, w.stores);
+  const description = DESCRIPTIONS[kind](w.name, w.stores, product);
   const url = `${SITE}${x.path}`;
   const ld: Record<string, unknown>[] = [
     { "@context": "https://schema.org", "@type": "WebPage", "@id": url, url, name: w.title, description, isPartOf: { "@id": `${SITE}/#website` }, about: { "@id": `${SITE}/#organization` }, dateModified: facts.at },
@@ -831,8 +874,8 @@ export async function GearQuestionPage({ product, kind, country = US }: { produc
     ...(p.howTo ? [{
       "@context": "https://schema.org", "@type": "HowTo", name: `How to get an alert when the ${g.name} is back in stock at an Apple Store`,
       step: [
-        { "@type": "HowToStep", position: 1, name: "Choose what to watch", text: `Open the alert setup and tick the ${g.name} ${x.items.length > 1 ? "versions" : "model"} you want.` },
-        { "@type": "HowToStep", position: 2, name: "Choose the stores", text: "Tick the Apple Stores you can reach for a pickup; each store and version is one alert." },
+        { "@type": "HowToStep", position: 1, name: "Choose what to watch", text: `Open the alert setup and tick the ${g.name} ${x.items.length > 1 ? x.nouns : "model"} you want.` },
+        { "@type": "HowToStep", position: 2, name: "Choose the stores", text: `Tick the Apple Stores you can reach for a pickup; each store and ${product === "mac-studio" ? x.noun : "version"} is one alert.` },
         { "@type": "HowToStep", position: 3, name: "Turn notifications on", text: "Sign in with your email, choose a plan, and turn notifications on; on an iPhone, add PickupChecker to the Home Screen first." },
       ],
     }] : []),
@@ -851,7 +894,7 @@ export async function GearQuestionPage({ product, kind, country = US }: { produc
       <StatGrid cols={3} className="mt-6">
         <Stat value={snap.unknown ? "–" : x.count} label={`of ${w.stores.replace(/^the /, "")} list it for pickup (${asOf})`} tone={x.count > 0 ? "accent" : "plain"} live={!snap.unknown} />
         <Stat value={rt.unknown ? "–" : n(x.n)} label={`confirmed restocks since ${longDate(x.since)}${restocks24 > 0 && restocks24 < 12 ? `, ${restocks24} in the last 24 hours` : ""}`} />
-        <Stat value={x.money} label={`Apple's price ${c.inName}${product === "homeview" ? ", every version" : ""}`} size="sm" />
+        <Stat value={x.money} label={`Apple's price ${c.inName}${product === "homeview" ? ", every version" : product === "mac-studio" ? ": M5 Max to M5 Ultra" : ""}`} size="sm" />
       </StatGrid>
       {kind === "near-me" && <div className="mt-6"><NearMeFinder data={finderData(x)} /></div>}
       <div className="mt-4 flex flex-wrap gap-3">
@@ -880,8 +923,8 @@ export async function GearQuestionPage({ product, kind, country = US }: { produc
         )}
         {timesVersions.length > 0 && (
           <section id="by-version" className="scroll-mt-24">
-            <h2>When is each {g.name} version restocked?</h2>
-            <p><b>Each style and each finish has its own restock-times page {c.inName}, counted over that version alone.</b></p>
+            <h2>When is each {g.name} {x.noun} restocked?</h2>
+            <p><b>{product === "mac-studio" ? "Each of the two chips" : "Each style and each finish"} has its own restock-times page {c.inName}, counted over that {x.noun} alone.</b></p>
             <ChipLinks items={timesVersions} />
           </section>
         )}
@@ -909,7 +952,7 @@ export async function GearQuestionPage({ product, kind, country = US }: { produc
       <section className="mt-8 text-sm" aria-labelledby="src-h">
         <h2 id="src-h" className="text-lg font-semibold">Sources</h2>
         <ol className="mt-2 list-decimal space-y-1 ps-5 text-ink-2">
-          <li>PickupChecker live tracker: every {g.name} {x.items.length > 1 ? "version" : "model"} at {w.stores}, checked every {SPEED.checkSec} seconds (every {SPEED.fastSec} for stores with alerts) since {longDate(x.since)}; numbers on this page as of {asOf}.</li>
+          <li>PickupChecker live tracker: every {g.name} {x.noun} at {w.stores}, checked every {SPEED.checkSec} seconds (every {SPEED.fastSec} for stores with alerts) since {longDate(x.since)}; numbers on this page as of {asOf}.</li>
           {sources.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-ink">{s.label}</a></li>)}
         </ol>
       </section>

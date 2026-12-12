@@ -25,11 +25,18 @@ const { countryEntries } = await import("@/app/sitemap");
 const root = join(__dirname, "..");
 
 describe("the registry", () => {
-  it("has the Duo's questions for both products: eight for the HomeView, seven for the Apple TV 4K", () => {
+  it("has the Duo's questions for each product: eight for the HomeView and the Mac Studio, seven for the Apple TV 4K", () => {
     expect(gearQuestionsOf("homeview").map((q) => q.kind)).toEqual(["restock-times", "back-in-stock", "stock-checker", "stock-alerts", "near-me", "where-to-buy", "sell-out-times", "restocks-most"]);
     expect(gearQuestionsOf("apple-tv-4k").map((q) => q.kind)).toEqual(["restock-times", "back-in-stock", "stock-checker", "stock-alerts", "near-me", "where-to-buy", "sell-out-times"]);
-    expect(new Set(GEAR_QUESTION_SLUGS).size).toBe(15);
+    // The Mac Studio has two versions to set side by side (M5 Max, M5 Ultra), so it has the "restocks most" page too.
+    expect(gearQuestionsOf("mac-studio").map((q) => q.slug)).toEqual([
+      "mac-studio-restock-times", "mac-studio-back-in-stock", "mac-studio-stock-checker", "mac-studio-stock-alerts", "mac-studio-near-me",
+      "where-to-buy-mac-studio", "mac-studio-sell-out-times", "which-mac-studio-restocks-most",
+    ]);
+    expect(new Set(GEAR_QUESTION_SLUGS).size).toBe(23);
     expect(gearQuestionOf("apple-tv-4k", "restocks-most")).toBeUndefined();
+    expect(gearQuestionOf("mac-studio", "restocks-most")).toMatchObject({ title: "Which Mac Studio Restocks Most? M5 Max vs M5 Ultra", h1: "Which Mac Studio restocks most and stays in stock longest: M5 Max or M5 Ultra?" });
+    expect(gearQuestionOf("homeview", "restocks-most")?.title).toBe("Which Apple HomeView Restocks Most? All 6 Versions");
   });
 
   it("keeps every title within 60 characters and every H1 a question", () => {
@@ -39,18 +46,23 @@ describe("the registry", () => {
     }
   });
 
-  it("has a route file for every slug, and the three country routes", () => {
+  it("has a route file for every slug, and the five country routes", () => {
     for (const slug of GEAR_QUESTION_SLUGS) {
       expect(existsSync(join(root, "src/app", slug, "page.tsx")), slug).toBe(true);
       expect(TOP_LEVEL.has(slug), slug).toBe(true);
     }
-    expect(GEAR_COUNTRY_QUESTION_SLUGS).toEqual(["apple-homeview-restock-times", "which-apple-homeview-restocks-most", "apple-tv-4k-restock-times"]);
+    expect(GEAR_COUNTRY_QUESTION_SLUGS).toEqual(["apple-homeview-restock-times", "which-apple-homeview-restocks-most", "apple-tv-4k-restock-times", "mac-studio-restock-times", "which-mac-studio-restocks-most"]);
     for (const slug of GEAR_COUNTRY_QUESTION_SLUGS) expect(existsSync(join(root, "src/app/[cc]", slug, "page.tsx")), slug).toBe(true);
   });
 
   it("starts each product's history on the day its stores were first checked", () => {
     expect(gearSince("us")).toBe("2026-12-06");
     expect(gearSince("jp")).toBe("2026-12-07");
+    expect(gearSince("us", "apple-tv-4k")).toBe("2026-12-06");
+    expect(gearSince("jp", "homeview")).toBe("2026-12-07");
+    // The Mac Studio was added in every country on the same day.
+    expect(gearSince("us", "mac-studio")).toBe("2026-12-12");
+    expect(gearSince("jp", "mac-studio")).toBe("2026-12-12");
   });
 });
 
@@ -69,6 +81,13 @@ describe("where a page exists", () => {
     expect(publicRouteCheck("/jp/which-apple-homeview-restocks-most")).toEqual({ notFound: true });
     expect(publicRouteCheck("/fr-ca/which-apple-homeview-restocks-most")).toEqual({ notFound: true });
     expect(publicRouteCheck("/uk/which-apple-homeview-restocks-most/england")).toEqual({ notFound: true });
+    // The Mac Studio: restock times in every country (and its languages), "which restocks most" in every country's English tree.
+    expect(publicRouteCheck("/mac-studio-restock-times")).toBeNull();
+    expect(publicRouteCheck("/jp/mac-studio-restock-times")).toBeNull();
+    expect(publicRouteCheck("/ja-jp/mac-studio-restock-times")).toBeNull();
+    expect(publicRouteCheck("/de/which-mac-studio-restocks-most")).toBeNull();
+    expect(publicRouteCheck("/de-de/which-mac-studio-restocks-most")).toEqual({ notFound: true });
+    expect(publicRouteCheck("/uk/mac-studio-back-in-stock")).toEqual({ notFound: true });
     // The other questions are US pages, as the Duo's are.
     expect(publicRouteCheck("/uk/apple-tv-4k-back-in-stock")).toEqual({ notFound: true });
     expect(publicRouteCheck("/uk/where-to-buy-apple-homeview")).toEqual({ notFound: true });
@@ -77,6 +96,7 @@ describe("where a page exists", () => {
   it("agrees with the catalog country by country", () => {
     expect(gearCountries("homeview").sort()).toEqual(["au", "ca", "sg", "uk", "us"]);
     expect(gearCountries("apple-tv-4k").length).toBe(INTL_CODES.length + 1);
+    expect(gearCountries("mac-studio").length).toBe(INTL_CODES.length + 1);
     for (const slug of GEAR_COUNTRY_QUESTION_SLUGS) {
       const q = gearQuestion(slug)!;
       for (const cc of INTL_CODES) {
@@ -98,10 +118,12 @@ describe("where a page exists", () => {
     expect(urls("jp")).not.toContain("https://x/jp/apple-homeview-restock-times");
     expect(urls("uk")).toContain("https://x/uk/which-apple-homeview-restocks-most");
     expect(urls("jp").some((u) => u.includes("restocks-most") && u.includes("homeview"))).toBe(false);
-    // A native version carries the same set, minus the page that is written in English only.
-    expect(urls("jp", false)).toEqual(urls("jp"));
+    expect(urls("jp")).toContain("https://x/jp/mac-studio-restock-times");
+    expect(urls("jp")).toContain("https://x/jp/which-mac-studio-restocks-most");
+    // A native version carries the same set, minus the pages that are written in English only.
+    expect(urls("jp", false)).toEqual(urls("jp").filter((u) => !u.endsWith("/which-mac-studio-restocks-most")));
     const ca = (english: boolean) => countryEntries("ca", "https://x", now, () => now, english).map((e) => e.url);
-    expect(ca(false)).toEqual(ca(true).filter((u) => !u.endsWith("/which-apple-homeview-restocks-most")));
+    expect(ca(false)).toEqual(ca(true).filter((u) => !u.endsWith("/which-apple-homeview-restocks-most") && !u.endsWith("/which-mac-studio-restocks-most")));
   });
 });
 
@@ -119,6 +141,16 @@ describe("the head of a page", () => {
     expect(gearQuestionMetadata("apple-tv-4k", "near-me").alternates?.languages).toBeUndefined();
     expect(gearQuestionMetadata("homeview", "restock-times", COUNTRIES.jp)).toEqual({});
     expect(gearQuestionMetadata("homeview", "near-me", COUNTRIES.uk)).toEqual({});
+    // The Mac Studio: every country has the page, and a country's title names the country where the US one names the chips.
+    const studio = gearQuestionMetadata("mac-studio", "restocks-most");
+    expect(String((studio.title as { absolute: string }).absolute)).toContain("Which Mac Studio Restocks Most? M5 Max vs M5 Ultra");
+    expect(Object.keys(studio.alternates?.languages as Record<string, string>).length).toBe(INTL_CODES.length + 2);
+    const jp = gearQuestionMetadata("mac-studio", "restocks-most", COUNTRIES.jp);
+    expect(jp.alternates?.canonical).toBe("/jp/which-mac-studio-restocks-most");
+    expect(String((jp.title as { absolute: string }).absolute)).toContain("Which Mac Studio Restocks Most in Japan?");
+    expect(String(jp.description)).toContain("Mac Studio M5 Max and M5 Ultra side by side");
+    expect(String(gearQuestionMetadata("mac-studio", "sell-out-times").description)).toMatch(/^How long a Mac Studio restock stays listed/);
+    expect(String(gearQuestionMetadata("apple-tv-4k", "sell-out-times").description)).toMatch(/^How long an Apple TV 4K restock stays listed/);
   });
 
   it("keeps every description within 160 characters, with the 15-second rhythm where it names one", () => {
@@ -132,6 +164,11 @@ describe("the head of a page", () => {
       const m = gearQuestionMetadata("apple-tv-4k", "restock-times", COUNTRIES[cc]);
       expect(String(m.description).length, String(m.description)).toBeLessThanOrEqual(165);
       expect(String((m.title as { absolute: string }).absolute).length).toBeLessThanOrEqual(75);
+      for (const kind of ["restock-times", "restocks-most"] as const) {
+        const s = gearQuestionMetadata("mac-studio", kind, COUNTRIES[cc]);
+        expect(String(s.description).length, String(s.description)).toBeLessThanOrEqual(165);
+        expect(String((s.title as { absolute: string }).absolute).length).toBeLessThanOrEqual(75);
+      }
     }
   });
 });

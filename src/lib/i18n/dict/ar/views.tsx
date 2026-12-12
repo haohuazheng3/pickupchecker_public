@@ -19,7 +19,7 @@ import { hourShare, type DayRow, type SelloutFacts } from "@/lib/content/restock
 import { PATTERN_MIN, PATTERN_MIN_DAYS, WEEKDAY_MIN_SPAN, localStamp } from "@/lib/content/siteFacts";
 import { SPEED } from "@/lib/plans";
 import { list, stamp, weekdays, price as priceIn, distance, fitTitleW } from "@/lib/i18n/format";
-import { appleStoreLabel, cityLabel, colorLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
+import { appleStoreLabel, cityLabel, colorLabel, configLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
 import type { Dict } from "../en";
 import type { RestockTimesMeta, RestockTimesPlace, RestockTimesView } from "../en/views";
 import { content } from "./content";
@@ -101,8 +101,9 @@ function productFaq(product: Product, place: Place, lines: StoreLine[], stats: P
     const l = lines[0];
     out.push({
       q: `هل يتوفر ${name} في ${at}؟`,
+      // Each version as the page names it: "256GB أسود", "Tabletop فضي"; a Mac Studio by its chip alone ("M5 Max").
       a: l && l.available.length > 0
-        ? product.parts.length > 1 ? `نعم، ${listAr(l.available.map((i) => `${i.storage} ${colorLabel(i.color, L)}`), 4)} عند آخر فحص.` : "نعم، عند آخر فحص."
+        ? product.parts.length > 1 ? `نعم، ${listAr(l.available.map((i) => configLabel(i, L)), 4)} عند آخر فحص.` : "نعم، عند آخر فحص."
         : `لا، عند آخر فحص${near ? `؛ وأقرب متجر يتوفر فيه هو ${near}` : ""}.`,
     });
   } else {

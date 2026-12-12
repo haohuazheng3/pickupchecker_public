@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import type { Forms } from "@/lib/i18n/format";
 import type { Dict } from "../en";
-import { ad, aLuogo, cap, inNome, nounForms, tuttiPlural } from "./util";
+import { ad, aLuogo, cap, delProdotto, ilProdotto, inNome, nounForms, tuttiPlural } from "./util";
 
 const f = (x: Forms): Forms => x;
 type Kind = "state" | "city" | "store" | "model";
@@ -34,7 +34,7 @@ export const content: Dict["content"] = {
   nearLine: (place: string, distance: string) => `${place} (${distance})`,
 
   faq: {
-    where: (kind: Kind, place: string) => (kind === "store" ? `da ${place}` : kind === "model" ? `per l'${place}` : aLuogo(place)),
+    where: (kind: Kind, place: string) => (kind === "store" ? `da ${place}` : kind === "model" ? `per ${ilProdotto(place)}` : aLuogo(place)),
     nRestocks: f({ one: "# rifornimento", other: "# rifornimenti" }),
     restockA: ({ count, where, days, week, peak }: { count: string | null; where: string; days: string; week: string; peak: { hour: string; day: string | null } | null }) =>
       `${count == null ? `Nessun rifornimento registrato ${where} negli ultimi ${days} giorni` : `${count} ${where} negli ultimi ${days} giorni, ${week} questa settimana`}${peak ? `, per lo più verso le ${peak.hour} (ora locale)${peak.day ? ` e soprattutto ${ilDay(peak.day)}` : ""}` : ""}; Apple non pubblica alcun calendario.`,
@@ -43,18 +43,18 @@ export const content: Dict["content"] = {
     storeIn: (store: string, line: string) => `${store} ${ad(line)}`,
     nearestA: (stores: string) => `${stores}.`,
 
-    modelStockQ: (model: string) => `Quali Apple Store hanno l'${model} disponibile in questo momento?`,
-    modelStockNone: (model: string) => `Nessuno all'ultimo controllo; l'elenco di questa pagina si aggiorna appena un Apple Store degli Stati Uniti rende disponibile l'${model} per il ritiro.`,
+    modelStockQ: (model: string) => `Quali Apple Store hanno ${ilProdotto(model)} disponibile in questo momento?`,
+    modelStockNone: (model: string) => `Nessuno all'ultimo controllo; l'elenco di questa pagina si aggiorna appena un Apple Store degli Stati Uniti rende disponibile ${ilProdotto(model)} per il ritiro.`,
     nUsStores: f({ one: "# Apple Store degli Stati Uniti", other: "# Apple Store degli Stati Uniti" }),
     modelStockSome: (count: string) => `${count} all'ultimo controllo, ognuno indicato in questa pagina con le configurazioni che ha.`,
-    priceQ: (model: string) => `Quanto costa l'${model}?`,
+    priceQ: (model: string) => `Quanto costa ${ilProdotto(model)}?`,
     priceA: (low: string, high: string, storages: string, colors: string) => `Da ${low} a ${high} sbloccato, a seconda della capacità (${storages}), nei colori ${colors}.`,
-    modelRestockQ: (model: string) => `Ogni quanto torna disponibile l'${model}?`,
-    modelLastsQ: (model: string) => `Quanto dura la disponibilità dell'${model} quando compare?`,
-    reserveQ: (model: string) => `Posso prenotare l'${model} per il ritiro?`,
+    modelRestockQ: (model: string) => `Ogni quanto torna disponibile ${ilProdotto(model)}?`,
+    modelLastsQ: (model: string) => `Quanto dura la disponibilità ${delProdotto(model)} quando compare?`,
+    reserveQ: (model: string) => `Posso prenotare ${ilProdotto(model)} per il ritiro?`,
     reserveA: "No: quando un negozio rende disponibile una configurazione la acquisti su apple.com scegliendo il Ritiro in negozio, e da quel momento è tenuta da parte per la tua fascia oraria.",
 
-    storeStockQ: (store: string, model: string) => `${store} ha l'${model} disponibile?`,
+    storeStockQ: (store: string, model: string) => `${store} ha ${ilProdotto(model)} disponibile?`,
     nConfigs: f({ one: "# configurazione", other: "# configurazioni" }),
     storeStockYes: (count: string) => `Sì, ${count} all'ultimo controllo; la tabella di questa pagina indica capacità e colore.`,
     storeStockNo: (other: { pro: string; proMax: string } | null) => `Non all'ultimo controllo${other ? `, anche se ha disponibili ${other.pro} configurazioni di iPhone 18 Pro e ${other.proMax} di 18 Pro Max` : ", e nemmeno configurazioni di 18 Pro o 18 Pro Max"}.`,
@@ -65,8 +65,8 @@ export const content: Dict["content"] = {
     storeLastsQ: (store: string) => `Quanto dura la disponibilità da ${store}?`,
     storeNearestQ: (store: string) => `Qual è l'Apple Store più vicino ${ad(store)}?`,
 
-    placeStockQ: (place: string, model: string) => `Quali Apple Store ${aLuogo(place)} hanno l'${model} disponibile in questo momento?`,
-    placeStockNone: (place: string, model: string) => `Nessuno all'ultimo controllo; questa pagina si aggiorna nell'istante in cui un negozio ${aLuogo(place)} rende disponibile l'${model} per il ritiro.`,
+    placeStockQ: (place: string, model: string) => `Quali Apple Store ${aLuogo(place)} hanno ${ilProdotto(model)} disponibile in questo momento?`,
+    placeStockNone: (place: string, model: string) => `Nessuno all'ultimo controllo; questa pagina si aggiorna nell'istante in cui un negozio ${aLuogo(place)} rende disponibile ${ilProdotto(model)} per il ritiro.`,
     nStores: f({ one: "# negozio", other: "# negozi" }),
     placeStockSome: (count: string, stores: string) => `${count} all'ultimo controllo: ${stores}.`,
     countQ: (place: string) => `Quanti Apple Store ci sono ${aLuogo(place)}?`,
@@ -221,7 +221,7 @@ export const content: Dict["content"] = {
     price: "Prezzo",
     bestColor: "Colore migliore, negozi ora",
     noRestock: (model: string) => `Ancora nessun rifornimento di ${model} registrato.`,
-    clockLabel: (model: string) => `per l'${model} in tutto il paese`,
+    clockLabel: (model: string) => `per ${ilProdotto(model)} in tutto il paese`,
     storesWithIt: "Negozi che ce l'hanno ora",
     pairsInStock: "Coppie negozio × configurazione disponibili",
     restocksLogged: "Rifornimenti registrati",

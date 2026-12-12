@@ -5,11 +5,11 @@
  */
 import type { Dict } from "../en";
 import type { Forms } from "@/lib/i18n/format";
-import { dans } from "./util";
+import { dans, de as deProduct, duBefore, le } from "./util";
 import { storeTitleVariants } from "./place";
 
 const f = (x: Forms): Forms => x;
-/** "de Paris" / "d’Apple Opéra". */
+/** A store or a place: "de Paris" / "d’Apple Opéra". A product's name takes util's le / du / de ("l’iPhone Duo", "le Mac Studio"). */
 const de = (x: string) => (/^[aeiouyhâéèêîôû]/i.test(x) ? `d’${x}` : `de ${x}`);
 type Kind = "state" | "city" | "store" | "model";
 
@@ -35,7 +35,7 @@ export const content: Dict["content"] = {
   nearLine: (place, distance) => `${place} (${distance})`,
 
   faq: {
-    where: (kind: Kind, place: string) => (kind === "store" ? `chez ${place}` : kind === "model" ? `pour l’${place}` : dans(place)),
+    where: (kind: Kind, place: string) => (kind === "store" ? `chez ${place}` : kind === "model" ? `pour ${le(place)}` : dans(place)),
     nRestocks: f({ one: "# retour en stock", other: "# retours en stock" }),
     restockA: ({ count, where, days, week, peak }) =>
       `${count == null ? `Aucun retour en stock enregistré ${where} sur les ${days} derniers jours` : `${count} ${where} sur les ${days} derniers jours, dont ${week} cette semaine`}${peak ? `, la plupart vers ${peak.hour}, heure locale${peak.day ? `, le plus souvent le ${peak.day}` : ""}` : ""} ; Apple ne publie aucun calendrier.`,
@@ -44,18 +44,18 @@ export const content: Dict["content"] = {
     storeIn: (store, line) => `${store} à ${line}`,
     nearestA: (stores) => `${stores}.`,
 
-    modelStockQ: (model) => `Quels Apple Store ont l’${model} en stock en ce moment ?`,
-    modelStockNone: (model) => `Aucun à la dernière vérification ; la liste de cette page se met à jour dès qu’un Apple Store américain affiche l’${model} en retrait.`,
+    modelStockQ: (model) => `Quels Apple Store ont ${le(model)} en stock en ce moment ?`,
+    modelStockNone: (model) => `Aucun à la dernière vérification ; la liste de cette page se met à jour dès qu’un Apple Store américain affiche ${le(model)} en retrait.`,
     nUsStores: f({ one: "# Apple Store américain", other: "# Apple Store américains" }),
     modelStockSome: (count) => `${count} à la dernière vérification, chacun nommé sur cette page avec les configurations qu’il propose.`,
-    priceQ: (model) => `Combien coûte l’${model} ?`,
+    priceQ: (model) => `Combien coûte ${le(model)} ?`,
     priceA: (low, high, storages, colors) => `De ${low} à ${high}, débloqué, selon la capacité (${storages}), en ${colors}.`,
-    modelRestockQ: (model) => `À quelle fréquence l’${model} revient-il en stock ?`,
-    modelLastsQ: (model) => `Combien de temps dure le stock d’${model} quand il apparaît ?`,
-    reserveQ: (model) => `Peut-on réserver l’${model} en retrait ?`,
+    modelRestockQ: (model) => `À quelle fréquence ${le(model)} revient-il en stock ?`,
+    modelLastsQ: (model) => `Combien de temps dure le stock ${deProduct(model)} quand il apparaît ?`,
+    reserveQ: (model) => `Peut-on réserver ${le(model)} en retrait ?`,
     reserveA: "Non : dès qu’un magasin affiche une configuration, vous l’achetez sur apple.com en choisissant le retrait en magasin, et elle est alors mise de côté pour votre créneau.",
 
-    storeStockQ: (store, model) => `${store} a-t-il l’${model} en stock ?`,
+    storeStockQ: (store, model) => `${store} a-t-il ${le(model)} en stock ?`,
     nConfigs: f({ one: "# configuration", other: "# configurations" }),
     storeStockYes: (count) => `Oui, ${count} à la dernière vérification ; le tableau de cette page indique la capacité et la couleur.`,
     storeStockNo: (other) => `Pas à la dernière vérification${other ? `, mais il affiche ${other.pro} configurations iPhone 18 Pro et ${other.proMax} 18 Pro Max` : ", ni aucune configuration 18 Pro ou 18 Pro Max"}.`,
@@ -65,8 +65,8 @@ export const content: Dict["content"] = {
     storeLastsQ: (store) => `Combien de temps dure le stock chez ${store} ?`,
     storeNearestQ: (store) => `Quel est l’autre Apple Store le plus proche ${de(store)} ?`,
 
-    placeStockQ: (place, model) => `Quels Apple Store ${dans(place)} ont l’${model} en stock en ce moment ?`,
-    placeStockNone: (place, model) => `Aucun à la dernière vérification ; cette page se met à jour dès qu’un magasin ${dans(place)} affiche l’${model} en retrait.`,
+    placeStockQ: (place, model) => `Quels Apple Store ${dans(place)} ont ${le(model)} en stock en ce moment ?`,
+    placeStockNone: (place, model) => `Aucun à la dernière vérification ; cette page se met à jour dès qu’un magasin ${dans(place)} affiche ${le(model)} en retrait.`,
     nStores: f({ one: "# magasin", other: "# magasins" }),
     placeStockSome: (count, stores) => `${count} à la dernière vérification : ${stores}.`,
     countQ: (place) => `Combien y a-t-il d’Apple Store ${dans(place)} ?`,
@@ -217,11 +217,11 @@ export const content: Dict["content"] = {
   live: {
     configsCaption: (stores, model) => <>Apple Store (sur {stores}) proposant chaque configuration {model} en retrait en ce moment · en direct</>,
     storage: "Capacité",
-    pricesCaption: (model) => <>Prix de l’{model} sur apple.com (débloqué, hors taxes) et stock en retrait en direct</>,
+    pricesCaption: (model) => <>{`Prix ${typeof model === "string" ? duBefore(model) : "de l’"}`}{model} sur apple.com (débloqué, hors taxes) et stock en retrait en direct</>,
     price: "Prix",
     bestColor: "Meilleure couleur, magasins en ce moment",
-    noRestock: (model) => `Aucun retour en stock d’${model} enregistré pour l’instant.`,
-    clockLabel: (model) => `pour l’${model} dans tout le pays`,
+    noRestock: (model) => `Aucun retour en stock ${deProduct(model)} enregistré pour l’instant.`,
+    clockLabel: (model) => `pour ${le(model)} dans tout le pays`,
     storesWithIt: "Magasins qui l’ont en ce moment",
     pairsInStock: "Couples magasin × config. en stock",
     restocksLogged: "Retours en stock enregistrés",

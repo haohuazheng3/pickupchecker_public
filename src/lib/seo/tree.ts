@@ -68,14 +68,12 @@ function intlTree(cc: Exclude<CountryCode, "us">): Tree {
     ...colorsFor(m.key, undefined, cc).map((x) => make(m.key, undefined, x)),
     ...catalogFor(m.key, cc).map((x) => make(m.key, x.storage, x.color)),
   ]);
-  // The other tracked products this country sells (Apple TV 4K everywhere; Apple HomeView in CA, UK, AU, SG), shaped
-  // as in the US tree: the model, then its styles and configurations where it has more than one.
+  // The other tracked products this country sells (Apple TV 4K and Mac Studio everywhere; Apple HomeView in CA, UK,
+  // AU, SG), shaped as in the US tree (products.ts gearVariants): the model, then its styles and configurations.
   const gear = GEAR.flatMap((m) => {
     const configs = catalogFor(m.key, cc);
     if (configs.length === 0) return [];
-    if (configs.length < 2) return [make(m.key)];
-    const styles = storagesFor(m.key, cc);
-    return [make(m.key), ...(styles.length > 1 ? styles.map((s) => make(m.key, s)) : []), ...configs.map((x) => make(m.key, x.storage, x.color))];
+    return [make(m.key), ...usTree.gearVariants(configs).map((v) => make(m.key, v.storage, v.color))];
   });
   const products = [...phones, ...gear];
   const bySlug = new Map(products.map((p) => [p.slug, p]));

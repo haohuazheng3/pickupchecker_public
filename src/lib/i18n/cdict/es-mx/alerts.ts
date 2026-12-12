@@ -82,6 +82,7 @@ export const alerts: CDict["alerts"] = {
 
   matrix: {
     model: "Modelo",
+    // {model} is the product's name. A static template: a Mac Studio reads "del Mac Studio" here (feminine in Mexico, dict/es-mx/words.ts).
     configs: "Configuraciones del {model}",
   },
 

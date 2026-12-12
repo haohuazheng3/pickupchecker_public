@@ -1,6 +1,11 @@
 import type { CDict } from "../en";
 
-/** Spanish (Mexico) client strings: map (the live pickup-stock map). {model} is "Duo" or "iPhone", never translated. */
+/**
+ * Spanish (Mexico) client strings: map (the live pickup-stock map). {model} is a product's short name ("Duo",
+ * "Apple TV 4K", "Mac Studio") or "iPhone", never translated. leadTail, configs and regionsHave say "del {model}":
+ * they are static templates, so a Mac Studio reads "del Mac Studio" here although the Mac is feminine in Mexico
+ * ("de la Mac Studio": dict/es-mx/words.ts del()). The map would have to pass the article for that to change.
+ */
 export const map: CDict["map"] = {
   title: "Mapa de disponibilidad para recolección",
   leadUs: "Los {n} Apple Store de EE. UU.",

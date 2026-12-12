@@ -77,6 +77,34 @@ export const between = (from: number, to: number): string => `entre ${lasH(from)
 /** Apple's colour names inside an English product name: "iPhone Duo 256GB Night Sky" → "iPhone Duo 256GB Cielo nocturno". */
 export const tc = (s: string): string => s.replace(/Night Sky|Star White|Black|Burgundy|Glacier|Silver/g, (m) => colorLabel(m, L));
 
+/**
+ * A product's gender, read from its name. Apple México treats the Mac as feminine ("la Mac Studio", "la nueva Mac
+ * Studio", apple.com/mx/mac-studio, 2026-12-11); every other product the site names is masculine ("el iPhone Duo",
+ * "el Apple TV 4K", "el Apple HomeView", and the short names "el Duo", "el 18 Pro"). Spain's dictionary needs none
+ * of this: Apple España writes "el Mac Studio".
+ */
+export const fem = (name: string): boolean => /^Mac/.test(name);
+/**
+ * The word before a product name, alone: "el" / "la", "del" / "de la", "al" / "a la", and the pronoun that stands
+ * for the product ("lo tiene" / "la tiene"). JSX sentences use these inside the text that precedes the name
+ * ({` tiene ${elW(name)} `}{name}), so the name stays the text node it was and a masculine name renders the same HTML as before.
+ */
+export const elW = (name: string): string => (fem(name) ? "la" : "el");
+export const delW = (name: string): string => (fem(name) ? "de la" : "del");
+export const alW = (name: string): string => (fem(name) ? "a la" : "al");
+export const loW = (name: string): string => (fem(name) ? "la" : "lo");
+/** "el Apple TV 4K" / "la Mac Studio". */
+export const el = (name: string): string => `${elW(name)} ${name}`;
+/** "del Apple TV 4K" / "de la Mac Studio". */
+export const del = (name: string): string => `${delW(name)} ${name}`;
+/** "al Apple TV 4K" / "a la Mac Studio". */
+export const al = (name: string): string => `${alW(name)} ${name}`;
+/**
+ * A version label that stands for a Mac: the product itself ("Mac Studio M5 Max") or its chip alone ("M5 Max",
+ * "M5 Ultra"), which is how a Mac Studio's versions are labelled where another product's read "128GB Negro".
+ */
+export const femVersion = (label: string): boolean => fem(label) || /^M\d/.test(label);
+
 /** An English hour label that reached a Spanish sentence ("10 AM", "noon") → "10:00". */
 export function fixHour(s: string): string {
   if (s === "noon") return "12:00 p.m.";

@@ -20,7 +20,7 @@ import { PATTERN_MIN, PATTERN_MIN_DAYS, WEEKDAY_MIN_SPAN, localStamp } from "@/l
 import { SPEED } from "@/lib/plans";
 import { distance, list, stamp, weekdays } from "@/lib/i18n/format";
 import { appleStoreLabel, cityLabel, colorLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
-import { LANG, cap, dativ, fitDe, ganzIn, inLand, inOrt, land, modelDe, money, n, pct, plural, regionWord, span, taxNote, uhr, zwischen } from "./util";
+import { LANG, cap, dativ, denDas, derDas, erEs, fitDe, ganzIn, ihnEs, inLand, inOrt, land, modelDe, money, n, pct, plural, regionWord, span, taxNote, uhr, zwischen } from "./util";
 
 const apple = (s: Store) => appleStoreLabel(s, LANG);
 const words = (items: string[], max = 6) => list(LANG, items, max, (k) => `${n(k)} weitere`);
@@ -106,8 +106,8 @@ function productDescription(product: Product, place: Place, inStock: number, sta
   const w = place.level === "country" ? `Apple Stores ${inLand(cc)}` : `Apple Stores ${inOrt(placeN(place))}`;
   const k = place.stores.length;
   return fitDe([
-    `${name} zur Abholung: ${inStock} von ${n(k)} ${w} ${hat(inStock)} es jetzt, ${week}. Live je Store, Restock-Zeiten und Alarme.`,
-    `${name}: ${inStock} von ${n(k)} ${w} ${hat(inStock)} es jetzt, ${week}. Live je Store und Alarme.`,
+    `${name} zur Abholung: ${inStock} von ${n(k)} ${w} ${hat(inStock)} ${ihnEs(name)} jetzt, ${week}. Live je Store, Restock-Zeiten und Alarme.`,
+    `${name}: ${inStock} von ${n(k)} ${w} ${hat(inStock)} ${ihnEs(name)} jetzt, ${week}. Live je Store und Alarme.`,
   ], 155, cc);
 }
 
@@ -121,14 +121,14 @@ function productFaq(product: Product, place: Place, lines: StoreLine[], stats: P
   if (place.level === "store") {
     const l = lines[0];
     out.push({
-      q: `Ist das ${name} ${at} vorrätig?`,
+      q: `Ist ${derDas(name)} ${at} vorrätig?`,
       a: l && l.available.length > 0
         ? `Ja${product.parts.length > 1 ? `: ${words(l.available.map((i) => `${i.storage} ${colorLabel(i.color, LANG)}`), 4)}` : ""}, bei der letzten Prüfung.`
         : `Bei der letzten Prüfung nicht${nearest ? `; der nächste Store mit Bestand ist ${withApple(nearest.name)} in ${nearest.city}, ${dist(nearest.distance)} entfernt` : ""}.`,
     });
   } else {
     out.push({
-      q: `Welche Apple Stores ${at} haben das ${name}?`,
+      q: `Welche Apple Stores ${at} haben ${denDas(name)}?`,
       a: inStock.length === 0
         ? `Bei der letzten Prüfung keiner${nearest ? `; am nächsten mit Bestand ist ${withApple(nearest.name)} in ${nearest.city}, ${dist(nearest.distance)} entfernt` : ""}.`
         : `${storesN(inStock.length)} bei der letzten Prüfung: ${words(inStock.map((l) => apple(l.store)), 4)}.`,
@@ -136,10 +136,10 @@ function productFaq(product: Product, place: Place, lines: StoreLine[], stats: P
   }
   const peak = peakOf(clock, LANG);
   out.push({
-    q: `Wie oft ist das ${name} ${at} wieder vorrätig?`,
+    q: `Wie oft ist ${derDas(name)} ${at} wieder vorrätig?`,
     a: stats.month === 0 ? `Kein Restock ${at} in den letzten ${stats.days} Tagen.` : `${restocks(stats.month)} in den letzten ${stats.days} Tagen, ${n(stats.week)} davon diese Woche${peak ? `, die meisten gegen ${peak.hour} Ortszeit` : ""}.`,
   });
-  if (stats.medianMs != null) out.push({ q: `Wie lange bleibt es ${at} vorrätig?`, a: `Im Median etwa ${fmtDuration(stats.medianMs, LANG)}, bevor es wieder ausverkauft ist.` });
+  if (stats.medianMs != null) out.push({ q: `Wie lange bleibt ${erEs(name)} ${at} vorrätig?`, a: `Im Median etwa ${fmtDuration(stats.medianMs, LANG)}, bevor ${erEs(name)} wieder ausverkauft ist.` });
   return out;
 }
 
@@ -152,6 +152,17 @@ function priceLabel(product: Product): string {
 }
 
 /* ---------------------------------------------------------------- views */
+
+/**
+ * views.product's lines that say "it" of the product, for a masculine one (a Mac: "er", "ihn"); null for any other
+ * name, whose lines are the dictionary's own ("es"). Read through productWords (lib/i18n/dict.ts).
+ */
+export const productIt = (name: string): Partial<Dict["views"]["product"]> | null => (erEs(name) === "es" ? null : {
+  noStoreHasIt: `Gerade hat ${ihnEs(name)} kein Store.`,
+  noStoreHereHasIt: `Gerade hat ${ihnEs(name)} hier kein Store.`,
+  whenRestocks: `Wann ${erEs(name)} wiederkommt`,
+  howFast: `Wie schnell ${erEs(name)} ausverkauft ist`,
+});
 
 export const views: Dict["views"] = {
   common: {
@@ -202,7 +213,7 @@ export const views: Dict["views"] = {
     allStoresIn: (c: Country) => `Alle Stores ${where(c)}`,
     everyIphoneHere: "Alle iPhones hier",
     everyIphone: (w: string) => `Alle iPhones ${w}`,
-    panel: (model: string, w: string | null) => `Für das ${modelDe(model)}${w ? ` ${w}` : ""}: Konfigurationen und Stores ankreuzen`,
+    panel: (model: string, w: string | null) => `Für ${denDas(modelDe(model))}${w ? ` ${w}` : ""}: Konfigurationen und Stores ankreuzen`,
     unitConfigs: "Konfigurationen",
     unitStores: "Stores",
     otherConfigsHere: "Weitere Konfigurationen hier",

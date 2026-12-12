@@ -263,9 +263,12 @@ export const modules: Dict["modules"] = {
     allModels: (o: { n: number; days: number; peak: string | null }) => `iPhone全3機種：${N(o.days)}日間で${N(o.n)}回入荷${o.peak ? `、最も多いのは${o.peak}ごろ` : ""}。`,
   },
   /**
-   * GearNow：iPhone Duo以外の追跡製品（Apple HomeView、Apple TV 4K）のページ冒頭の結論ブロック。duoNowと同じ文で、製品名を
-   * `name`（必ず「Apple」で始まる）で受け取る。`store` は店舗名のみ。`total` はページが扱う種類（スタイル＋仕上げ）の数で、
-   * 1のときは製品そのものを指し、「1種類中1種類」とは書かない。
+   * GearNow: the conclusion block that opens a page of the tracked products other than the iPhone Duo (Apple HomeView,
+   * Apple TV 4K, Mac Studio). The sentences of duoNow with the product passed as `name`; it begins with "Apple" or
+   * "Mac" ("Mac Studio", "Mac Studio M5 Max") and nothing here depends on how it begins or ends. `store` is the store's
+   * name alone. `total` is how many versions (種類) the page covers — an Apple HomeView's style and finish, a Mac
+   * Studio's chip ("M5 Max", "M5 Ultra", which also arrive as `config`); at 1 the sentence names the product itself and
+   * never says 「1種類中1種類」.
    */
   gearNow: {
     eyebrow: (name, label) => `${label}の${name}在庫：現在`,
@@ -294,9 +297,10 @@ export const modules: Dict["modules"] = {
     storeTitle: (store) => `${store}で受け取る：住所と営業時間`,
   },
   /**
-   * GearTimesPage: the restock-times page of the other tracked products (Apple HomeView, Apple TV 4K) in one place (a
-   * country, a region, a city) — its title, headings, table words, questions and link labels. `name` always begins with
-   * "Apple"; `label` is the bare place noun and takes its particle here. No check interval, nothing about prices.
+   * GearTimesPage: the restock-times page of the other tracked products (Apple HomeView, Apple TV 4K, Mac Studio) in one
+   * place (a country, a region, a city) — its title, headings, table words, questions and link labels. `name` begins
+   * with "Apple" or "Mac"; `label` is the bare place noun and takes its particle here. No check interval, nothing about
+   * prices.
    */
   gearTimes: {
     /** <title> without the site name; `titleShort` when `title` runs too long. */

@@ -276,9 +276,9 @@ export const modules: Dict["modules"] = {
     allModels: (o) => `Los tres iPhone: ${reposiciones(o.n)} en ${dias(o.days)}${o.peak ? `, sobre todo hacia ${o.peak}` : ""}.`,
   },
   /**
-   * GearNow: duoNow's block with the product as a parameter. `name` always begins with "Apple" and takes "el" / "del"
-   * (el Apple TV 4K, el Apple HomeView); no adjective or participle agrees with it. With `total` > 1 the count is of
-   * "versiones".
+   * GearNow: duoNow's block with the product as a parameter. `name` begins with "Apple" or "Mac" and takes "el" /
+   * "del" either way (el Apple TV 4K, el Apple HomeView, el Mac Studio: Apple España writes the Mac in the masculine,
+   * unlike Apple México); no adjective or participle agrees with it. With `total` > 1 the count is of "versiones".
    */
   gearNow: {
     eyebrow: (name, label) => `${name} ${label} ahora mismo`,
@@ -307,8 +307,9 @@ export const modules: Dict["modules"] = {
   },
   /**
    * GearTimes: the restock-times page of a gearNow product in one place (title, question headings, table words, FAQ,
-   * link labels). `name` and `label` as in gearNow: "el" / "del" before the name, and "se repone" / "reposiciones del",
-   * so no adjective or participle agrees with the product. No check interval and no price here.
+   * link labels). `name` and `label` as in gearNow: "el" / "del" before the name (an Apple product or a Mac), and
+   * "se repone" / "reposiciones del", so no adjective or participle agrees with the product. No check interval and no
+   * price here.
    */
   gearTimes: {
     title: (name, label) => `¿Cuándo se repone el ${name} ${label}? Hora a hora`,

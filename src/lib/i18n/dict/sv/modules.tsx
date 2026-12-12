@@ -263,10 +263,10 @@ export const modules: Dict["modules"] = {
   },
 
   /**
-   * GearNow: duoNow with the product as a parameter (Apple HomeView, Apple TV 4K). `name` always begins with "Apple"
-   * and stands bare ("har Apple TV 4K för hämtning", "påfyllningar av Apple TV 4K"), never with en / ett, ingen /
-   * inget or någon / något, so nothing has to agree with its gender. A version (style + finish) is a "variant";
-   * `total` 1 names the product itself.
+   * GearNow: duoNow with the product as a parameter (Apple HomeView, Apple TV 4K, Mac Studio). `name` begins with
+   * "Apple" or "Mac" and stands bare ("har Apple TV 4K för hämtning", "påfyllningar av Mac Studio"), never with en /
+   * ett, ingen / inget or någon / något, so nothing has to agree with its gender. A version (style + finish, or a
+   * Mac's chip: "M5 Max") is a "variant"; `total` 1 names the product itself.
    */
   gearNow: {
     eyebrow: (name, label) => `${name} ${label} just nu`,

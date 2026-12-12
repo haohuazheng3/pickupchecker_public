@@ -18,7 +18,7 @@ import { phoneKey, type AlertSet, type Phone } from "@/lib/alertSet";
 import { MAX_PARTS, MAX_STORES, type WindowsResponse } from "@/lib/stock/windows";
 import { useLang, useT } from "@/components/i18n/LangProvider";
 import { bidi, fill, num, plural, unit } from "@/lib/i18n/format";
-import { colorLabel, storeLabel } from "@/lib/i18n/places";
+import { colorLabel, oneFinish, storeLabel } from "@/lib/i18n/places";
 import type { Lang } from "@/lib/i18n/locales";
 import type { PhoneCatalog } from "./PhoneMatrix";
 
@@ -98,7 +98,9 @@ export function PickupWindows({ set, catalog, names, onAddPhone, onAddStore, qui
     const color = catalog.configs[g.model as ProductKey]?.find((c) => c.color === g.color)?.colorLabel ?? colorLabel(g.color, lang);
     if (oneConfig) return g.kind === "color" ? color : g.storage;
     const short = ALL_MODELS.find((m) => m.key === g.model)?.short ?? g.model;
-    return models.size > 1 ? `${bidi(short, lang)} ${g.storage} ${color}` : `${g.storage} ${color}`;
+    // A product in one finish (the Mac Studio) is named by its first choice alone: "M5 Ultra".
+    const config = oneFinish(g.model) ? g.storage : `${g.storage} ${color}`;
+    return models.size > 1 ? `${bidi(short, lang)} ${config}` : config;
   };
   const storeName = (g: Extract<Gain, { kind: "store" }>) => names.get(g.storeNumber) ?? storeLabel({ storeNumber: g.storeNumber, name: g.store }, lang);
   const label = (g: Gain) => (g.kind === "store"

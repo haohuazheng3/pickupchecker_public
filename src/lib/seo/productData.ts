@@ -46,7 +46,7 @@ export interface Facets { models: Facet[]; storages: Facet[]; colors: Facet[] }
  * The three chip rows: switch model (keeping storage / color where the model has them), storage, color.
  * A page of another tracked product switches between those products instead of the phones; a row with nothing to
  * choose (Apple TV 4K's one configuration; an Apple HomeView finish before its style is chosen, which has no page
- * of its own) is left empty.
+ * of its own; the one finish of a Mac Studio chip) is left empty.
  */
 export function facetsFor(ix: StockIndex, product: Product, place: Place): Facets {
   const t = treeFor(place);
@@ -63,7 +63,7 @@ export function facetsFor(ix: StockIndex, product: Product, place: Place): Facet
     return { product: p, label: s ?? "All", count: chipCount(ix, p, place), on: product.storage === s };
   });
   const finishes = gear ? (product.storage ? colorsFor(product.model, product.storage, t.cc) : []) : colorsFor(product.model, undefined, t.cc);
-  const colors = finishes.length === 0 ? [] : [undefined, ...finishes].map((c) => {
+  const colors = finishes.length === 0 || (gear && finishes.length < 2) ? [] : [undefined, ...finishes].map((c) => {
     const p = productFor(product.model, product.storage, c);
     return { product: p, label: c ?? "All", count: chipCount(ix, p, place), on: product.color === c, swatch: c };
   });

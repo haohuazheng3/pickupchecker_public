@@ -20,7 +20,7 @@ import { hourShare, type DayRow, type SelloutFacts } from "@/lib/content/restock
 import { PATTERN_MIN, PATTERN_MIN_DAYS, WEEKDAY_MIN_SPAN, localStamp } from "@/lib/content/siteFacts";
 import { distance, fitTitleW, hour, list, num, pct, plural, price, stamp, weekdays } from "@/lib/i18n/format";
 import { appleStoreLabel, cityLabel, colorLabel, configLabel, countryLabel, regionLabel, storageLabel, storeLabel } from "@/lib/i18n/places";
-import { IN, NAME, L, NOUN_FORMS, cap, dans, noun } from "./util";
+import { IN, NAME, L, NOUN_FORMS, Le, cap, dans, du, le, noun } from "./util";
 import { taxNote } from "./place";
 
 /* ---------------------------------------------------------------- French names for English data */
@@ -86,13 +86,13 @@ function productDescription(product: Product, place: Place, inStock: number, sta
     const s = place.store!;
     const now = inStock > 0 ? "en stock maintenant" : "pas en stock en ce moment";
     return fitTitleW([
-      `Stock en retrait de l’${name} chez ${apple(s)}, ${cityLabel(code, s.city, L(code))} : ${now}, ${week}. Statut en direct, heures de retour en stock et alertes.`,
+      `Stock en retrait ${du(name)} chez ${apple(s)}, ${cityLabel(code, s.city, L(code))} : ${now}, ${week}. Statut en direct, heures de retour en stock et alertes.`,
       `${name} chez ${apple(s)} : ${now}, ${week}. Statut en direct et alertes.`,
     ], 155);
   }
   const where = place.level === "country" ? `Apple Store ${IN[code]}` : `Apple Store ${dans(placeFr(place))}`;
   return fitTitleW([
-    `Stock en retrait de l’${name} : ${inStock} des ${place.stores.length} ${where} l’ont en ce moment, ${week}. En direct par magasin, heures de retour en stock et alertes.`,
+    `Stock en retrait ${du(name)} : ${inStock} des ${place.stores.length} ${where} l’ont en ce moment, ${week}. En direct par magasin, heures de retour en stock et alertes.`,
     `${name} : ${inStock} des ${place.stores.length} ${where} l’ont en ce moment, ${week}. En direct par magasin et alertes.`,
   ], 155);
 }
@@ -107,14 +107,14 @@ function productFaq(product: Product, place: Place, lines: StoreLine[], stats: P
   if (place.level === "store") {
     const l = lines[0];
     out.push({
-      q: `L’${name} est-il en stock ${at} ?`,
+      q: `${Le(name)} est-il en stock ${at} ?`,
       a: l && l.available.length > 0
         ? `Oui${product.parts.length > 1 ? ` : ${list("fr", l.available.map((i) => configLabel(i, "fr")), 4)}` : ""}, à la dernière vérification.`
         : `Pas à la dernière vérification${near ? ` ; le magasin le plus proche qui l’a est ${near}` : ""}.`,
     });
   } else {
     out.push({
-      q: `Quels Apple Store ${at} ont l’${name} ?`,
+      q: `Quels Apple Store ${at} ont ${le(name)} ?`,
       a: inStock.length === 0
         ? `Aucun à la dernière vérification${near ? ` ; le plus proche qui l’a est ${near}` : ""}.`
         : `${nStores(inStock.length)} à la dernière vérification : ${list("fr", inStock.map((l) => apple(l.store)), 4, (r) => `${r} autres`)}.`,
@@ -122,7 +122,7 @@ function productFaq(product: Product, place: Place, lines: StoreLine[], stats: P
   }
   const peak = peakOf(clock, "fr");
   out.push({
-    q: `À quelle fréquence l’${name} revient-il en stock ${at} ?`,
+    q: `À quelle fréquence ${le(name)} revient-il en stock ${at} ?`,
     a: stats.month === 0 ? `Aucun retour en stock enregistré ${at} sur les ${stats.days} derniers jours.` : `${nRestocks(stats.month)} sur les ${stats.days} derniers jours, dont ${stats.week} cette semaine${peak ? `, la plupart vers ${peak.hour}, heure locale` : ""}.`,
   });
   if (stats.medianMs != null) out.push({ q: `Combien de temps reste-t-il en stock ${at} ?`, a: `Environ ${fmtDuration(stats.medianMs, "fr")} (médiane) avant d’être de nouveau épuisé.` });
@@ -224,7 +224,7 @@ export const views: Dict["views"] = {
     allStoresIn: (c) => `Tous les magasins ${IN[c.cc]}`,
     everyIphoneHere: "Tous les iPhone ici",
     everyIphone: (where) => `Tous les iPhone ${where}`,
-    panel: (model, where) => `Pour l’${fx(model)}${where ? ` ${where}` : ""} : cochez les configurations et les magasins`,
+    panel: (model, where) => `Pour ${le(fx(model))}${where ? ` ${where}` : ""} : cochez les configurations et les magasins`,
     unitConfigs: "configurations",
     unitStores: "magasins",
     otherConfigsHere: "Autres configurations ici",
@@ -250,7 +250,7 @@ export const views: Dict["views"] = {
     restocksByConfig: "Retours en stock par configuration",
     faqTitleCountry: (model, c) => `${fx(model)} ${IN[c.cc]} : questions fréquentes`,
     faqTitle: (model, where) => `${fx(model)} ${where}`,
-    buySource: (model, c) => `Apple : acheter l’${fx(model)} (${NAME[c.cc]})`,
+    buySource: (model, c) => `Apple : acheter ${le(fx(model))} (${NAME[c.cc]})`,
     nearby: "À proximité",
     otherRegions: (c) => `Autres ${noun(c).other}`,
     elsewhereIn: (region) => `Ailleurs ${dans(region)}`,
@@ -259,16 +259,16 @@ export const views: Dict["views"] = {
     itemList: (model, where) => `${fx(model)} ${where}`,
     nearLead: (c, model, inStock, n, have) =>
       inStock === 0
-        ? `Aucun Apple Store ${IN[c.cc]} n’affiche l’${fx(model)} en retrait en ce moment : « près de chez moi » revient donc à savoir quel magasin sera réapprovisionné en premier. Créez une alerte sur les magasins où vous pouvez vous rendre ; la notification part quelques secondes après que l’un d’eux l’affiche.`
-        : `${nStores(inStock)} sur ${n} ${inStock === 1 ? "a" : "ont"} l’${fx(model)} en ce moment : ${list(L(c.cc), have.slice(0, 5).map((l) => `${l.store} à ${l.city} (${plural("fr", l.configs, { one: "# config.", other: "# config." })})`), 5)}.`,
+        ? `Aucun Apple Store ${IN[c.cc]} n’affiche ${le(fx(model))} en retrait en ce moment : « près de chez moi » revient donc à savoir quel magasin sera réapprovisionné en premier. Créez une alerte sur les magasins où vous pouvez vous rendre ; la notification part quelques secondes après que l’un d’eux l’affiche.`
+        : `${nStores(inStock)} sur ${n} ${inStock === 1 ? "a" : "ont"} ${le(fx(model))} en ce moment : ${list(L(c.cc), have.slice(0, 5).map((l) => `${l.store} à ${l.city} (${plural("fr", l.configs, { one: "# config.", other: "# config." })})`), 5)}.`,
     nearHead: (c) => [cap(noun(c).one), "Magasins qui l’ont"],
-    nearCaption: (c, model) => `Stock en retrait de l’${fx(model)} par ${noun(c).one}, à la dernière vérification`,
+    nearCaption: (c, model) => `Stock en retrait ${du(fx(model))} par ${noun(c).one}, à la dernière vérification`,
     nearMe: (c, model, alert) => `Pour classer tous les magasins depuis votre position, ouvrez la création d’alerte sur cette page et touchez Près de moi : les distances sont estimées par la route, en kilomètres, et chaque magasin mène à un itinéraire. [Créer une alerte ${fx(model)}](${alert}).`,
     modelFaq: (c, model, low, high, inStock): { price: FaqItem; reserve: FaqItem } => {
       const money = (v: number) => price(L(c.cc), c, v);
       return {
-        price: { q: `Combien coûte l’${fx(model)} ${IN[c.cc]} ?`, a: `De ${money(low)} à ${money(high)} sur apple.com, ${taxNote(c.cc)}, selon la capacité.` },
-        reserve: { q: `Peut-on réserver l’${fx(model)} en retrait ${IN[c.cc]} ?`, a: `Non : dès qu’un magasin affiche une configuration, vous l’achetez sur apple.com en choisissant le retrait en magasin, et elle est mise de côté pour votre créneau.${inStock === 0 ? " Aucun magasin ne l’affiche en ce moment : une alerte est le moyen d’être le premier." : ""}` },
+        price: { q: `Combien coûte ${le(fx(model))} ${IN[c.cc]} ?`, a: `De ${money(low)} à ${money(high)} sur apple.com, ${taxNote(c.cc)}, selon la capacité.` },
+        reserve: { q: `Peut-on réserver ${le(fx(model))} en retrait ${IN[c.cc]} ?`, a: `Non : dès qu’un magasin affiche une configuration, vous l’achetez sur apple.com en choisissant le retrait en magasin, et elle est mise de côté pour votre créneau.${inStock === 0 ? " Aucun magasin ne l’affiche en ce moment : une alerte est le moyen d’être le premier." : ""}` },
       };
     },
   },

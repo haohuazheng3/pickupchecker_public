@@ -264,9 +264,12 @@ export const modules: Dict["modules"] = {
     allModels: (o: { n: number; days: number; peak: string | null }) => `أجهزة iPhone الثلاثة: توفرت ${count(o.n, TIMES)} خلال ${count(o.days, DAYS)}${o.peak ? `، وأغلبها نحو ${o.peak}` : ""}.`,
   },
   /**
-   * GearNow: خلاصة صفحات المنتجات الأخرى (Apple HomeView وApple TV 4K)؛ هي duoNow نفسها والمنتج فيها وسيط. `name` اسم المنتج كما
-   * تسمّيه الصفحة ويبدأ دائمًا بـApple، ويُكتب بلا مطابقة في التذكير والتأنيث؛ `store` اسم المتجر مجردًا. `total` عدد النسخ التي
-   * تغطيها الصفحة («نسخة» = شكل ولون): عند 1 تسمّي الجملة المنتج نفسه ولا تقول «1 من 1».
+   * GearNow: the conclusion block of the other products' pages (Apple HomeView, Apple TV 4K, Mac Studio): duoNow with the
+   * product as a parameter. `name` is the product as the page names it, in Latin script; it begins with "Apple" or "Mac"
+   * and is written without gender agreement (what does agree is masculine singular: «متوفر», «غير متوفر»). `store` is
+   * a store's bare name. `total` is how many versions the page covers; a version («نسخة») is a style and a finish, or a
+   * Mac Studio's chip ("M5 Max"), so the word names neither colour nor chip. With `total` 1 the sentence names the
+   * product itself and never says «1 من 1».
    */
   gearNow: {
     eyebrow: (name, label) => `${name} ${label} الآن`,
@@ -296,7 +299,7 @@ export const modules: Dict["modules"] = {
     storeTitle: (store) => `الاستلام من ${store}: العنوان وساعات العمل`,
   },
   /**
-   * GearTimes: the restock-times page of the other products (Apple HomeView, Apple TV 4K) in one place (country, region,
+   * GearTimes: the restock-times page of the other products (Apple HomeView, Apple TV 4K, Mac Studio) in one place (country, region,
    * city): its title, question headings, table words, questions and link labels; the numbers arrive as gearNow's Key
    * facts. `name` and `label` as in gearNow: `name` stays bare and nothing agrees with its gender, so a restock is the
    * noun «توفر» («يعود توفر …», «تأكّد توفر …») and never a verb on the product; a version is a «نسخة». No check

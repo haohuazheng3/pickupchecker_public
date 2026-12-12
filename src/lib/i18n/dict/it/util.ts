@@ -1,6 +1,7 @@
 /**
  * Italian helpers shared by the it dictionary files: country names with their prepositions, Italy's region words
- * (and their gender), hours as Italians write them ("le 9:00", "tra le 9:00 e le 11:00"), counts and prices.
+ * (and their gender), hours as Italians write them ("le 9:00", "tra le 9:00 e le 11:00"), counts and prices, and the
+ * article a product name takes ("l'Apple TV 4K", "il Mac Studio").
  */
 import { COUNTRIES, type Country, type CountryCode } from "@/lib/apple/countries";
 import { num, pct, plural, price } from "@/lib/i18n/format";
@@ -178,3 +179,25 @@ export function dei(x: number): string {
 export function ilData(date: string): string {
   return /^(1|8|11)\b/.test(date) || /^8/.test(date) ? `l'${date}` : `il ${date}`;
 }
+
+/* ---------------------------------------------------------------- articles before product names */
+
+/**
+ * Product names are masculine and stay as Apple writes them. A name that begins with a vowel sound ("iPhone Duo",
+ * "Apple TV 4K", "HomeView") elides its article; any other ("Mac Studio") takes the full one. A name that would need
+ * "lo" (s + consonant, z) is not handled: no tracked product has one.
+ */
+const ARTICLES = { il: ["l'", "il "], Il: ["L'", "Il "], del: ["dell'", "del "], sul: ["sull'", "sul "] } as const;
+/**
+ * The article alone, to be written right against the name: "l'" / "il ", "dell'" / "del ". For JSX, where the name is
+ * a child of its own and the article belongs to the text before it; plain strings use the four helpers below.
+ */
+export const articolo = (form: keyof typeof ARTICLES, name: string): string => ARTICLES[form][/^[aeiouh]/i.test(name) ? 0 : 1];
+/** "l'Apple TV 4K" / "il Mac Studio". */
+export const ilProdotto = (name: string): string => `${articolo("il", name)}${name}`;
+/** At the start of a sentence: "L'Apple TV 4K" / "Il Mac Studio". */
+export const IlProdotto = (name: string): string => `${articolo("Il", name)}${name}`;
+/** "dell'Apple TV 4K" / "del Mac Studio". */
+export const delProdotto = (name: string): string => `${articolo("del", name)}${name}`;
+/** "sull'Apple TV 4K" / "sul Mac Studio". */
+export const sulProdotto = (name: string): string => `${articolo("sul", name)}${name}`;

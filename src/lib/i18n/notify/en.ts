@@ -5,8 +5,11 @@
 export const notifyEn = {
   /** Push title: "iPhone Duo 256GB Night Sky" alone (`cfg` = model, storage and colour as the reader writes them): a prefix pushed the colour past the one-line banner. */
   pushTitle: (cfg: string) => cfg,
-  /** Push body: `where` = "Apple SoHo · New York, NY"; `quote` = Apple's own pickup wording, when it is in the reader's language. */
-  pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. Tap to reserve on apple.com.`,
+  /**
+   * Push body: `where` = "Apple SoHo · New York, NY"; `quote` = Apple's own pickup wording, when it is in the reader's
+   * language; `model` = the product's name ("Mac Studio"), for a language whose words follow its gender (es-MX).
+   */
+  pushBody: ((where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. Tap to reserve on apple.com.`) as (where: string, quote: string | null, model?: string) => string,
   /** Opens the body of a reminder, when an alerted configuration has not sold out (lib/stock/reminders.ts). */
   stillInStock: "Still in stock",
   testTitle: "PickupChecker notifications are on",

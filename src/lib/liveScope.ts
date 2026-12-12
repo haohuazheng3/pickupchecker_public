@@ -13,7 +13,7 @@ import { isCountryCode, type CountryCode } from "./apple/countries";
 
 export interface LiveScope { model: ProductKey | null; stores: string[]; country?: Exclude<CountryCode, "us"> }
 
-const MODEL_KEYS = new Set<string>(["duo", "18-pro", "18-pro-max", "homeview", "apple-tv-4k"]);
+const MODEL_KEYS = new Set<string>(["duo", "18-pro", "18-pro-max", "homeview", "apple-tv-4k", "mac-studio"]);
 
 export function liveKey(scope: { model?: ProductKey | null; stores?: string[] | null; country?: CountryCode | null }): string | null {
   const stores = [...new Set(scope.stores ?? [])].filter((s) => /^R\d{3,4}$/.test(s)).sort();

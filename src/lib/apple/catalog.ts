@@ -34,7 +34,7 @@ const STORES_BY_COUNTRY: Partial<Record<CountryCode, Store[]>> = {
   ...(Object.fromEntries(INTL_CODES.map((cc) => [cc, RAW_INTL_STORES[cc].map((r) => intlStoreFrom(r, cc))])) as Intl18<Store[]>),
 };
 
-/** The products that are not phones, per country: Apple TV 4K everywhere, Apple HomeView where Apple sells it (US, CA, UK, AU, SG). */
+/** The products that are not phones, per country: Apple TV 4K and Mac Studio everywhere, Apple HomeView where Apple sells it (US, CA, UK, AU, SG). */
 const GEAR_BY_COUNTRY: Partial<Record<CountryCode, CatalogItem[]>> = {
   us: GEAR_CATALOG,
   ...(Object.fromEntries(INTL_CODES.map((cc) => [cc, RAW_INTL_GEAR[cc].map((c) => ({ ...c }))])) as Intl18<CatalogItem[]>),

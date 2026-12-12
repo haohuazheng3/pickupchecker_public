@@ -63,7 +63,8 @@ export const RAW_INTL_CATALOG: Record<Exclude<CountryCode, "us">, RawCatalogItem
 
 /**
  * The other countries' products that are not phones (catalog-core GEAR), read from apple.com's buy pages on
- * 2026-12-06: Apple TV 4K is sold in all 20, Apple HomeView in Canada, the UK, Australia and Singapore only. One
- * file for all of them (a country has 1 or 7 rows); the US rows are data/apple/gear.json.
+ * 2026-12-06 (the Mac Studio's on 2026-12-11): Apple TV 4K and Mac Studio are sold in all 20, Apple HomeView in
+ * Canada, the UK, Australia and Singapore only. One file for all of them (a country has 3 or 9 rows); the US rows are
+ * data/apple/gear.json.
  */
 export const RAW_INTL_GEAR: Record<Exclude<CountryCode, "us">, RawCatalogItem[]> = intlGear;

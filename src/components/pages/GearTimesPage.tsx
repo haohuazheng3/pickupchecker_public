@@ -63,7 +63,7 @@ const load = cache(async (cc: CountryCode, productSlug: string, path: string) =>
     modelStock(product.model, cc),
     sellouts({ storeNumbers: numbers, parts: product.parts, country: cc }),
     // The same read, with the same arguments, as the product's stock page for this place: one cache entry for both.
-    gearRestockTimes(product.model, cc, gearSince(cc), place.level === "country" ? null : place.stores, product.parts),
+    gearRestockTimes(product.model, cc, gearSince(cc, product.model), place.level === "country" ? null : place.stores, product.parts),
   ]);
   const lines = storeLines(indexStock({ [product.model]: rows }), product, place.stores);
   const now = gearNowFrom({ stores: place.stores, lines, parts: product.parts, times, sell });

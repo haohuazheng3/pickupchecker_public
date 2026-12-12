@@ -18,7 +18,7 @@ import { PATTERN_MIN, PATTERN_MIN_DAYS, WEEKDAY_MIN_SPAN, hourLabel, localStamp 
 import { SPEED } from "@/lib/plans";
 import { includedRate, taxName } from "@/content/country-tax";
 import { distance, fitTitleW, list, num, price, stamp, weekdays } from "@/lib/i18n/format";
-import { appleStoreLabel, cityLabel, colorLabel, countryLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
+import { appleStoreLabel, cityLabel, colorLabel, configLabel, countryLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
 import type { RestockTimesMeta, RestockTimesPlace, RestockTimesView } from "../en/views";
 import type { Dict } from "../en";
 import { euro, eulReul, eunNeun, iGa, ieyo } from "./common";
@@ -139,7 +139,7 @@ function productFaq(product: Product, place: Place, lines: StoreLine[], stats: P
     out.push({
       q: `${w}에 ${name} 재고가 있나요?`,
       a: l && l.available.length > 0
-        ? `네${product.parts.length > 1 ? `, ${list(L, l.available.map((i) => `${i.storage} ${colorLabel(i.color, L)}`), 4, (x) => `그 외 ${n(x)}개`)}` : ""}, 마지막 확인 기준이에요.`
+        ? `네${product.parts.length > 1 ? `, ${list(L, l.available.map((i) => configLabel(i, L)), 4, (x) => `그 외 ${n(x)}개`)}` : ""}, 마지막 확인 기준이에요.`
         : `마지막 확인 기준으로는 없어요${nearest ? `. 재고가 있는 가장 가까운 매장은 ${ieyo(near)}` : ""}.`,
     });
   } else {

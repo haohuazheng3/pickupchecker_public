@@ -18,7 +18,7 @@ import { hourShare, type DayRow, type SelloutFacts } from "@/lib/content/restock
 import { PATTERN_MIN, PATTERN_MIN_DAYS, WEEKDAY_MIN_SPAN, localStamp } from "@/lib/content/siteFacts";
 import { SPEED } from "@/lib/plans";
 import { distance, price } from "@/lib/i18n/format";
-import { cityLabel, colorLabel, regionLabel } from "@/lib/i18n/places";
+import { cityLabel, configLabel, regionLabel } from "@/lib/i18n/places";
 import type { RestockTimesMeta, RestockTimesPlace, RestockTimesView } from "../en/views";
 import { HK_TITLE, L, WEEK, apple, city, cityNoun, cn, cnOf, dayFromEn, fitW, hr, hrFromEn, longYmd, n, rn, rng, shop, storeHead, taxNoteZh, ymd, zhCfg, zhPlace, zoneStampZh } from "./common";
 
@@ -93,7 +93,7 @@ function productFaq(product: Product, place: Place, lines: StoreLine[], stats: P
     out.push({
       q: `${at}有 ${name} 現貨嗎？`,
       a: l && l.available.length > 0
-        ? `有${product.parts.length > 1 ? `：${lw(l.available.map((i) => `${i.storage} ${colorLabel(i.color, L)}`), 4)}` : ""}（最近一次檢查）。`
+        ? `有${product.parts.length > 1 ? `：${lw(l.available.map((i) => configLabel(i, L)), 4)}` : ""}（最近一次檢查）。`
         : `最近一次檢查時沒有${near}。`,
     });
   } else {

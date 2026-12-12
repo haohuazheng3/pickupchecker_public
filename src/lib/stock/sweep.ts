@@ -2,8 +2,8 @@
  * One sweep = every coverage anchor × every ≤20-part batch, fetched through an egress provider,
  * ingested, notified, logged. Shared by the VPS poller (full mode) and the serverless fallback.
  *
- * The US is swept by ZIP anchors (42 × 2 phone batches, plus a third request per anchor for Apple HomeView and
- * Apple TV 4K, every 15 s). Other countries are swept by their own anchors
+ * The US is swept by ZIP anchors (42 × 2 phone batches, plus a third request per anchor for Apple HomeView,
+ * Apple TV 4K and Mac Studio, every 15 s). Other countries are swept by their own anchors
  * since 2026-11-08 (INTL_COVERAGE: 47 locations × 2 batches = 94 requests for 198 stores, every INTL_CADENCE_SEC;
  * until then store by store, 398 requests): buildIntlTasks makes that round — anchor requests on each country's
  * endpoint, plus `store=R###` requests for the stores no anchor returns — and runSweep runs it in mode "intl",
@@ -72,9 +72,10 @@ export function nextGearPace(prev: GearPace, base: number, round: { ms: number; 
 }
 
 /**
- * The other tracked products' requests of a US round (Apple HomeView, Apple TV 4K: catalog-us GEAR_PART_NUMBERS).
+ * The other tracked products' requests of a US round (Apple HomeView, Apple TV 4K, Mac Studio: catalog-us
+ * GEAR_PART_NUMBERS).
  *
- * The 40 phone parts fill both requests an anchor gets per round (Apple takes 20 parts a call), so these 7 parts
+ * The 40 phone parts fill both requests an anchor gets per round (Apple takes 20 parts a call), so these 9 parts
  * are a third request per anchor: 42 more a round at `every` = 1, which is every store every round, the phones'
  * rhythm. A larger `every` asks every `every`-th anchor only, a different slice each round, so every anchor (so
  * every store) is asked again within `every` rounds: the pace guard uses that when the host is pressed
@@ -110,7 +111,7 @@ export interface IntlTaskOptions {
   anchors?: Partial<Record<CountryCode, CoverageAnchor[]>>;
   /** Stores to ask on their own as well, whatever the anchors cover (intlCoverage.ts: stores the anchors stopped returning). */
   direct?: Iterable<string>;
-  /** Ask the country's other tracked products too (Apple TV 4K; Apple HomeView where sold). Default on; the host's GEAR_EVERY_ROUNDS=0 turns it off. */
+  /** Ask the country's other tracked products too (Apple TV 4K, Mac Studio; Apple HomeView where sold). Default on; the host's GEAR_EVERY_ROUNDS=0 turns it off. */
   gear?: boolean;
 }
 
@@ -128,7 +129,7 @@ export function buildIntlTasks(countries: CountryCode[], opts: IntlTaskOptions =
   const tasks: SweepTask[] = [];
   for (const cc of countries) {
     if (cc === "us") continue;
-    // The phones fill the first two batches exactly as before; the other products are a third (1 or 7 parts).
+    // The phones fill the first two batches exactly as before; the other products are a third (3 or 9 parts).
     const batches = [...batchParts(partNumbersOf(cc)), ...(opts.gear === false ? [] : batchParts(gearPartsOf(cc)))];
     const plan = anchors[cc] ?? [];
     const covered = new Set(plan.flatMap((a) => a.covers));

@@ -6,7 +6,8 @@ import type { NotifyText } from "./en";
 
 export const notifyEsMX: NotifyText = {
   pushTitle: (cfg: string) => cfg,
-  pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. Toca para reservarlo en apple.com.`,
+  // A Mac is feminine in Mexico ("la Mac Studio"): "reservarla".
+  pushBody: (where: string, quote: string | null, model?: string) => `${where}${quote ? ` — ${quote}` : ""}. Toca para ${model && /^Mac/.test(model) ? "reservarla" : "reservarlo"} en apple.com.`,
   stillInStock: "Todavía disponible",
   testTitle: "Las notificaciones de PickupChecker están activadas",
   testBody: (time: string, device: string) => `Prueba enviada a las ${time} a tu ${device}. Las alertas de resurtido llegan igual, en segundos.`,

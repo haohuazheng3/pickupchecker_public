@@ -1,6 +1,6 @@
 /**
- * Apple HomeView and Apple TV 4K (2026-12-06; every country and the phones' rhythm since 2026-12-07): tracked next
- * to the three phones, without becoming phones. What must hold: the phone lists, the phones' requests and the
+ * Apple HomeView and Apple TV 4K (2026-12-06; every country and the phones' rhythm since 2026-12-07), and the Mac
+ * Studio (2026-12-12, every country from its first day): tracked next to the three phones, without becoming phones. What must hold: the phone lists, the phones' requests and the
  * statistics are exactly what they were; the new parts are a third request per anchor, every round, in every
  * country that sells them; a rule on one is a rule like any other.
  */
@@ -28,16 +28,24 @@ import { buildPhoneCatalog } from "@/components/alerts/catalog";
 import { startFromPool } from "@/lib/alertStart";
 import { wizardStartFrom } from "@/lib/wizardStart";
 import { liveKey, parseLiveKey } from "@/lib/liveScope";
-import { GEAR_CHECKS, GEAR_COPY, GEAR_LISTING_TIME, gearCopy, gearIntro } from "@/content/gear-pages";
+import { GEAR_CHECKS, GEAR_COPY, GEAR_LISTING_TIME, gearCopy, gearIntro, gearTaxFact } from "@/content/gear-pages";
 import type { PartStatus } from "@/lib/stock/queries";
 
 const HOMEVIEW = ["MDH14LL/A", "MDH24LL/A", "MDH34LL/A", "MDH44LL/A", "MDV64LL/A", "MDV74LL/A"];
 const TV = "MLFF4LL/A";
+/** Mac Studio: the two configurations Apple Stores stock (M5 Max, M5 Ultra); the others are built to order. */
+const STUDIO = ["MHL64LL/A", "MHL74LL/A"];
 
 describe("catalogue: two more products, the phones untouched", () => {
-  it("lists the seven parts Apple sells, at $299", () => {
-    expect(GEAR_PART_NUMBERS).toEqual([...HOMEVIEW, TV]);
-    expect(GEAR_CATALOG.every((c) => c.price === 299)).toBe(true);
+  it("lists the nine parts: seven at $299, and the Mac Studio's two chips at their own prices", () => {
+    expect(GEAR_PART_NUMBERS).toEqual([...HOMEVIEW, TV, ...STUDIO]);
+    expect(GEAR_CATALOG.filter((c) => !STUDIO.includes(c.partNumber)).every((c) => c.price === 299)).toBe(true);
+    expect(catalogFor("mac-studio")).toMatchObject([
+      { model: "Mac Studio", storage: "M5 Max", color: "Silver", partNumber: "MHL64LL/A", price: 2499 },
+      { model: "Mac Studio", storage: "M5 Ultra", color: "Silver", partNumber: "MHL74LL/A", price: 5499 },
+    ]);
+    expect(storagesFor("mac-studio")).toEqual(["M5 Max", "M5 Ultra"]);
+    expect(colorsFor("mac-studio", "M5 Ultra")).toEqual(["Silver"]);
     expect(catalogFor("homeview").map((c) => `${c.storage} ${c.color}`)).toEqual(["Tabletop Rose Pink", "Tabletop Silver", "Tabletop Space Gray", "Tabletop Starlight", "Wall-mounted Silver", "Wall-mounted Space Gray"]);
     expect(catalogFor("apple-tv-4k")).toMatchObject([{ storage: "128GB", color: "Black", partNumber: TV }]);
     expect(storagesFor("homeview")).toEqual(["Tabletop", "Wall-mounted"]);
@@ -52,26 +60,32 @@ describe("catalogue: two more products, the phones untouched", () => {
     for (const p of GEAR_PART_NUMBERS) expect(ALL_PART_NUMBERS).not.toContain(p);
     expect(modelByKey("homeview")).toBeUndefined();
     expect(productModelByKey("homeview")?.name).toBe("Apple HomeView");
-    expect(ALL_MODELS.map((m) => m.key)).toEqual(["duo", "18-pro", "18-pro-max", "homeview", "apple-tv-4k"]);
+    expect(ALL_MODELS.map((m) => m.key)).toEqual(["duo", "18-pro", "18-pro-max", "homeview", "apple-tv-4k", "mac-studio"]);
+    expect(modelByKey("mac-studio")).toBeUndefined();
+    expect(productModelByKey("mac-studio")?.name).toBe("Mac Studio");
   });
   it("decodes the new parts, and never calls one a phone", () => {
     for (const p of HOMEVIEW) expect(modelKeyFor(PART_INDEX.get(p)!.model)).toBe("homeview");
     expect(modelKeyFor(itemFor(TV)!.model)).toBe("apple-tv-4k");
     expect(phoneKeyFor("Apple HomeView")).toBeNull();
     expect(phoneKeyFor("Apple TV 4K")).toBeNull();
+    for (const p of STUDIO) expect(modelKeyFor(PART_INDEX.get(p)!.model)).toBe("mac-studio");
+    expect(phoneKeyFor("Mac Studio")).toBeNull();
+    expect(isGearKey("mac-studio")).toBe(true);
     expect(phoneKeyFor("iPhone 18 Pro Max")).toBe("18-pro-max");
     expect(phoneKeyFor("iPhone Duo")).toBe("duo");
     expect(isGearKey("homeview")).toBe(true);
     expect(isGearKey("duo")).toBe(false);
   });
-  it("every country sells the Apple TV 4K; five sell the Apple HomeView (apple.com, 2026-12-06)", () => {
-    expect(gearOf("us")).toHaveLength(7);
+  it("every country sells the Apple TV 4K and the Mac Studio; five sell the Apple HomeView (apple.com, 2026-12-06 and 12-11)", () => {
+    expect(gearOf("us")).toHaveLength(9);
     const withHomeView = (["us", ...INTL_CODES] as const).filter((cc) => catalogFor("homeview", cc).length > 0);
     expect(withHomeView).toEqual(["us", "ca", "uk", "au", "sg"]);
     for (const cc of withHomeView) expect(catalogFor("homeview", cc).map((c) => `${c.storage} ${c.color}`)).toEqual(catalogFor("homeview").map((c) => `${c.storage} ${c.color}`));
     for (const cc of INTL_CODES) {
       expect(catalogFor("apple-tv-4k", cc), cc).toHaveLength(1);
-      expect(gearOf(cc), cc).toHaveLength(withHomeView.includes(cc) ? 7 : 1);
+      expect(catalogFor("mac-studio", cc).map((c) => `${c.storage} ${c.color}`), cc).toEqual(["M5 Max Silver", "M5 Ultra Silver"]);
+      expect(gearOf(cc), cc).toHaveLength(withHomeView.includes(cc) ? 9 : 3);
       // Its own currency, never the first country's price of a shared part.
       for (const c of gearOf(cc)) { expect(c.currency).toBe(COUNTRIES[cc].currency); expect(priceFor(c.partNumber, cc)).toBe(c.price); }
       for (const p of gearPartsOf(cc)) expect(partNumbersOf(cc)).not.toContain(p);
@@ -79,6 +93,8 @@ describe("catalogue: two more products, the phones untouched", () => {
     expect(catalogFor("homeview", "de")).toHaveLength(0);
     expect(formatPrice(COUNTRIES.uk, catalogFor("homeview", "uk")[0].price)).toBe("£299");
     expect(formatPrice(COUNTRIES.jp, catalogFor("apple-tv-4k", "jp")[0].price)).toBe("¥49,800");
+    expect(catalogFor("mac-studio", "uk").map((c) => formatPrice(COUNTRIES.uk, c.price))).toEqual(["£2,499", "£5,499"]);
+    expect(catalogFor("mac-studio", "jp").map((c) => formatPrice(COUNTRIES.jp, c.price))).toEqual(["¥419,800", "¥949,800"]);
     // One part number serves several countries (MLFF4FD/A: six of them), each at its own price.
     expect(priceFor("MLFF4FD/A", "de")).toBe(349);
     expect(priceFor("MLFF4FD/A", "ch")).toBe(299);
@@ -86,7 +102,9 @@ describe("catalogue: two more products, the phones untouched", () => {
     expect(partNumbersForStore(us.storeNumber, "homeview", ["Tabletop"], ["Silver"])).toEqual(["MDH14LL/A"]);
     expect(partNumbersForStore(uk.storeNumber, "homeview", ["Tabletop"], ["Silver"])).toEqual(["MDH14B/A"]);
     expect(partNumbersForStore(de.storeNumber, "homeview", ["Tabletop"], ["Silver"])).toEqual([]);
-    expect(ALL_GEAR_PART_NUMBERS).toHaveLength(7 + 34);
+    // The US's nine, and abroad 34 of the first two products and 30 of the Mac Studio (two chips, 15 part-number regions).
+    expect(ALL_GEAR_PART_NUMBERS).toHaveLength(9 + 34 + 30);
+    expect(partNumbersForStore(de.storeNumber, "mac-studio", ["M5 Ultra"], ["Silver"])).toEqual([catalogFor("mac-studio", "de")[1].partNumber]);
     expect(new Set(ALL_GEAR_PART_NUMBERS).size).toBe(ALL_GEAR_PART_NUMBERS.length);
   });
   it("links to Apple's own buy pages", () => {
@@ -156,8 +174,8 @@ describe("polling: a third request per anchor, every round", () => {
     expect(all.filter((t) => t.batchIndex < 2)).toEqual(phonesOnly);
     for (const t of all.filter((x) => x.batchIndex === 2)) expect(t.parts).toEqual(gearPartsOf(t.country!));
     const uk = buildIntlTasks(["uk"]).filter((t) => t.batchIndex === 2);
-    expect(uk[0].parts).toHaveLength(7);
-    expect(buildIntlTasks(["de"]).filter((t) => t.batchIndex === 2)[0].parts).toEqual(["MLFF4FD/A"]);
+    expect(uk[0].parts).toHaveLength(9);
+    expect(buildIntlTasks(["de"]).filter((t) => t.batchIndex === 2)[0].parts).toEqual(["MLFF4FD/A", ...catalogFor("mac-studio", "de").map((c) => c.partNumber)]);
     // A store asked on its own (Chermside, or one the anchors stopped returning) gets the third request too.
     expect(buildIntlTasks(["sg"], { anchors: {} })).toHaveLength(storesOf("sg").length * 3);
   });
@@ -212,7 +230,7 @@ describe("statistics: a read that names no parts stays about phones", () => {
     const q = new PgDialect().sqlToQuery(notGear());
     expect(q.sql.startsWith("part_number not in ($1, $2")).toBe(true);
     expect(q.params).toEqual(ALL_GEAR_PART_NUMBERS);
-    expect(q.params.slice(0, 7)).toEqual(GEAR_PART_NUMBERS);
+    expect(q.params.slice(0, 9)).toEqual(GEAR_PART_NUMBERS);
     for (const cc of INTL_CODES) for (const part of gearPartsOf(cc)) expect(q.params).toContain(part);
   });
   it("freshness, the site-wide facts and the service report's example leave them out", () => {
@@ -224,13 +242,20 @@ describe("statistics: a read that names no parts stays about phones", () => {
 });
 
 describe("pages: /stock/apple-homeview… and /stock/apple-tv-4k", () => {
-  it("HomeView: the model, its two styles, its six finishes; Apple TV 4K: one page", () => {
+  it("HomeView: the model, its two styles, its six finishes; Apple TV 4K: one page; Mac Studio: the model and its two chips", () => {
     expect(GEAR_PRODUCTS.map((p) => p.slug)).toEqual([
       "apple-homeview", "apple-homeview-tabletop", "apple-homeview-wall-mounted",
       "apple-homeview-tabletop-rose-pink", "apple-homeview-tabletop-silver", "apple-homeview-tabletop-space-gray", "apple-homeview-tabletop-starlight",
       "apple-homeview-wall-mounted-silver", "apple-homeview-wall-mounted-space-gray",
       "apple-tv-4k",
+      "mac-studio", "mac-studio-m5-max", "mac-studio-m5-ultra",
     ]);
+    // One finish: the chip page is the configuration's page, and there is no "-silver" page under it.
+    expect(productBySlug("mac-studio")).toMatchObject({ kind: "model", name: "Mac Studio", parts: STUDIO });
+    expect(productBySlug("mac-studio-m5-max")).toMatchObject({ kind: "storage", name: "Mac Studio M5 Max", parts: ["MHL64LL/A"] });
+    expect(productBySlug("mac-studio-m5-ultra")).toMatchObject({ kind: "storage", name: "Mac Studio M5 Ultra", parts: ["MHL74LL/A"] });
+    expect(productBySlug("mac-studio-m5-max-silver")).toBeUndefined();
+    expect(productBySlug("mac-studio-silver")).toBeUndefined();
     expect([...productBySlug("apple-homeview")!.parts].sort()).toEqual(HOMEVIEW);
     expect(productBySlug("apple-homeview-tabletop")).toMatchObject({ kind: "storage", name: "Apple HomeView Tabletop", });
     expect([...productBySlug("apple-homeview-tabletop")!.parts].sort()).toEqual(HOMEVIEW.slice(0, 4));
@@ -244,6 +269,9 @@ describe("pages: /stock/apple-homeview… and /stock/apple-tv-4k", () => {
     expect(productFor("homeview", "Tabletop", "Space Gray").slug).toBe("apple-homeview-tabletop-space-gray");
     // A finish the style does not come in: the style's page.
     expect(productFor("homeview", "Wall-mounted", "Starlight").slug).toBe("apple-homeview-wall-mounted");
+    // The Mac Studio's one finish has no page: the chip's page answers for it.
+    expect(productFor("mac-studio", "M5 Ultra", "Silver").slug).toBe("mac-studio-m5-ultra");
+    expect(productFor("mac-studio", undefined, "Silver").slug).toBe("mac-studio");
   });
   it("every country's tree has the products it sells; one it does not sell answers with a phone", () => {
     expect(treeOf("us").productBySlug("apple-homeview")).toBeDefined();
@@ -257,7 +285,8 @@ describe("pages: /stock/apple-homeview… and /stock/apple-tv-4k", () => {
     expect(uk.products.slice(0, 65).every((x) => !isGearKey(x.model))).toBe(true);
     const de = treeOf("de");
     expect(de.productBySlug("apple-homeview")).toBeUndefined();
-    expect(de.products.slice(65).map((x) => x.slug)).toEqual(["apple-tv-4k"]);
+    expect(de.products.slice(65).map((x) => x.slug)).toEqual(["apple-tv-4k", "mac-studio", "mac-studio-m5-max", "mac-studio-m5-ultra"]);
+    expect(de.productBySlug("mac-studio-m5-ultra")?.parts).toEqual([catalogFor("mac-studio", "de")[1].partNumber]);
     expect(isGearKey(de.productFor("homeview").model)).toBe(false);
     expect(de.productFor("apple-tv-4k").slug).toBe("apple-tv-4k");
   });
@@ -267,7 +296,7 @@ describe("pages: /stock/apple-homeview… and /stock/apple-tv-4k", () => {
     const ix = indexStock({ homeview: [row(a.storeNumber, "MDV64LL/A", true), row(a.storeNumber, "MDH14LL/A", false), row(b.storeNumber, "MDH14LL/A", false)], "apple-tv-4k": [row(b.storeNumber, TV, true)] });
     const model = facetsFor(ix, productBySlug("apple-homeview")!, US);
     expect(model.models.map((f) => f.label)).toEqual(GEAR.map((g) => g.short));
-    expect(model.models.map((f) => f.count)).toEqual([1, 1]);
+    expect(model.models.map((f) => f.count)).toEqual([1, 1, 0]);
     expect(model.storages.map((f) => f.label)).toEqual(["All", "Tabletop", "Wall-mounted"]);
     expect(model.colors).toEqual([]); // no "Silver across both styles" page
     const style = facetsFor(ix, productBySlug("apple-homeview-wall-mounted")!, US);
@@ -276,6 +305,14 @@ describe("pages: /stock/apple-homeview… and /stock/apple-tv-4k", () => {
     const tv = facetsFor(ix, productBySlug("apple-tv-4k")!, US);
     expect(tv.storages).toEqual([]);
     expect(tv.colors).toEqual([]);
+    // The Mac Studio: a row for its two chips, and no row for its one finish, on the model page and on a chip's.
+    const six = indexStock({ "mac-studio": [row(a.storeNumber, "MHL64LL/A", true), row(a.storeNumber, "MHL74LL/A", false), row(b.storeNumber, "MHL74LL/A", true)] });
+    const studio = facetsFor(six, productBySlug("mac-studio")!, US);
+    expect(studio.storages.map((f) => f.label)).toEqual(["All", "M5 Max", "M5 Ultra"]);
+    expect(studio.storages.map((f) => f.product.slug)).toEqual(["mac-studio", "mac-studio-m5-max", "mac-studio-m5-ultra"]);
+    expect(studio.storages.map((f) => f.count)).toEqual([2, 1, 1]);
+    expect(studio.colors).toEqual([]);
+    expect(facetsFor(six, productBySlug("mac-studio-m5-ultra")!, US).colors).toEqual([]);
     // A phone page keeps its three phones and its rows.
     const duo = facetsFor(ix, productBySlug("iphone-duo")!, US);
     expect(duo.models).toHaveLength(3);
@@ -285,12 +322,14 @@ describe("pages: /stock/apple-homeview… and /stock/apple-tv-4k", () => {
   it("a country's chips list only the products its stores sell, and its buy link is that country's Apple store", () => {
     const empty = indexStock({ homeview: [], "apple-tv-4k": [] });
     const jp = treeOf("jp");
-    expect(facetsFor(empty, jp.productBySlug("apple-tv-4k")!, jp.root).models.map((f) => f.label)).toEqual(["Apple TV 4K"]);
+    expect(facetsFor(empty, jp.productBySlug("apple-tv-4k")!, jp.root).models.map((f) => f.label)).toEqual(["Apple TV 4K", "Mac Studio"]);
     const uk = treeOf("uk");
     expect(facetsFor(empty, uk.productBySlug("apple-tv-4k")!, uk.root).models.map((f) => f.label)).toEqual(GEAR.map((g) => g.short));
     expect(appleBuyUrl(itemFor("MLFF4J/A", "jp")!, "jp")).toBe("https://www.apple.com/jp/shop/buy-tv/apple-tv-4k");
     expect(appleBuyUrl(itemFor("MDH14B/A", "uk")!, "uk")).toBe("https://www.apple.com/uk/shop/buy-home/apple-homeview");
     expect(appleBuyUrl(itemFor("MLFF4FD/A", "ch")!, "ch")).toBe("https://www.apple.com/ch-de/shop/buy-tv/apple-tv-4k");
+    expect(appleBuyUrl(itemFor("MHL64LL/A")!)).toBe("https://www.apple.com/shop/buy-mac/mac-studio");
+    expect(appleBuyUrl(catalogFor("mac-studio", "jp")[1], "jp")).toBe("https://www.apple.com/jp/shop/buy-mac/mac-studio");
   });
   it("every native dictionary names these products (five of them looked a phone up by key and threw)", async () => {
     const { NATIVE_LOCALES } = await import("@/lib/i18n/locales");
@@ -301,6 +340,11 @@ describe("pages: /stock/apple-homeview… and /stock/apple-tv-4k", () => {
       const V = dict(loc.lang).views.product;
       expect(() => V.title(tv, t.root, 0), loc.lang).not.toThrow();
       expect(String(V.title(tv, t.root, 0)), loc.lang).toContain("Apple TV 4K");
+      for (const slug of ["mac-studio", "mac-studio-m5-max", "mac-studio-m5-ultra"]) {
+        const p = t.productBySlug(slug)!;
+        expect(String(V.title(p, t.root, 0)), `${loc.lang} ${slug}`).toContain("Mac Studio");
+        expect(String(V.description(p, t.root, 0, { week: 0 } as never)), `${loc.lang} ${slug}`).toContain("Mac Studio");
+      }
     }
   });
   it("titles, descriptions and structured data read as the product", () => {
@@ -311,6 +355,12 @@ describe("pages: /stock/apple-homeview… and /stock/apple-tv-4k", () => {
     expect(productDescription(p, US, 12, { week: 3 } as never)).toContain("Apple HomeView pickup stock: 12 of 269 US Apple Stores");
     expect(productJsonLdFor(p, US, 12)).toMatchObject({ name: "Apple HomeView", model: "Apple HomeView", offers: { "@type": "AggregateOffer", lowPrice: 299, highPrice: 299, offerCount: 6 } });
     expect(productJsonLdFor(productBySlug("apple-tv-4k")!, US, 0)).toMatchObject({ sku: TV, offers: { "@type": "Offer", price: 299, availability: "https://schema.org/OutOfStock" } });
+    // The Mac Studio: two prices on the model page, one on a chip's.
+    const studio = productBySlug("mac-studio")!;
+    expect(productTitle(studio, US, 38)).toBe("Mac Studio in stock at 38 Apple Stores now");
+    expect(productTitle(productBySlug("mac-studio-m5-max")!, tx, 2)).toBe("Mac Studio M5 Max in stock in Texas: 2 of " + tx.stores.length);
+    expect(productJsonLdFor(studio, US, 38)).toMatchObject({ name: "Mac Studio", model: "Mac Studio", offers: { "@type": "AggregateOffer", lowPrice: 2499, highPrice: 5499, offerCount: 2 } });
+    expect(productJsonLdFor(productBySlug("mac-studio-m5-ultra")!, US, 0)).toMatchObject({ name: "Mac Studio M5 Ultra", sku: "MHL74LL/A", offers: { "@type": "Offer", price: 5499 } });
   });
   it("says the phones' rhythm, the country and its price", () => {
     expect(GEAR_CHECKS).toBe("Every store is checked every 15 seconds; a store on a paid alert, every 5 seconds.");
@@ -325,9 +375,38 @@ describe("pages: /stock/apple-homeview… and /stock/apple-tv-4k", () => {
       expect(JSON.stringify(gearCopy(g.key, uk))).not.toMatch(/once a minute|\$299|US Apple/);
     }
   });
+  it("Mac Studio: both chips with what is in them and each price, in the country's money, and why the other configurations are not tracked", () => {
+    const usW = { inName: "in the US", price: "$2,499", tiers: { "M5 Max": "$2,499", "M5 Ultra": "$5,499" } };
+    const jpW = { inName: "in Japan", price: "¥419,800", tiers: { "M5 Max": "¥419,800", "M5 Ultra": "¥949,800" } };
+    const intro = gearIntro("mac-studio", "Mac Studio", 38, 269, usW);
+    expect(intro).toMatch(/^38 of 269 Apple Stores in the US list the Mac Studio for pickup right now\. /);
+    expect(intro).toContain("M5 Max (18-core CPU, 32-core GPU, 36GB memory, 512GB storage) at $2,499 and M5 Ultra (30-core CPU, 64-core GPU, 96GB memory, 1TB storage) at $5,499");
+    expect(intro).toContain("built to order");
+    expect(intro.endsWith(GEAR_CHECKS)).toBe(true);
+    const jp = gearCopy("mac-studio", jpW);
+    expect(jp.gridTitle).toBe("By chip");
+    expect(jp.faq.map((f) => f.q)).toEqual([
+      "Which Mac Studio configurations are tracked?", "How often is Mac Studio stock checked?", "Can I get an alert when a Mac Studio is back in stock?",
+      "Can I walk into an Apple Store and buy a Mac Studio the same day?", "In which countries is the Mac Studio tracked?",
+    ]);
+    expect(jp.faq[0].a).toContain("(¥419,800)");
+    expect(jp.faq[0].a).toContain("(¥949,800)");
+    expect(JSON.stringify(jp)).not.toMatch(/\$|once a minute|refund/);
+    expect(jp.faq[4].a).toContain(`All ${INTL_CODES.length + 1} that PickupChecker covers`);
+  });
+  it("a state's sales tax is worked out for each price of the page: one sentence for the Mac Studio's two", () => {
+    const fmt = (v: number) => formatPrice(COUNTRIES.us, v);
+    const both = gearTaxFact("Mac Studio", "us", "California", 2499, fmt, [{ label: "M5 Max", price: 2499 }, { label: "M5 Ultra", price: 5499 }])!;
+    expect(both).toMatch(/the Mac Studio comes to about \$[\d,]+ \(M5 Max\) or \$[\d,]+ \(M5 Ultra\) at pickup/);
+    const one = gearTaxFact("Mac Studio M5 Max", "us", "California", 2499, fmt, [{ label: "M5 Max", price: 2499 }])!;
+    expect(one).toMatch(/the Mac Studio M5 Max comes to about \$[\d,]+ at pickup/);
+    // A product with one price reads as it did before there were tiers.
+    expect(gearTaxFact("Apple TV 4K", "us", "California", 299, fmt, [{ label: "128GB", price: 299 }])).toBe(gearTaxFact("Apple TV 4K", "us", "California", 299, fmt));
+  });
   it("the live 'checked … ago' figure knows them", () => {
     expect(parseLiveKey(liveKey({ model: "homeview" })!)).toEqual({ model: "homeview", stores: [] });
     expect(parseLiveKey("m:apple-tv-4k|s:R085")).toEqual({ model: "apple-tv-4k", stores: ["R085"] });
+    expect(parseLiveKey(liveKey({ model: "mac-studio" })!)).toEqual({ model: "mac-studio", stores: [] });
   });
 });
 
@@ -336,6 +415,7 @@ describe("alerts: a rule on one of them is a rule like any other", () => {
   it("the save request accepts them", () => {
     expect(Body.safeParse({ items: [{ model: "homeview", storage: "Wall-mounted", color: "Space Gray" }], storeNumbers: [us] }).success).toBe(true);
     expect(Body.safeParse({ items: [{ model: "apple-tv-4k", storage: "128GB", color: "Black" }], storeNumbers: [us] }).success).toBe(true);
+    expect(Body.safeParse({ items: [{ model: "mac-studio", storage: "M5 Ultra", color: "Silver" }], storeNumbers: [us] }).success).toBe(true);
     expect(Body.safeParse({ items: [{ model: "homepod", storage: "x", color: "y" }], storeNumbers: [us] }).success).toBe(false);
   });
   it("a store is offered what its country sells", () => {
@@ -356,6 +436,13 @@ describe("alerts: a rule on one of them is a rule like any other", () => {
     expect(ruleMatches(w, "homeview", "Tabletop", "Rose Pink", us)).toBe(true);
     expect(ruleMatches(w, "homeview", "Tabletop", "Silver", us)).toBe(false);
     expect(ruleMatches(w, "apple-tv-4k", "128GB", "Black", us)).toBe(false);
+    // The Mac Studio: a rule is one chip at one store, in any country, at that country's part and price.
+    const m = { model: "mac-studio", storages: ["M5 Ultra"], colors: ["Silver"], storeNumbers: [us] };
+    expect(ruleConfig(m)).toMatchObject({ partNumber: "MHL74LL/A", price: 5499 });
+    expect(ruleMatches(m, "mac-studio", "M5 Ultra", "Silver", us)).toBe(true);
+    expect(ruleMatches(m, "mac-studio", "M5 Max", "Silver", us)).toBe(false);
+    expect(unsoldAt([{ model: "mac-studio", storage: "M5 Max", color: "Silver" }], [us, uk, storesOf("jp")[0].storeNumber])).toBeNull();
+    expect(ruleConfig({ ...m, storeNumbers: [uk] })).toMatchObject({ partNumber: catalogFor("mac-studio", "uk")[1].partNumber, price: 5499 });
   });
   it("the alert setup offers them wherever they are sold", () => {
     const usCat = buildPhoneCatalog("us");
@@ -368,11 +455,14 @@ describe("alerts: a rule on one of them is a rule like any other", () => {
     const deCat = buildPhoneCatalog("de", "de");
     expect("homeview" in deCat.configs).toBe(false);
     expect(deCat.configs["apple-tv-4k"]).toHaveLength(1);
+    expect(usCat.configs["mac-studio"]?.map((c) => c.partNumber)).toEqual(STUDIO);
+    expect(deCat.configs["mac-studio"]?.map((c) => c.partNumber)).toEqual(catalogFor("mac-studio", "de").map((c) => c.partNumber));
   });
   it("an 'Alert me' link on their pages opens the setup on them", () => {
     const q = (o: Record<string, string>) => (k: string) => o[k];
     expect(wizardStartFrom(q({ model: "homeview", storage: "Wall-mounted", color: "Silver" }))).toMatchObject({ requested: true, initialModel: "homeview", initialStorage: "Wall-mounted", initialColor: "Silver" });
     expect(wizardStartFrom(q({ model: "apple-tv-4k" }))).toMatchObject({ requested: true, initialModel: "apple-tv-4k" });
+    expect(wizardStartFrom(q({ model: "mac-studio", storage: "M5 Ultra" }))).toMatchObject({ requested: true, initialModel: "mac-studio", initialStorage: "M5 Ultra" });
     const cat = buildPhoneCatalog("us");
     expect(startFromPool(q({ model: "homeview", storage: "Tabletop" }), [], cat.configs)).toMatchObject({ model: "homeview", storage: "Tabletop" });
     expect(startFromPool(q({ model: "homeview", storage: "Tabletop" }), [], buildPhoneCatalog("uk").configs)).toMatchObject({ model: "homeview", storage: "Tabletop" });

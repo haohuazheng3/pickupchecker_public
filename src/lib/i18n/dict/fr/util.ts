@@ -52,6 +52,31 @@ export const NOUN_FORMS = NOUNS;
 export const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 /**
+ * A product's name after an article or after "de". A name that begins with a vowel elides ("l’iPhone Duo",
+ * "d’Apple TV 4K", "de l’Apple HomeView Montage mural Argent"); one that begins with a consonant takes the masculine
+ * article and its contraction, which is what the Mac Studio's names need ("le Mac Studio", "du Mac Studio M5 Max",
+ * "de Mac Studio"), and so does a version named by its chip alone ("le M5 Max"). An initial h or y does not elide
+ * (product names are read as in English: "le HomePod").
+ */
+const ELIDES = /^[aeiouàâäéèêëîïôöùûü]/i;
+/**
+ * The words before the name alone, the name following as its own piece: "l’" / "le ", "de l’" / "du ", "d’" / "de ".
+ * For JSX, where the name is a text node of its own: {`… pour ${leBefore(name)}`}{name} keeps the article in the text
+ * before the name, exactly where a literal "pour l’{name}" had it.
+ */
+export const leBefore = (name: string): string => (ELIDES.test(name) ? "l’" : "le ");
+export const duBefore = (name: string): string => (ELIDES.test(name) ? "de l’" : "du ");
+export const deBefore = (name: string): string => (ELIDES.test(name) ? "d’" : "de ");
+/** "l’Apple TV 4K" / "le Mac Studio". */
+export const le = (name: string): string => leBefore(name) + name;
+/** The same at the start of a sentence: "L’Apple TV 4K" / "Le Mac Studio". */
+export const Le = (name: string): string => cap(le(name));
+/** "de l’Apple TV 4K" / "du Mac Studio". */
+export const du = (name: string): string => duBefore(name) + name;
+/** Without an article: "d’Apple TV 4K" / "de Mac Studio". */
+export const de = (name: string): string => deBefore(name) + name;
+
+/**
  * "dans le Rhône", "en Gironde", "au Québec", "à Paris": a place after "in". Regions of the French-speaking countries
  * take their own preposition; anything else (a city) takes "à". Quebec City has no city page, so "Québec" here is
  * always the province.

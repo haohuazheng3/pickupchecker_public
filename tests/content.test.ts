@@ -175,8 +175,8 @@ describe("product index scope", () => {
   it("has every model, storage, colour and configuration as a product (all indexable since 2026-11-18)", () => {
     expect(productBySlug("iphone-duo-512gb")?.kind).toBe("storage");
     expect(productBySlug("iphone-18-pro-max-burgundy")?.kind).toBe("color");
-    // The three phones, Apple HomeView and Apple TV 4K.
-    expect(PRODUCTS.filter((p) => p.kind === "model")).toHaveLength(5);
+    // The three phones, Apple HomeView, Apple TV 4K and Mac Studio.
+    expect(PRODUCTS.filter((p) => p.kind === "model")).toHaveLength(6);
   });
 });
 

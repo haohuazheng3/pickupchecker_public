@@ -77,11 +77,14 @@ export async function gearSnapshot(key: GearKey, cc: CountryCode): Promise<GearS
   return gearSnapshotFrom(key, cc, await modelStock(key, cc));
 }
 
-export interface GearCountryNow { country: Country; total: number; now: number | null; price: number }
+export interface GearCountryNow { country: Country; total: number; now: number | null; price: number; /** Each distinct price of its versions there, lowest first (one, but for the Mac Studio's two chips). */ prices: number[] }
 
 /** Every country that sells the product: its stores, how many list it now (null = unreadable) and Apple's price there. */
 export async function gearWorld(key: GearKey): Promise<GearCountryNow[]> {
   const codes = gearCountries(key);
   const snaps = await Promise.all(codes.map((cc) => gearSnapshot(key, cc)));
-  return codes.map((cc, i) => ({ country: COUNTRIES[cc], total: snaps[i].total, now: snaps[i].unknown ? null : snaps[i].now.length, price: catalogFor(key, cc)[0]?.price ?? 0 }));
+  return codes.map((cc, i) => {
+    const prices = [...new Set(catalogFor(key, cc).map((x) => x.price))].sort((a, b) => a - b);
+    return { country: COUNTRIES[cc], total: snaps[i].total, now: snaps[i].unknown ? null : snaps[i].now.length, price: catalogFor(key, cc)[0]?.price ?? 0, prices };
+  });
 }

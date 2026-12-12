@@ -1,12 +1,13 @@
 /**
- * The question pages of the other tracked products (Apple HomeView, Apple TV 4K): the same set of questions the
- * iPhone Duo has a page for, one page per product and question, all drawn by one template
+ * The question pages of the other tracked products (Apple HomeView, Apple TV 4K, Mac Studio): the same set of
+ * questions the iPhone Duo has a page for, one page per product and question, all drawn by one template
  * (components/pages/GearQuestionPage.tsx) from the product's own live rows. English only.
  *
  * The restock-times page and "which version restocks most" also exist per country that sells the product
  * (/{cc}/{slug}, the English tree), as the Duo's two do; the others are US pages. "Which version restocks most" needs
- * more than one version, so only the Apple HomeView has it. The restock-times pages of places, of single versions and
- * of the countries' own languages are a second family: lib/content/gearTimesPlaces.ts.
+ * more than one version, so the Apple HomeView (six) and the Mac Studio (two chips) have it and the Apple TV 4K does
+ * not. The restock-times pages of places, of single versions and of the countries' own languages are a second
+ * family: lib/content/gearTimesPlaces.ts.
  */
 import { GEAR, type GearKey } from "@/lib/apple/catalog-core";
 
@@ -25,7 +26,10 @@ export interface GearQuestion {
   label: string;
 }
 
-const KINDS: { kind: GearQuestionKind; slug: (base: string) => string; title: (n: string) => string; h1: (n: string) => string; label: (n: string) => string; only?: GearKey }[] = [
+/** What "which version restocks most" is called per product: the title's tail names the versions it compares. */
+export const RESTOCKS_MOST_TAIL: Partial<Record<GearKey, string>> = { homeview: "All 6 Versions", "mac-studio": "M5 Max vs M5 Ultra" };
+
+const KINDS: { kind: GearQuestionKind; slug: (base: string) => string; title: (n: string, key: GearKey) => string; h1: (n: string, key: GearKey) => string; label: (n: string) => string; only?: GearKey[] }[] = [
   { kind: "restock-times", slug: (b) => `${b}-restock-times`, title: (n) => `When Does Apple Restock the ${n}? Hour by Hour`, h1: (n) => `When does Apple restock the ${n}?`, label: (n) => `When Apple restocks the ${n}` },
   { kind: "back-in-stock", slug: (b) => `${b}-back-in-stock`, title: (n) => `Is the ${n} Back in Stock? Apple Stores, Live`, h1: (n) => `Is the ${n} back in stock right now?`, label: (n) => `Is the ${n} back in stock?` },
   { kind: "stock-checker", slug: (b) => `${b}-stock-checker`, title: (n) => `${n} Stock Checker: Every Apple Store, Live`, h1: (n) => `${n} stock checker: which Apple Stores have it right now?`, label: (n) => `${n} stock checker` },
@@ -33,11 +37,16 @@ const KINDS: { kind: GearQuestionKind; slug: (base: string) => string; title: (n
   { kind: "near-me", slug: (b) => `${b}-near-me`, title: (n) => `${n} in Stock Near Me: Apple Stores With It Now`, h1: (n) => `Which Apple Stores have the ${n} in stock near me right now?`, label: (n) => `${n} near me` },
   { kind: "where-to-buy", slug: (b) => `where-to-buy-${b}`, title: (n) => `Where to Buy the ${n} Today: Stores With Stock`, h1: (n) => `Where can I buy the ${n} today?`, label: (n) => `Where to buy the ${n}` },
   { kind: "sell-out-times", slug: (b) => `${b}-sell-out-times`, title: (n) => `How Fast Does the ${n} Sell Out? Timed`, h1: (n) => `How fast does the ${n} sell out at Apple Stores?`, label: (n) => `How fast the ${n} sells out` },
-  { kind: "restocks-most", slug: (b) => `which-${b}-restocks-most`, title: (n) => `Which ${n} Restocks Most? All 6 Versions`, h1: (n) => `Which ${n} version restocks most and stays in stock longest?`, label: (n) => `Which ${n} restocks most`, only: "homeview" },
+  {
+    kind: "restocks-most", slug: (b) => `which-${b}-restocks-most`,
+    title: (n, key) => `Which ${n} Restocks Most? ${RESTOCKS_MOST_TAIL[key]}`,
+    h1: (n, key) => (key === "mac-studio" ? `Which ${n} restocks most and stays in stock longest: M5 Max or M5 Ultra?` : `Which ${n} version restocks most and stays in stock longest?`),
+    label: (n) => `Which ${n} restocks most`, only: ["homeview", "mac-studio"],
+  },
 ];
 
 export const GEAR_QUESTIONS: GearQuestion[] = GEAR.flatMap((g) =>
-  KINDS.filter((k) => !k.only || k.only === g.key).map((k) => ({ key: g.key, kind: k.kind, slug: k.slug(g.slug), title: k.title(g.name), h1: k.h1(g.name), label: k.label(g.name) })),
+  KINDS.filter((k) => !k.only || k.only.includes(g.key)).map((k) => ({ key: g.key, kind: k.kind, slug: k.slug(g.slug), title: k.title(g.name, g.key), h1: k.h1(g.name, g.key), label: k.label(g.name) })),
 );
 
 /** Top-level slugs (seo/routes.ts TOP_LEVEL, the sitemap, llms.txt). */
@@ -59,9 +68,14 @@ export function gearQuestionsOf(key: GearKey): GearQuestion[] {
   return GEAR_QUESTIONS.filter((q) => q.key === key);
 }
 
-/** The first day each product's stores were checked: the US on 2026-12-06, every other country on 2026-12-07 (UTC). */
+/**
+ * The first day each product's stores were checked (UTC): the Apple HomeView and the Apple TV 4K in the US on
+ * 2026-12-06 and in every other country on 2026-12-07; the Mac Studio in every country on 2026-12-12.
+ */
 export const GEAR_SINCE_US = "2026-12-06";
 export const GEAR_SINCE_INTL = "2026-12-07";
-export function gearSince(cc: string): string {
+export const MAC_STUDIO_SINCE = "2026-12-12";
+export function gearSince(cc: string, key?: string): string {
+  if (key === "mac-studio") return MAC_STUDIO_SINCE;
   return cc === "us" ? GEAR_SINCE_US : GEAR_SINCE_INTL;
 }

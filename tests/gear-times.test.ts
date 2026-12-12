@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-/* 2026-12-11: the restock-times pages of Apple HomeView and Apple TV 4K beyond the two national ones
+/* 2026-12-12: the Mac Studio has the same family (its model in every place, its two chips in every country).
+   2026-12-11: the restock-times pages of Apple HomeView and Apple TV 4K beyond the two national ones
    (lib/content/gearTimesPlaces.ts, components/pages/GearTimesPage.tsx): one per state / region and two-plus-store
    city for each model, one per Apple HomeView style and finish, and all of them in each country's own language.
    What must hold: every page is a real route and every other URL a real 404 or a 308 that lands on a page; a page
@@ -51,17 +52,21 @@ type CountryCode = import("@/lib/apple/countries").CountryCode;
 const root = join(__dirname, "..");
 const HV = gearTimesModel("homeview");
 const TV = gearTimesModel("apple-tv-4k");
+const MS = gearTimesModel("mac-studio");
 const us = treeOf("us");
 
 describe("which pages exist", () => {
-  it("has one subject per product of the stock tree: two models and the Apple HomeView's two styles and six finishes", () => {
+  it("has one subject per product of the stock tree: three models, the Apple HomeView's two styles and six finishes, the Mac Studio's two chips", () => {
     expect(GEAR_TIMES_SUBJECTS.map((s) => s.slug)).toEqual([
       "apple-homeview-restock-times", "apple-homeview-tabletop-restock-times", "apple-homeview-wall-mounted-restock-times",
       "apple-homeview-tabletop-rose-pink-restock-times", "apple-homeview-tabletop-silver-restock-times", "apple-homeview-tabletop-space-gray-restock-times", "apple-homeview-tabletop-starlight-restock-times",
       "apple-homeview-wall-mounted-silver-restock-times", "apple-homeview-wall-mounted-space-gray-restock-times",
       "apple-tv-4k-restock-times",
+      "mac-studio-restock-times", "mac-studio-m5-max-restock-times", "mac-studio-m5-ultra-restock-times",
     ]);
-    expect(GEAR_TIMES_VERSION_SLUGS).toHaveLength(8);
+    expect(GEAR_TIMES_VERSION_SLUGS).toHaveLength(10);
+    expect(gearTimesCountries(MS)).toHaveLength(ALL_CODES.length);
+    expect(gearTimesCountries(gearTimesSubject("mac-studio-m5-ultra-restock-times")!)).toHaveLength(ALL_CODES.length);
     expect(gearTimesCountries(HV).sort()).toEqual(["au", "ca", "sg", "uk", "us"]);
     expect(gearTimesCountries(TV)).toHaveLength(ALL_CODES.length);
     for (const s of GEAR_TIMES_SUBJECTS) expect(us.productBySlug(s.productSlug)?.parts.length, s.slug).toBeGreaterThan(0);
@@ -81,7 +86,7 @@ describe("which pages exist", () => {
   });
 
   it("gives each model a page per US state with a page of its own and per two-plus-store city: the /stores rule", () => {
-    for (const s of [HV, TV]) {
+    for (const s of [HV, TV, MS]) {
       const places = gearTimesPlaces(s, "us");
       expect(places.regions.map((p) => p.regionSlug)).toEqual(statesWithStores().filter((x) => hasStatePage(x.name)).map((x) => x.slug));
       expect(places.cities.map((p) => `${p.regionSlug}/${p.citySlug}`)).toEqual(citiesWithStores().filter((c) => c.stores.length > 1).map((c) => `${c.stateSlug}/${c.slug}`));
@@ -97,10 +102,14 @@ describe("which pages exist", () => {
     expect(gearTimesPlaces(silver, "us")).toEqual({ regions: [], cities: [] });
     expect(publicRouteCheck("/apple-homeview-tabletop-silver-restock-times")).toBeNull();
     expect(publicRouteCheck("/apple-homeview-tabletop-silver-restock-times/ohio")).toEqual({ notFound: true });
+    const ultra = gearTimesSubject("mac-studio-m5-ultra-restock-times")!;
+    expect(gearTimesPlaces(ultra, "us")).toEqual({ regions: [], cities: [] });
+    expect(publicRouteCheck("/mac-studio-m5-ultra-restock-times")).toBeNull();
+    expect(publicRouteCheck("/mac-studio-m5-ultra-restock-times/ohio")).toEqual({ notFound: true });
   });
 
   it("sends every other place URL to the page that answers it, in one step, and unknown ones to a real 404", () => {
-    for (const s of [HV, TV]) {
+    for (const s of [HV, TV, MS]) {
       for (const st of statesWithStores()) {
         const r = gearTimesTarget(s, "us", st.slug)!;
         const check = publicRouteCheck(`/${s.slug}/${st.slug}`, "?x=1");
@@ -129,8 +138,13 @@ describe("which pages exist", () => {
     expect(publicRouteCheck("/ja-jp/apple-homeview-restock-times")).toEqual({ notFound: true });
     expect(publicRouteCheck("/ja-jp/apple-tv-4k-restock-times")).toBeNull();
     expect(publicRouteCheck("/uk/apple-homeview-tabletop-restock-times/england")).toEqual({ notFound: true });
+    // The Mac Studio: every country, its languages, and its two chips; a chip has no place pages.
+    expect(publicRouteCheck("/ja-jp/mac-studio-restock-times")).toBeNull();
+    expect(publicRouteCheck("/de-de/mac-studio-m5-max-restock-times")).toBeNull();
+    expect(publicRouteCheck("/tr/mac-studio-m5-ultra-restock-times")).toBeNull();
+    expect(publicRouteCheck("/uk/mac-studio-m5-ultra-restock-times/england")).toEqual({ notFound: true });
     for (const cc of ALL_CODES.filter((k) => k !== "us")) {
-      for (const s of [HV, TV]) {
+      for (const s of [HV, TV, MS]) {
         const places = gearTimesPlaces(s, cc);
         if (!gearTimesCountries(s).includes(cc)) { expect(places).toEqual({ regions: [], cities: [] }); continue; }
         for (const p of [...places.regions, ...places.cities]) {
@@ -167,6 +181,10 @@ describe("which pages exist", () => {
     expect(gearTimesHrefFor(silver, ohio)).toBe("/apple-homeview-tabletop-silver-restock-times");
     expect(gearTimesHrefFor(treeOf("uk").productBySlug("apple-homeview-tabletop-silver")!, treeOf("uk").root)).toBe("/uk/apple-homeview-tabletop-silver-restock-times");
     expect(gearTimesHrefFor(treeOf("jp").productBySlug("apple-tv-4k")!, treeOf("jp").root)).toBe("/jp/apple-tv-4k-restock-times");
+    // The Mac Studio: its place pages for the model, a chip's country page at every level.
+    expect(gearTimesHrefFor(us.productBySlug("mac-studio")!, ohio)).toBe("/mac-studio-restock-times/ohio");
+    expect(gearTimesHrefFor(us.productBySlug("mac-studio-m5-ultra")!, ohio)).toBe("/mac-studio-m5-ultra-restock-times");
+    expect(gearTimesHrefFor(treeOf("jp").productBySlug("mac-studio-m5-max")!, treeOf("jp").root)).toBe("/jp/mac-studio-m5-max-restock-times");
     // A phone has no such page.
     expect(gearTimesHrefFor(us.productBySlug("iphone-duo")!, ohio)).toBeNull();
   });
@@ -434,6 +452,118 @@ describe("GearTimesView — another country, in English and in its own language"
     expect(links.some((h) => h.startsWith("/ja-jp/apple-tv-4k-restock-times/"))).toBe(true); // its regions
     expect(links).toContain("/ja-jp/stock/apple-tv-4k");
     for (const h of links) expect(publicRouteCheck(h.split(/[?#]/)[0]), h).toBeNull();
+  });
+});
+
+describe("GearTimesView — the Mac Studio: two chips, one finish", () => {
+  const studio = us.productBySlug("mac-studio")!;
+  const [max, ultra] = partNumbersFor("mac-studio");
+  const LATER = new Date(Date.UTC(2026, 11, 16, 15, 22, 30)); // 10:22 AM Eastern, Dec 16
+  const on = (d: number, h: number, m = 0) => new Date(Date.UTC(2026, 11, d, h, m)).toISOString();
+  const build = (product: Product, place: Place, over: Partial<RestockTimes>, have: Record<string, string[]> = {}): GearTimesData => {
+    const t: RestockTimes = { ...emptyRestockTimes("us", LATER, { stores: place.stores }, "2026-12-12"), ...over };
+    const lines = linesFor(place.stores, product.parts, have).map((l) => ({ ...l, lastCheckedAt: new Date(LATER.getTime() - 4000).toISOString() }));
+    return { product, place, lines, sell: noSell, times: t, now: gearNowFrom({ stores: place.stores, lines, parts: product.parts, times: t, sell: noSell, now: LATER }) };
+  };
+  const ohioStudio = () => build(studio, ohio, {
+    n: 10, days: 4, stores: 2, byHour: hours({ 10: 6, 11: 2, 15: 2 }), peakHour: 10,
+    daily: [day("2026-12-12", 2, 1, 10), day("2026-12-13", 3, 2, 10), day("2026-12-14", 0, 0, null), day("2026-12-15", 3, 2, 10), day("2026-12-16", 2, 1, 10)],
+    today: day("2026-12-16", 2, 1, 10),
+    latest: { storeNumber: oh[0].storeNumber, partNumber: max, at: on(16, 15, 5) },
+    byPart: [{ partNumber: max, restocks: 8, lastAt: on(16, 15, 5), lastStore: oh[0].storeNumber }, { partNumber: ultra, restocks: 2, lastAt: on(13, 16, 12), lastStore: oh[1].storeNumber }],
+    topStores: [
+      { storeNumber: oh[0].storeNumber, restocks: 7, days: 4, peakHour: 10, lastAt: on(16, 15, 5) },
+      { storeNumber: oh[1].storeNumber, restocks: 3, days: 2, peakHour: 10, lastAt: on(15, 15, 40) },
+    ],
+  }, { [oh[0].storeNumber]: [max], [oh[1].storeNumber]: [max, ultra] });
+
+  it("answers for the Mac Studio in a state from its own start date, and names its versions by chip alone", () => {
+    const html = render(ohioStudio(), "mac-studio-restock-times", ["ohio"]);
+    const text = strip(html);
+    const links = hrefs(html);
+    expect(text).toContain("When is the Mac Studio restocked in Ohio?");
+    const answer = strip(html.match(/<p[^>]*data-answer[^>]*>([\s\S]*?)<\/p>/)![1]);
+    expect(answer).toBe("80% of the 10 Mac Studio restocks in Ohio since December 12, 2026 landed between 10 AM and noon Eastern time; the busiest hour was 10–11 AM (6 restocks).");
+    expect(text).toContain("tracked since December 12, 2026");
+    expect(text).toMatch(new RegExp(`In stock as of Dec 16, 10:22 AM EST: 2 of the ${oh.length} Apple Stores in Ohio list the Mac Studio for pickup`));
+    // The two chips, each with its own restock-times page; never "M5 Max Silver" (there is one finish).
+    expect(text).toContain("Which Mac Studio version is restocked most often in Ohio?");
+    expect(text).toContain("The M5 Max is the most restocked Mac Studio version in Ohio: 8 of 10 restocks (80%) since December 12, 2026.");
+    expect(text).toMatch(new RegExp(`M5 Max 8 80% Dec 16, 10:05 AM EST 2 / ${oh.length}`));
+    expect(text).toMatch(new RegExp(`M5 Ultra 2 20% Dec 13, 11:12 AM EST 1 / ${oh.length}`));
+    expect(text).not.toMatch(/M5 (Max|Ultra) Silver/);
+    expect(text).toContain("How long does a Mac Studio restock stay listed in Ohio?");
+    expect(links).toContain("/mac-studio-m5-max-restock-times");
+    expect(links).toContain("/mac-studio-m5-ultra-restock-times");
+    expect(links).toContain("/mac-studio-restock-times");
+    expect(links).toContain("/stock/mac-studio/ohio");
+    expect(links).toContain("/which-mac-studio-restocks-most");
+    expect(links).toContain("/where-to-buy-mac-studio");
+    expect(links).toContain(productPath(studio, storePlace(oh[0])));
+    // The other two products once each, in the link to their own page for this place; a phone never.
+    expect(links).toContain("/apple-homeview-restock-times/ohio");
+    expect(links).toContain("/apple-tv-4k-restock-times/ohio");
+    expect(text.match(/Apple HomeView/g)).toHaveLength(1);
+    expect(text.match(/Apple TV 4K/g)).toHaveLength(1);
+    expect(text).not.toContain("iPhone");
+    for (const h of links.filter((x) => x.startsWith("/"))) expect(publicRouteCheck(h.split(/[?#]/)[0]), h).toBeNull();
+    const all = lds(html);
+    const graph = all.find((x) => x["@graph"])!["@graph"] as Record<string, unknown>[];
+    expect(graph.find((x) => x["@type"] === "WebPage")!.name).toBe("When Is the Mac Studio Restocked in Ohio? Hour by Hour");
+    expect(graph.find((x) => x["@type"] === "Dataset")!.temporalCoverage).toBe("2026-12-12/..");
+    const faq = all.find((x) => x["@type"] === "FAQPage")!.mainEntity as { name: string; acceptedAnswer: { text: string } }[];
+    expect(faq.map((q) => q.name)).toEqual([
+      "Is there a fixed Mac Studio restock schedule in Ohio?", "What time should I check for the Mac Studio in Ohio?", "Since when has the Mac Studio been tracked in Ohio?",
+      "How is a Mac Studio restock counted?", "Can I get an alert when the Mac Studio is restocked in Ohio?",
+    ]);
+    for (const q of faq) expect(q.acceptedAnswer.text).not.toMatch(/refund|undefined|\[object/);
+    // Apple's own buy page for the Mac Studio is the page's first source.
+    expect(html).toContain("https://www.apple.com/shop/buy-mac/mac-studio");
+  });
+
+  it("a chip's page is the configuration's page: country-wide, no version table, its sibling and its model linked", () => {
+    const chip = us.productBySlug("mac-studio-m5-ultra")!;
+    const html = render(build(chip, us.root, {
+      n: 3, days: 2, stores: 2, byHour: hours({ 10: 2, 15: 1 }), daily: [day("2026-12-15", 1, 1, 15), day("2026-12-16", 2, 1, 10)], today: day("2026-12-16", 2, 1, 10),
+      byPart: [{ partNumber: ultra, restocks: 3, lastAt: on(16, 15, 5), lastStore: oh[0].storeNumber }],
+      topStores: [{ storeNumber: oh[0].storeNumber, restocks: 3, days: 2, peakHour: 10, lastAt: on(16, 15, 5) }],
+    }), "mac-studio-m5-ultra-restock-times");
+    const text = strip(html);
+    const links = hrefs(html);
+    expect(text).toContain("When is the Mac Studio M5 Ultra restocked in the US?");
+    expect(text).not.toContain("version is restocked most often");
+    expect(text).not.toMatch(/M5 Ultra Silver|M5 Max Silver/);
+    expect(links).toContain("/mac-studio-restock-times");
+    expect(links).toContain("/mac-studio-m5-max-restock-times");
+    expect(links).not.toContain("/mac-studio-m5-ultra-restock-times");
+    expect(links).toContain("/stock/mac-studio-m5-ultra");
+    const crumbs = lds(html).find((x) => x["@type"] === "BreadcrumbList")!.itemListElement as { name: string }[];
+    expect(crumbs.map((c) => c.name)).toEqual(["Mac Studio", "Restock times", "M5 Ultra"]);
+    for (const h of links.filter((x) => x.startsWith("/"))) expect(publicRouteCheck(h.split(/[?#]/)[0]), h).toBeNull();
+  });
+
+  it("abroad: every country has the page in English and in its languages, each with the country's own start date and money-free copy", async () => {
+    for (const id of ["ja-jp", "de-de", "fr-fr", "ko-kr", "ar-ae", "tr-tr", "es-mx", "zh-tw", "it-it", "nl-nl", "sv-se", "es-es", "zh-hk"]) {
+      const l = nativeLocale(id)!;
+      const tree = treeOf(l.cc);
+      const p = tree.productBySlug("mac-studio")!;
+      const st = tree.root.stores;
+      const t: RestockTimes = { ...emptyRestockTimes(l.cc, LATER, { stores: st }, "2026-12-12"), n: 3, days: 2, stores: 1, byHour: hours({ 10: 2, 15: 1 }), daily: [day("2026-12-15", 1, 1, 15), day("2026-12-16", 2, 1, 10)], today: day("2026-12-16", 2, 1, 10), latest: { storeNumber: st[0].storeNumber, partNumber: p.parts[0], at: on(16, 1, 41) }, byPart: p.parts.map((x, i) => ({ partNumber: x, restocks: i === 0 ? 3 : 0, lastAt: i === 0 ? on(16, 1, 41) : null, lastStore: i === 0 ? st[0].storeNumber : null })), topStores: [{ storeNumber: st[0].storeNumber, restocks: 3, days: 2, peakHour: 10, lastAt: on(16, 1, 41) }] };
+      const lines = linesFor(st, p.parts);
+      const d = { product: p, place: tree.root, lines, sell: noSell, times: t, now: gearNowFrom({ stores: st, lines, parts: p.parts, times: t, sell: noSell, now: LATER }) } as GearTimesData;
+      const html = render(d, "mac-studio-restock-times", [], l.cc, id);
+      const text = strip(html);
+      const links = hrefs(html).filter((h) => h.startsWith("/"));
+      expect(text, id).toContain("Mac Studio");
+      expect(text, id).toContain("M5 Ultra");
+      expect(text, id).not.toMatch(/restocked|Key facts|Updated|How long|Right now|undefined|\[object|M5 (Max|Ultra) Silver/);
+      expect(links, id).toContain(`/${id}/stock/mac-studio`);
+      expect(links, id).toContain(`/${id}/mac-studio-m5-max-restock-times`);
+      expect(links.some((h) => h.includes("which-mac-studio-restocks-most")), id).toBe(false);
+      for (const h of links) expect(publicRouteCheck(h.split(/[?#]/)[0]), `${id} ${h}`).toBeNull();
+      const m = await gearTimesMetadata(COUNTRIES[l.cc], MS, [], l);
+      expect(m.alternates?.canonical, id).toBe(`/${id}/mac-studio-restock-times`);
+    }
   });
 });
 

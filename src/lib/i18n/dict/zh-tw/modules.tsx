@@ -259,7 +259,12 @@ export const modules: Dict["modules"] = {
     unknown: "暫時讀不到補貨規律；本頁的即時現貨不受影響。",
     allModels: (o: { n: number; days: number; peak: string | null }) => `三款 iPhone 合計：${n(o.days)} 天內補貨 ${n(o.n)} 次${o.peak ? `，最多在 ${o.peak} 前後` : ""}。`,
   },
-  /** GearNow：和 duoNow 同一段，產品改成參數。`name` 是頁面寫的產品名（一定以「Apple」開頭），`store` 是門市名；`total` 是這一頁涵蓋幾種款式，只有 1 種時句子直接講產品本身。 */
+  /**
+   * GearNow: the same block as duoNow with the product as a parameter. `name` is the product as the page writes it; it
+   * begins with "Apple" or "Mac" ("Apple TV 4K", "Mac Studio M5 Max") and zs() sets the space after it. `store` is the
+   * store's name. `total` is how many versions (款式) the page covers — an Apple HomeView's style and finish, a Mac
+   * Studio's chip ("M5 Max", "M5 Ultra", which also arrive as `config`); at 1 the sentence names the product itself.
+   */
   gearNow: {
     eyebrow: (name, label) => zs(`${label}現在的 ${name}現貨`),
     notNow: (o) => <><b className="text-ink">截至 {o.stamp} 沒有現貨</b>：{zs(o.n === 1 ? `${o.label}的 Apple 直營店沒有可取貨的 ${o.name}` : `${o.label}的 ${n(o.n)} 家 Apple 直營店都沒有可取貨的 ${o.name}`)}。</>,
@@ -286,10 +291,10 @@ export const modules: Dict["modules"] = {
     storeTitle: (store) => zs(`在${store}取貨：地址與營業時間`),
   },
   /**
-   * GearTimesPage: the restock-times page of the other tracked products (Apple HomeView, Apple TV 4K) in one place (a
-   * country, a region, a city) — its title, headings, table words, questions and link labels. `name` always begins with
-   * "Apple"; `label` is a bare place noun; zs() adds the spaces between Chinese and Latin text. No check interval,
-   * nothing about prices.
+   * GearTimesPage: the restock-times page of the other tracked products (Apple HomeView, Apple TV 4K, Mac Studio) in one
+   * place (a country, a region, a city) — its title, headings, table words, questions and link labels. `name` begins
+   * with "Apple" or "Mac"; `label` is a bare place noun; zs() adds the spaces between Chinese and Latin text. No check
+   * interval, nothing about prices.
    */
   gearTimes: {
     /** <title> without the site name; `titleShort` when `title` runs too long. */

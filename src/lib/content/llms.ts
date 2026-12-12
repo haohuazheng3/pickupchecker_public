@@ -8,13 +8,16 @@
 import { ALL_STORES, GEAR, MODELS, STORES, catalogFor, storesOf, placeTarget, storePath, storeLocality, type Store } from "../apple/catalog";
 import { COUNTRIES, INTL_CODES, type CountryCode } from "../apple/countries";
 import { PLANS, SPEED } from "../plans";
-import { GEAR_CHECKS } from "@/content/gear-pages";
-import { GEAR_COUNTRY_QUESTION_SLUGS, gearQuestionsOf } from "@/content/gear-questions";
+import { GEAR_CHECKS, MAC_STUDIO_BTO, MAC_STUDIO_CONFIGS } from "@/content/gear-pages";
+import { GEAR_COUNTRY_QUESTION_SLUGS, gearQuestionsOf, gearSince } from "@/content/gear-questions";
 import { gearTimesPath, gearTimesVersions } from "@/lib/content/gearTimesPlaces";
 import { TRACKING_SINCE_INTL, TRACKING_SINCE_US, localStamp, patternSentence, siteFacts, type SiteFacts } from "./siteFacts";
 import { medianBand } from "../stock/sellouts";
 import { serviceStats, type ServiceStats } from "./serviceStats";
 import { llmsServiceLine } from "./serviceCopy";
+
+/** "December 12, 2026". */
+const longDate = (ymd: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }).format(new Date(`${ymd}T12:00:00Z`));
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pickupchecker.com";
 const n = (x: number) => x.toLocaleString("en-US");
@@ -83,11 +86,13 @@ function head(f: SiteFacts, st: ServiceStats): string[] {
       const elsewhere = INTL_CODES.filter((cc) => catalogFor(m.key, cc).length > 0);
       return [
         `## ${m.name} questions, answered with the live tracker`,
-        `Every Apple Store that sells the ${m.name} is checked every ${SPEED.checkSec} seconds, in the same round as the iPhones; a store a paid alert points at every ${SPEED.fastSec} seconds. Tracked since December 6, 2026 (US) and December 7, 2026 (other countries), so each page states how many restocks its figures rest on and names no usual hour before there is enough history.`,
-        ...gearQuestionsOf(m.key).map((q) => `- [${q.h1}](${BASE}/${q.slug})${GEAR_COUNTRY_QUESTION_SLUGS.includes(q.slug) ? `: ${q.kind === "restock-times" ? "by hour, day, store and version" : "every version side by side"}; the same page under the prefix of ${elsewhere.length === INTL_CODES.length ? `all ${elsewhere.length} other countries` : elsewhere.map((cc) => COUNTRIES[cc].name).join(", ")} (for example ${BASE}/${elsewhere[0]}/${q.slug})` : ""}`),
+        `Every Apple Store that sells the ${m.name} is checked every ${SPEED.checkSec} seconds, in the same round as the iPhones; a store a paid alert points at every ${SPEED.fastSec} seconds. Tracked since ${m.key === "mac-studio" ? `${longDate(gearSince("us", m.key))} in every country` : "December 6, 2026 (US) and December 7, 2026 (other countries)"}, so each page states how many restocks its figures rest on and names no usual hour before there is enough history.`,
+        // Which Mac Studio: the two configurations an Apple Store keeps on its shelf, and why not the others.
+        ...(m.key === "mac-studio" ? [`Two configurations are tracked, the ones Apple Stores stock for pickup, both in silver: ${MAC_STUDIO_CONFIGS.map((x) => `${x.key} (${x.short})`).join(" and ")}. ${MAC_STUDIO_BTO}. A page about "the Mac Studio" counts both; each chip also has pages of its own.`] : []),
+        ...gearQuestionsOf(m.key).map((q) => `- [${q.h1}](${BASE}/${q.slug})${GEAR_COUNTRY_QUESTION_SLUGS.includes(q.slug) ? `: ${q.kind === "restock-times" ? `by hour, day, store and ${m.key === "mac-studio" ? "chip" : "version"}` : m.key === "mac-studio" ? "M5 Max and M5 Ultra side by side" : "every version side by side"}; the same page under the prefix of ${elsewhere.length === INTL_CODES.length ? `all ${elsewhere.length} other countries` : elsewhere.map((cc) => COUNTRIES[cc].name).join(", ")} (for example ${BASE}/${elsewhere[0]}/${q.slug})` : ""}`),
         // The same question for one place and for one version (lib/content/gearTimesPlaces.ts).
         `- [When is the ${m.name} restocked in each US state and city?](${BASE}/${m.slug}-restock-times/california): one page per state and per two-plus-store city, by hour, day and store; the same for the regions and cities of the other countries under their prefix, and in each country's own language (for example ${BASE}/${m.key === "homeview" ? "fr-ca" : "de-de"}/${m.slug}-restock-times)`,
-        ...(gearTimesVersions(m.key, "us").length > 0 ? [`- [When is each ${m.name} version restocked?](${BASE}${gearTimesPath(gearTimesVersions(m.key, "us")[0], "us")}): one page per style and per finish, counted over that version alone (${gearTimesVersions(m.key, "us").map((s) => `${BASE}/${s.slug}`).join(", ")})`] : []),
+        ...(gearTimesVersions(m.key, "us").length > 0 ? [`- [When is each ${m.name} version restocked?](${BASE}${gearTimesPath(gearTimesVersions(m.key, "us")[0], "us")}): one page per ${m.key === "mac-studio" ? "chip (M5 Max, M5 Ultra)" : "style and per finish"}, counted over that version alone (${gearTimesVersions(m.key, "us").map((s) => `${BASE}/${s.slug}`).join(", ")})`] : []),
         "",
       ];
     }),

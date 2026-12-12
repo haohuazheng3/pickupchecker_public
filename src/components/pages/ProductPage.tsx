@@ -48,7 +48,7 @@ import { LiveAgo } from "@/components/site/LiveAgo";
 import { Dot } from "@/components/stock/StatusBits";
 import { PRODUCT_TITLES } from "@/content/titles";
 import { PRODUCT_COPY } from "@/content/product-pages";
-import { GEAR_CHECKS, GEAR_FACETS, GEAR_FACETS_FR, GEAR_LISTING_TIME, gearCopy, gearIntro, gearTaxFact } from "@/content/gear-pages";
+import { GEAR_CHECKS, GEAR_FACETS, GEAR_FACETS_FR, GEAR_LISTING_TIME, MAC_STUDIO_FACETS, gearCopy, gearIntro, gearTaxFact } from "@/content/gear-pages";
 import { GEAR_COUNTRY_QUESTION_SLUGS, gearQuestionsOf, gearSince } from "@/content/gear-questions";
 import { SALES_TAX_SOURCE } from "@/content/sales-tax";
 import { getFacts, emptyFacts } from "@/lib/content/facts";
@@ -62,10 +62,10 @@ import { CA_TAX_SOURCE, TAX_SOURCES, pickupHelp } from "@/content/country-tax";
 import { INTL_PLACE_PHOTOS } from "@/content/place-photos-intl";
 import { hreflangFor, sinceLabel } from "./shared";
 import { NATIVE_LOCALES, englishLocale, pathInLocale, type Lang, type Locale } from "@/lib/i18n/locales";
-import { dict, type Dict } from "@/lib/i18n/dict";
+import { dict, productWords, type Dict } from "@/lib/i18n/dict";
 import { pageLocale, t as dictT } from "@/lib/i18n/server";
 import { distance, bidi } from "@/lib/i18n/format";
-import { appleStoreLabel, cityLabel, configLabel, countryLabel, productLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
+import { appleStoreLabel, chipWords, cityLabel, configLabel, countryLabel, productLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
 
 const BASE = "https://pickupchecker.com";
 
@@ -87,7 +87,7 @@ const load = cache(async (cc: Country["cc"], slug: string, path: string) => {
   const [duo, pro, max, stats, clock, feed, reports, sell, stock, times, alerts, gearTimes] = await Promise.all([
     gear ? modelStock(GEAR[0].key, cc) : modelStock("duo", cc),
     gear ? modelStock(GEAR[1].key, cc) : modelStock("18-pro", cc),
-    gear ? Promise.resolve([]) : modelStock("18-pro-max", cc),
+    gear ? modelStock(GEAR[2].key, cc) : modelStock("18-pro-max", cc),
     placeStats({ storeNumbers: numbers, parts: product.parts, tz: place.tz, country: cc }),
     restockStats(numbers, place.tz, 30, undefined, product.parts, cc),
     restockFeed({ parts: product.parts, storeNumbers: numbers, kind: "all", limit: 8, country: cc }),
@@ -96,11 +96,11 @@ const load = cache(async (cc: Country["cc"], slug: string, path: string) => {
     duoPage ? storesStock(numbers) : Promise.resolve(new Map<string, never>()),
     duoPage ? (place.level === "country" ? duoRestockTimes(cc) : duoRestockTimesAt(cc, place.stores)) : Promise.resolve(null),
     duoPage ? alertsSentAt(numbers) : Promise.resolve(null),
-    // A page of Apple HomeView / Apple TV 4K opens with its own conclusion block at every level (lib/content/
-    // gearPlaceNow.ts): the restock times of exactly its parts in exactly this place, since their tracking began.
-    gear ? gearRestockTimes(product.model, cc, gearSince(cc), place.level === "country" ? null : place.stores, product.parts) : Promise.resolve(null),
+    // A page of Apple HomeView / Apple TV 4K / Mac Studio opens with its own conclusion block at every level
+    // (lib/content/gearPlaceNow.ts): the restock times of exactly its parts in exactly this place, since their tracking began.
+    gear ? gearRestockTimes(product.model, cc, gearSince(cc, product.model), place.level === "country" ? null : place.stores, product.parts) : Promise.resolve(null),
   ]);
-  const ix = indexStock(gear ? { [GEAR[0].key]: duo, [GEAR[1].key]: pro } : { duo, "18-pro": pro, "18-pro-max": max });
+  const ix = indexStock(gear ? { [GEAR[0].key]: duo, [GEAR[1].key]: pro, [GEAR[2].key]: max } : { duo, "18-pro": pro, "18-pro-max": max });
   const now = duoPage && times ? duoNowFrom({ stores: place.stores, stock, times, sell, alerts, configsTotal: product.parts.length }) : null;
   const lines = storeLines(ix, product, place.stores);
   const inStock = lines.filter((l) => l.available.length > 0).length;
@@ -186,21 +186,25 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
   const loc = pageLocale();
   const lang = loc.lang;
   const D = dictT();
-  const V = D.views.product;
+  const V = productWords(D, lang, d.product.name);
   const C = D.views.common;
   const inLoc = (path: string) => (loc.native ? pathInLocale(path, loc) : path);
   const { product, place, ix, lines, inStock, stats, clock, feed, reports, sell, now, gearNow } = d;
   const top = place.level === "country";
   const atStore = place.level === "store";
-  // Apple HomeView / Apple TV 4K: on English pages their own copy where the phone pages say "iPhone" (the country's
-  // price and name in it); a native-language page keeps the dictionary's words and leaves that copy out.
+  // Apple HomeView / Apple TV 4K / Mac Studio: on English pages their own copy where the phone pages say "iPhone"
+  // (the country's price and name in it); a native-language page keeps the dictionary's words and leaves that copy out.
   const gearKey = isGearKey(product.model) ? product.model : null;
   const isGear = Boolean(gearKey);
-  const gearPrice = gearKey ? catalogFor(gearKey, c.cc)[0]?.price : undefined;
-  const gearWhere = { inName: c.inName, price: gearPrice != null ? formatPrice(c, gearPrice) : "" };
+  const gearCatalog = gearKey ? catalogFor(gearKey, c.cc) : [];
+  // The page's own versions and what they cost: one amount for every product but the Mac Studio's model page (two chips).
+  const gearTiers = [...new Map(gearCatalog.filter((i) => product.parts.includes(i.partNumber)).map((i) => [i.price, { label: i.storage, price: i.price }])).values()];
+  const gearPrice = gearTiers[0]?.price;
+  const gearWhere = { inName: c.inName, price: gearCatalog[0] ? formatPrice(c, gearCatalog[0].price) : "", tiers: Object.fromEntries(gearCatalog.map((i) => [i.storage, formatPrice(c, i.price)])) };
   const gear = gearKey && lang === "en" ? gearCopy(gearKey, gearWhere) : null;
-  const gearFacets = !isGear ? undefined : lang === "en" ? GEAR_FACETS : lang === "fr" || lang === "fr-CA" ? GEAR_FACETS_FR : undefined;
-  const gearGrid = gear ? gear.gridTitle : isGear && (lang === "fr" || lang === "fr-CA") ? "Par modèle et finition" : null;
+  const studio = gearKey === "mac-studio";
+  const gearFacets = !isGear ? undefined : studio ? (lang === "en" ? MAC_STUDIO_FACETS : { storage: chipWords(lang).row, color: D.content.product.color }) : lang === "en" ? GEAR_FACETS : lang === "fr" || lang === "fr-CA" ? GEAR_FACETS_FR : undefined;
+  const gearGrid = gear ? gear.gridTitle : studio ? chipWords(lang).grid : isGear && (lang === "fr" || lang === "fr-CA") ? "Par modèle et finition" : null;
   const manyConfigs = catalogFor(product.model, c.cc).length > 1;
   const line = lines[0];
   const chain = t.placeChain(place);
@@ -255,7 +259,7 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
   const gearTimesHref = gearKey ? gearTimesHrefFor(product, place) : null;
   // Key facts the page adds to the block: Apple's price where the page is, and (US states, Canadian provinces, on the
   // English pages) what it comes to with the place's tax.
-  const gearTax = gearNow && gearPrice != null && lang === "en" ? gearTaxFact(product.name, c.cc, place.state, gearPrice, (v) => formatPrice(c, v)) : null;
+  const gearTax = gearNow && gearPrice != null && lang === "en" ? gearTaxFact(product.name, c.cc, place.state, gearPrice, (v) => formatPrice(c, v), gearTiers) : null;
   const gearExtra: ReactNode[] = gearNow && gearPrice != null
     ? [D.modules.gearNow.fPrice({ name: pname, price: V.priceLabel(product), note: us || c.cc === "ca" ? V.beforeTax : V.taxNote(c) }), ...(gearTax ? [gearTax] : [])]
     : [];

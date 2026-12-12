@@ -17,7 +17,7 @@ import { hourShare, type DayRow, type SelloutFacts } from "@/lib/content/restock
 import { PATTERN_MIN, PATTERN_MIN_DAYS, WEEKDAY_MIN_SPAN, localStamp } from "@/lib/content/siteFacts";
 import { SPEED } from "@/lib/plans";
 import { distance, fitTitleW, list, num, price, weekdays } from "@/lib/i18n/format";
-import { appleStoreLabel, cityLabel, colorLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
+import { appleStoreLabel, cityLabel, configLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
 import type { Dict } from "../en";
 import type { RestockTimesMeta, RestockTimesPlace, RestockTimesView } from "../en/views";
 import { L, n, pc, pais, enPais, dePais, noun, NOUNS, cap, taxNote, h, lasH, range, between, tc, fixHour, fixDay, losDias, todoPais, apples, tiendas, reposiciones, dias, v, aprox } from "./words";
@@ -97,7 +97,7 @@ function productFaq(product: Product, place: Place, lines: StoreLine[], stats: P
     out.push({
       q: `¿Hay stock del ${pName(product)} ${at}?`,
       a: l && l.available.length > 0
-        ? `Sí${product.parts.length > 1 ? `: ${list(L, l.available.map((i) => `${i.storage} ${colorLabel(i.color, L)}`), 4, (x) => `${n(x)} más`)}` : ""}, en la última comprobación.`
+        ? `Sí${product.parts.length > 1 ? `: ${list(L, l.available.map((i) => configLabel(i, L)), 4, (x) => `${n(x)} más`)}` : ""}, en la última comprobación.`
         : `No en la última comprobación${nearest ? `; la tienda más cercana que lo tiene es ${near}` : ""}.`,
     });
   } else {

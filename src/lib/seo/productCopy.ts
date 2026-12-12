@@ -50,7 +50,7 @@ export function productFaq(product: Product, place: Place, lines: StoreLine[], s
     out.push({
       q: `Is the ${product.name} in stock ${at}?`,
       a: l && l.available.length > 0
-        ? `Yes${product.parts.length > 1 ? `, ${listWords(l.available.map((i) => `${i.storage} ${i.color}`), 4)}` : ""} at the last check.`
+        ? `Yes${product.parts.length > 1 ? `, ${listWords(l.available.map((i) => (i.model === "Mac Studio" ? i.storage : `${i.storage} ${i.color}`)), 4)}` : ""} at the last check.`
         : `Not at the last check${nearest ? `; the nearest store with it is ${appleName(nearest)} in ${nearest.city}, ${dist(place, nearest.distance)} away` : ""}.`,
     });
   } else {

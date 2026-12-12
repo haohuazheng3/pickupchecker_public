@@ -20,7 +20,7 @@ import { PATTERN_MIN, PATTERN_MIN_DAYS, WEEKDAY_MIN_SPAN, localStamp } from "@/l
 import { SPEED } from "@/lib/plans";
 import { includedRate, taxName } from "@/content/country-tax";
 import { num, list, stamp, weekdays, price as priceIn, distance, fitTitleW } from "@/lib/i18n/format";
-import { appleStoreLabel, cityLabel, colorLabel, countryLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
+import { appleStoreLabel, cityLabel, colorLabel, configLabel, countryLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
 import type { Dict } from "../en";
 import type { RestockTimesMeta, RestockTimesPlace, RestockTimesView } from "../en/views";
 import { content } from "./content";
@@ -113,7 +113,7 @@ function productFaq(product: Product, place: Place, lines: StoreLine[], stats: P
     out.push({
       q: `${at}に${name}の在庫はありますか？`,
       a: l && l.available.length > 0
-        ? product.parts.length > 1 ? `はい。前回のチェックで${listJa(l.available.map((i) => `${i.storage} ${colorLabel(i.color, L)}`), 4)}の在庫がありました。` : "はい、前回のチェックで在庫がありました。"
+        ? product.parts.length > 1 ? `はい。前回のチェックで${listJa(l.available.map((i) => configLabel(i, L)), 4)}の在庫がありました。` : "はい、前回のチェックで在庫がありました。"
         : `前回のチェックではありませんでした${near ? `。在庫のある最寄りの店舗は${near}です` : ""}。`,
     });
   } else {
